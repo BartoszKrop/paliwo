@@ -1,0 +1,127 @@
+/* Liczenie: czyste funkcje bez DOM. Bilanse w groszach (liczby całkowite), żeby nic nie ginęło na zaokrągleniach. */
+export const CUR = ["PLN", "EUR", "CHF", "CZK", "GBP", "USD", "HUF", "SEK", "NOK", "DKK"];
+export const SYM = { PLN: "zł", EUR: "€", CZK: "Kč", GBP: "£", USD: "$", HUF: "Ft" };
+
+/* „1 234,50” → 1234.5; błędny zapis → NaN */
+export function num(s) {
+  const x = String(s ?? "").replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  return /^\d*\.?\d+$|^\d+\.$/.test(x) ? parseFloat(x) : NaN;
+}
+export const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+
+/* koszt w groszach waluty wyjazdu; null, gdy brak kursu */
+export function baseCents(t, c) {
+  if (c.cu === t.cur) return Math.round(c.a * 100);
+  return c.fr > 0 ? Math.round(c.a * c.fr * 100) : null;
+}
+
+/* dzieli grosze według wag; resztę dostają osoby z największą końcówką, suma zawsze się zgadza */
+export function alloc(total, weights) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (!(sum > 0)) return weights.map(() => 0);
+  const raw = weights.map(w => (total * w) / sum),
+    out = raw.map(Math.floor);
+  let rest = total - out.reduce((a, b) => a + b, 0);
+  const ord = raw.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let i = 0; rest > 0; i++, rest--) out[ord[i % ord.length][1]]++;
+  return out;
+}
+
+/* bilans osób: + dostaje, − oddaje */
+export function balances(t) {
+  const paid = {}, owe = {}, bal = {};
+  let total = 0, missing = 0;
+  t.ppl.forEach(p => (paid[p] = owe[p] = bal[p] = 0));
+  for (const c of t.costs) {
+    const v = baseCents(t, c);
+    if (v == null) { missing++; continue; }
+    const who = c.sh ? Object.keys(c.sh) : c.sp;
+    if (!who.length) continue;
+    total += v;
+    paid[c.by] += v;
+    bal[c.by] += v;
+    alloc(v, who.map(p => (c.sh ? c.sh[p] : 1))).forEach((x, i) => {
+      owe[who[i]] += x;
+      bal[who[i]] -= x;
+    });
+  }
+  for (const s of t.settle) {
+    const v = Math.round(s.a * 100);
+    bal[s.from] += v;
+    bal[s.to] -= v;
+  }
+  return { paid, owe, bal, total, missing };
+}
+
+/* jak najmniej przelewów: największy dłużnik oddaje największemu wierzycielowi */
+export function transfers(bal) {
+  const cr = [], db = [], out = [];
+  for (const [p, v] of Object.entries(bal)) v > 0 ? cr.push([p, v]) : v < 0 && db.push([p, -v]);
+  while (cr.length && db.length) {
+    cr.sort((a, b) => b[1] - a[1]);
+    db.sort((a, b) => b[1] - a[1]);
+    const x = Math.min(cr[0][1], db[0][1]);
+    out.push({ from: db[0][0], to: cr[0][0], v: x });
+    cr[0][1] -= x;
+    db[0][1] -= x;
+    if (!cr[0][1]) cr.shift();
+    if (!db[0][1]) db.shift();
+  }
+  return out;
+}
+
+export const fuelCost = (km, l100, price) => r2((km * l100 * price) / 100);
+
+/* suma z każdą osobą ze wszystkich wyjazdów, osobno w każdej walucie: { osoba: { PLN: grosze } } */
+export function withEach(trips, me = "me") {
+  const out = {};
+  for (const t of trips)
+    for (const x of transfers(balances(t).bal)) {
+      const p = x.from === me ? x.to : x.to === me ? x.from : null;
+      if (!p) continue;
+      const o = (out[p] ||= {});
+      o[t.cur] = (o[t.cur] || 0) + (x.to === me ? x.v : -x.v);
+      if (!o[t.cur]) delete o[t.cur];
+      if (!Object.keys(o).length) delete out[p];
+    }
+  return out;
+}
+
+/* kopia z pliku: przepuszcza tylko poprawne dane, inaczej rzuca błąd */
+export function readBackup(txt) {
+  const bad = () => { throw new Error("To nie jest kopia z tej aplikacji"); };
+  let d;
+  try { d = JSON.parse(txt); } catch { bad(); }
+  const id = x => typeof x === "string" && /^[a-z0-9]{1,24}$/.test(x),
+    str = (x, n) => String(x ?? "").slice(0, n),
+    pos = x => typeof x === "number" && isFinite(x) && x > 0;
+  if (!d || d.app !== "paliwo" || !Array.isArray(d.ppl) || !Array.isArray(d.trips)) bad();
+  const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24) } : bad())),
+    known = new Set(["me", ...ppl.map(p => p.id)]);
+  const trips = d.trips.map(t => {
+    if (!t || !id(t.id) || !CUR.includes(t.cur) || ![t.ppl, t.costs, t.settle].every(Array.isArray)) bad();
+    const tp = [...new Set(t.ppl)];
+    if (!tp.includes("me") || !tp.every(p => known.has(p))) bad();
+    const inn = p => tp.includes(p);
+    return {
+      id: t.id, name: str(t.name, 60) || "Wyjazd", cur: t.cur, at: +t.at || 0, ppl: tp,
+      costs: t.costs.map(c => {
+        if (!c || !id(c.id) || !pos(c.a) || !CUR.includes(c.cu) || !inn(c.by) || !/^\d{4}-\d\d-\d\d$/.test(c.dt)) bad();
+        const o = { id: c.id, w: str(c.w, 60), a: c.a, cu: c.cu, dt: c.dt, by: c.by, at: +c.at || 0 };
+        if (pos(c.fr)) o.fr = c.fr;
+        if (c.fm) o.fm = 1;
+        if (c.sh) {
+          if (!Object.keys(c.sh).length || !Object.entries(c.sh).every(([p, v]) => inn(p) && pos(v))) bad();
+          o.sh = { ...c.sh };
+        } else {
+          if (!Array.isArray(c.sp) || !c.sp.length || !c.sp.every(inn)) bad();
+          o.sp = [...new Set(c.sp)];
+        }
+        if (c.fu && [c.fu.km, c.fu.l, c.fu.p].every(pos)) o.fu = { km: c.fu.km, l: c.fu.l, p: c.fu.p };
+        return o;
+      }),
+      settle: t.settle.map(s => (s && id(s.id) && inn(s.from) && inn(s.to) && pos(s.a) ? { id: s.id, from: s.from, to: s.to, a: s.a, at: +s.at || 0 } : bad()))
+    };
+  });
+  return { ppl, trips };
+}

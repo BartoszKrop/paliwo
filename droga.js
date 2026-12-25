@@ -87,7 +87,10 @@ async function overpass(q) {
   for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) try { const j = await json(u, { method: "POST", body: new URLSearchParams({ data: `[out:json][timeout:20];${q}out center 400;` }) }, 25000); if (!/error/i.test(j.remark || "")) return czytajOsm(j); } catch {}
   throw new Error(t("Nie udało się pobrać stacji"));
 }
-export const osmObszar = (s, w, n, e) => overpass(`nwr["amenity"="fuel"](${[s, w, n, e].map(x => (+x).toFixed(3)).join(",")});`);
+const bezCen = l => l.map(({ ceny, at, kraj, ...s }) => ({ ...s, cena: null }));
+/* najpierw gotowe pliki z gałęzi „dane”, Overpass tylko w zapasie */
+export const osmObszar = async (s, w, n, e) => { try { const l = bezCen(await (await import("./dane.js")).daneObszar(s, w, n, e)), co = Math.ceil(l.length / 400); if (l.length) return l.filter((_, i) => i % co === 0); } catch {} return overpassObszar(s, w, n, e); };
+const overpassObszar = (s, w, n, e) => overpass(`nwr["amenity"="fuel"](${[s, w, n, e].map(x => (+x).toFixed(3)).join(",")});`);
 /* mniej punktów, ale tam, gdzie droga skręca (Douglas-Peucker): równe odcinki po kilkanaście km ścinałyby zakręty i gubiły stacje */
 export function uprosc(pts, max = 160) {
   const w = new Float64Array(pts.length), st = [[0, pts.length - 1, Infinity]];
@@ -103,6 +106,7 @@ export function uprosc(pts, max = 160) {
   return pts.filter((_, i) => w[i] >= prog).slice(0, max);
 }
 export async function osmTrasa(l, promien = 700) {
+  try { const x = bezCen(await (await import("./dane.js")).daneTrasa(l, promien / 1000)); if (x.length) return x; } catch {}
   const p = uprosc(l.pts).map(([x, y]) => y.toFixed(4) + "," + x.toFixed(4));
   return (await overpass(`nwr["amenity"="fuel"](around:${promien},${p.join(",")});`)).map(s => { const w = przy(l, s.lng, s.lat); return { ...s, naKm: w.km, bok: w.bok }; });
 }

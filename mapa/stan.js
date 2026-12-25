@@ -9,9 +9,11 @@ export function nowyStan(d, o) {
   const M = {
     ...o, d, nag: sel("#m-nag"), tresc: sel("#m-tresc"), ark: sel("#m-ark"), chwyt: sel("#m-chwyt"),
     tryb: o.cel ? "trasa" : "okolica", /* zakładka */
-    widok: "lista", /* treść arkusza: lista, stacja, szukaj, punkty */
+    widok: "lista", /* treść arkusza: lista, stacja, szukaj, punkty, opcje, suwak */
     skad: o.dom, przez: [], ja: null, /* start, punkty „Przez”, położenie z GPS */
     wybrana: null, powrot: null, szukane: "", wpis: false, wiecejG: {}, wiecej: false, tylkoTanie: false,
+    wybraneT: [], wybraneDla: "", /* stacje wybrane do tankowania { key, n, m, lat, lng, kraj, mop, tid }: wiążą plan; tid = trasa, na której je sprawdzono; dla jakiego Z i Do */
+    tank: null, wroc: "", powrotT: "", /* otwarty wybór stacji (opis w tankowanie.js), widok pod kartą, dokąd wraca fokus w planie */
     gr: null, sr: null, /* granice krajów, średnie krajowe */
     map: null, GL: null, tloBlad: false, bezMapy: false, znaki: new Map(), kropki: [],
     ruszyl: false, dopas: false, /* mapę przesunięto palcem, widok już dopasowany */
@@ -22,7 +24,7 @@ export function nowyStan(d, o) {
     ec: { trwa: false, blad: false }, om: { trwa: false, blad: false }, tm: undefined, /* pytania o ceny i o stacje */
     uwaga: "", zapowiedz: "", bladTu: "", wybor: null, poPrzytrzymaniu: false, zSesji: false
   };
-  if (MIEDZY.sesja && pasuje(M, MIEDZY.sesja)) { ({ skad: M.skad, cel: M.cel, przez: M.przez } = MIEDZY.sesja); M.zSesji = true; }
+  if (MIEDZY.sesja && pasuje(M, MIEDZY.sesja)) { ({ skad: M.skad, cel: M.cel, przez: M.przez, wybraneT: M.wybraneT, wybraneDla: M.wybraneDla } = MIEDZY.sesja); M.zSesji = true; }
   /* z formularza: kilometry przez punkty wracają tylko dla tej samej trasy, którą tam wpisano */
   M.zFormularza = M.tryb === "trasa" ? klucz(M.skad) + ";" + klucz(M.cel) : "";
   return M;

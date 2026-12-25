@@ -182,5 +182,43 @@ def ono():
     q.locator("#m-tresc .row", has_text="Brno-Slatina").click(); q.wait_for_selector(".m-ocena.tanio"); assert q.get_attribute(".m-sprawdz", "href") == "https://www.google.com/maps/search/?api=1&query=Tank%20ONO%2049.18328%2C16.67364" and q.get_attribute(".m-sprawdz", "rel") == "noopener noreferrer"; assert "Zwykle tanio" in tx(q, ".m-ocena") and not q.is_visible("#m-cena"); q.click("#m-zm"); q.screenshot(path="/tmp/shots10/brno2.png")
     q.fill("#m-cena", "35,90"); q.click("#m-form .pri"); q.wait_for_function("document.querySelector('.m-cena')?.innerText.includes('CZK')"); q.wait_for_timeout(700); q.screenshot(path="/tmp/shots10/brno3.png"); c.close()
 
+def tankowanie():
+    # własny wybór: inna stacja na postój, własne tankowanie, usuwanie, link Google
+    G = lambda: {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(q.get_attribute("#m-google", "href")).query).items()}
+    S12 = "/tmp/shots12/"; os.makedirs(S12, exist_ok=True); L = lambda: [x.replace("\u00a0", " ") for x in q.locator(".m-droga [data-p]").all_inner_texts()]
+    def f(n): boki(q, n); q.wait_for_timeout(500); q.screenshot(path=f"{S12}{kod}-{w}-{n}.png")
+    def duze(s): assert q.evaluate("s=>[...document.querySelectorAll(s)].every(b=>{const r=b.getBoundingClientRect();return r.width>=43.9&&r.height>=43.9})", s), s
+    for kod, w, h in (("pl", 390, 844), ("pl", 320, 640), ("de", 320, 640)):
+        pl = kod == "pl"; c, q, st = telefon(w, h, jez="pl-PL" if pl else "de-AT"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector("[data-zmien]"); cisza(q, st); x0 = L(); f("01-trasa"); q.click("#m-uchwyt"); q.locator(".m-droga").scroll_into_view_if_needed(); f("02-plan")
+        i = next(i for i, x in enumerate(x0) if "Tank ONO" in x); n = st["ile"]["tabela"]; q.locator(".m-droga [data-p]").nth(i).click(position={"x": 90, "y": 20}); q.wait_for_selector("[data-opcja]"); cisza(q, st)
+        assert st["ile"]["tabela"] <= n + 1, "jedno pytanie o objazdy na otwarcie"; o = [x.replace("\u00a0", " ") for x in q.locator("[data-opcja]").all_inner_texts()]; assert "Tank ONO" in o[0] and len(o) <= 8, o; assert q.locator(".m-pod1").count() == 1; duze("[data-opcja],[data-info]"); f("03-opcje")
+        assert q.locator(".m-znak").count() >= 1; znaki(q)
+        if pl: assert "Gdzie tankujesz?" in tx(q, "#m-nag") and re.search(r"około \d+\. km, dolej ok\. \d+ l", tx(q, "#m-nag")) and "Najlepsza propozycja" in o[0], tx(q, "#m-nag")
+        q.click("#m-uchwyt"); f("04-opcje-pelne"); q.click("#m-uchwyt"); q.click("#m-uchwyt"); n = st["ile"]["tabela"]
+        # karta z opcji i powrót na listę, potem wybór innej stacji klawiaturą
+        q.locator("[data-info]").nth(1).click(); q.wait_for_selector("[data-tankuj]"); f("05-karta"); q.keyboard.press("Escape"); q.wait_for_selector("[data-opcja]"); assert q.evaluate("'info' in document.activeElement.dataset")
+        B_ = q.locator("[data-opcja]").nth(1); k = B_.get_attribute("data-opcja"); B_.focus(); q.keyboard.press("Enter"); q.wait_for_selector(".m-droga .wyb"); cisza(q, st); x1 = L(); assert q.evaluate("document.activeElement.dataset.zmien") == k and st["ile"]["tabela"] == n
+        assert q.locator(".m-droga .wyb").count() == 1 and q.locator(".m-postoj.wybor").count() == 1 and not any(x == x0[i] for x in x1) and ("Twój wybór" if pl else "Deine Wahl") in " ".join(x1), x1; duze("[data-bezt]"); f("06-plan-wybor"); g = ",".join(str(round(float(v), 5)) for v in k.split(",")); la, ln = map(float, k.split(",")); W = lambda: [tuple(map(float, p.split(","))) for p in G().get("waypoints", "").split("|") if p]; jest = lambda: any(abs(a - la) < 2e-4 and abs(b_ - ln) < 2e-4 for a, b_ in W()); assert jest(), G()
+        q.evaluate("document.querySelector('#m-tresc').scrollTop=0"); q.click("#m-uchwyt"); q.click("#m-uchwyt"); f("07-trasa-wybor"); q.locator(".m-roz").scroll_into_view_if_needed(); assert q.locator(".m-roz p").count() == 0, tx(q, ".m-roz")  # tu dolewa się tylko tyle, by dojechać do tańszej: różnica poniżej 1 euro; f("07b-roznica")
+        # zmiana baku przelicza plan i nie gubi wyboru
+        q.evaluate("document.querySelector('.m-auto').open=true"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_timeout(300); assert q.locator(".m-droga .wyb").count() == 1
+        # własne tankowanie suwakiem
+        q.locator("[data-dodajt]").click(); q.wait_for_selector("#m-gdzie"); q.focus("#m-gdzie"); a = tx(q, "#m-gk"); q.keyboard.press("ArrowRight"); assert tx(q, "#m-gk") != a and tx(q, "#m-gk") in q.get_attribute("#m-gdzie", "aria-valuetext").replace("\u00a0", " "); q.evaluate("()=>{const i=document.querySelector('#m-gdzie');i.value=300;i.dispatchEvent(new Event('input',{bubbles:true}))}"); assert "km 300" in tx(q, "#m-gk"); q.click("[data-krok='5']"); assert "km 305" in tx(q, "#m-gk"); f("08-suwak"); duze("[data-krok],[data-pokaz]")
+        q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); cisza(q, st); f("09-opcje-wlasne"); q.click("[data-wstecz]"); assert "km 305" in tx(q, "#m-gk"); q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); q.locator("[data-opcja]").first.click(); q.wait_for_function("document.querySelectorAll('.m-droga .wyb').length===2"); cisza(q, st); assert len(W()) <= 3 and jest(); q.wait_for_timeout(300); f("10-dwie")
+        # karta wybranej: „Usuń z planu”; X w planie; powrót do automatu
+        q.locator("[data-bezt]").first.click(); assert q.locator(".m-droga .wyb").count() == 1 and ("Usunięto z planu" if pl else "Aus dem Plan entfernt") in q.text_content("#m-stan")
+        q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga .wyb"); cisza(q, st); q.click("[data-autoplan]"); assert q.locator(".m-droga .wyb").count() == 0; assert not st["obce"]; c.close()
+    # krótka trasa: planu nie ma, własne tankowanie jest; karta stacji, punkt Przez i nowy cel
+    kod, w = "pl", 390; c, q, st = telefon(); otworz(q, rodzaj="p", cel=LA); q.wait_for_selector("[data-dodajt]"); cisza(q, st); assert q.locator(".m-auto").count() == 0; f("20-krotka"); q.click("[data-dodajt]"); f("21-krotka-suwak"); q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); f("22-krotka-opcje"); q.locator("[data-opcja]").nth(1).click(); q.wait_for_selector(".m-droga .wyb"); assert q.locator("[data-autoplan]").count() == 0; f("23-krotka-plan")
+    # punkt Przez: stacja przy starcie zostaje w planie
+    q.click("#m-dodaj"); q.locator(".m-gotowe .chip", has_text="Feldkirch").first.click(); q.wait_for_selector(".m-droga .wyb"); cisza(q, st); assert q.locator(".m-droga .wyb").count() == 1 and q.locator(".m-uwaga").count() == 0
+    q.locator("[data-bezt]").click(); assert q.locator(".m-droga").count() == 0; q.evaluate("document.querySelector('.m-bez [data-s]').click()"); q.click("[data-tankuj]"); q.wait_for_selector(".m-droga .wyb"); n_ = q.locator(".m-droga .wyb b").inner_text()
+    q.click("[data-szukaj=cel]"); q.click("text=Sölden"); q.wait_for_selector("text=Najtaniej z objazdem"); assert q.locator(".wyb").count() == 0, "nowy cel czyści wybór"; c.close()
+    # wybrana poza zasięgiem: zostaje w planie i jest powiedziane, dlaczego
+    c, q, st = telefon(); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector("[data-zmien]"); cisza(q, st); q.locator("[data-zmien]").last.click(); q.wait_for_selector("[data-opcja]"); q.locator("[data-opcja]").first.click(); q.wait_for_selector(".wyb")
+    q.evaluate("document.querySelector('.m-auto').open=true"); q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector(".m-nie"); assert q.locator(".wyb").count() == 1 and "nie dojedziesz" in tx(q).lower(); q.click("#m-uchwyt"); f("30-nie"); q.click("#m-uchwyt"); q.click("#m-uchwyt")
+    # po dodaniu punktu trasa omija wybraną: znika z informacją
+    q.click("#m-dodaj"); q.locator(".m-gotowe .chip", has_text="Innsbruck").first.click(); q.wait_for_selector(".m-uwaga"); assert "za daleko od nowej trasy" in tx(q, ".m-uwaga") and q.locator(".wyb").count() == 0; c.close()
+
 if __name__ == "__main__":
-    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono)})
+    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono, tankowanie)})

@@ -198,6 +198,51 @@ export function planPrzezTanie(r, dla, o) {
   }
   return r;
 }
+/* tankowania wybrane ręcznie. Litry: tyle, ile trzeba do celu z zapasem, a gdy i tak by starczyło, do pełna */
+const MIN_L = 5, MIN_WYB = 10; /* na wybranej stacji co najmniej 10 l, inaczej wybór nie miałby sensu */
+export const ileDolac = (paliwo, doCelu, bak) => { const l = Math.min(bak, doCelu) - paliwo; return Math.max(0, l >= MIN_L - 1e-6 ? l : bak - paliwo); };
+/* z prawie pustym bakiem do pierwszej stacji wolno naruszyć zapas: inaczej żadna nie byłaby osiągalna */
+export const dno = (jest, zapas = 5) => Math.min(zapas, Math.max(1, jest / 2));
+/* ile litrów jest w baku na kilometrze `km`, przed tankowaniem w tym miejscu */
+export const wBaku = (postoje, km, { jest, l100 }) => jest + postoje.reduce((a, s) => a + (s.km < km - 0.01 ? s.litry : 0), 0) - (km * l100) / 100;
+/* Plan, w którym wybrane stacje są wiążące; miejsca = skąd wolno dobrać postój, gdy bez niego się nie dojedzie. dopasuj(r, od, o) poprawia taki
+   dobrany kawałek (kilometry liczone od `od`). nie = wybrane, do których nie da się dojechać; brak = plan nie sięga celu */
+export function planZWybranymi(miejsca, wybrane, o, dopasuj = r => r) {
+  const { km, bak, l100, zapas = 5 } = o, c = l100 / 100, kol = wybrane.filter(s => s.km >= 0 && s.km <= km).sort((a, b) => a.km - b.km), postoje = [], nie = [];
+  let paliwo = o.jest, gdzie = 0;
+  const jedz = (cel, prog) => {
+    const dl = cel - gdzie;
+    if (paliwo - dl * c < prog - 1e-6) {
+      const so = { ...o, km: dl, jest: paliwo }, st = miejsca.filter(s => s.km >= gdzie && s.km < cel).map(s => ({ ...s, km: s.km - gdzie })), r = planOszczedny(st, so, 1e9);
+      if (!r) return false;
+      const d = dopasuj(r, gdzie, so);
+      postoje.push(...d.postoje.map(s => ({ ...s, km: s.km + gdzie })));
+      paliwo += d.litry;
+    }
+    paliwo -= dl * c; gdzie = cel;
+    return true;
+  };
+  kol.forEach((s, i) => {
+    if (!jedz(s.km, postoje.length ? zapas : dno(o.jest, zapas))) return nie.push(s);
+    const doCelu = (km - s.km) * c + zapas, dalej = kol.slice(i + 1);
+    let litry = ileDolac(paliwo, doCelu, bak);
+    /* następna wybrana też ma sens: zostaje na nią trochę litrów, byle do niej dojechać */
+    if (dalej.length && doCelu <= bak && doCelu - paliwo >= MIN_L) litry = Math.max(Math.min(litry, MIN_L), litry - MIN_L * dalej.length, (dalej[0].km - s.km) * c + zapas - paliwo);
+    /* dalej jest wyraźnie taniej (co najmniej 2 euro na reszcie paliwa): tu tylko tyle, żeby tam dojechać */
+    const tansza = s.eur > 0 && [...miejsca, ...dalej].filter(x => x.km > s.km + 1 && x.eur > 0 && x.eur < s.eur * 0.95 && (x.km - s.km) * c + zapas <= bak).sort((a, b) => a.eur - b.eur)[0];
+    if (tansza) {
+      const mniej = Math.max(MIN_WYB, (Math.max(tansza.km, dalej[0]?.km ?? 0) - s.km) * c + zapas - paliwo);
+      if ((Math.min(doCelu - paliwo, bak - paliwo) - mniej) * (s.eur - tansza.eur) >= 2) litry = mniej;
+    }
+    postoje.push({ ...s, litry, koszt: litry * (s.eur || 0) });
+    paliwo += litry;
+  });
+  const brak = !jedz(km, Math.min(zapas, o.jest));
+  return { postoje, koszt: postoje.reduce((a, s) => a + s.koszt, 0), litry: postoje.reduce((a, s) => a + s.litry, 0), nie, brak };
+}
+/* o ile euro r jest droższy od planu automatycznego; paliwo, które zostaje w baku ponad tamten plan, się nie liczy. null = nie ma czego porównać */
+export const roznica = (r, auto) =>
+  r && auto && !r.brak && r.litry > 0 && auto.litry > 0 && r.postoje.every(s => s.eur > 0) ? r.koszt - auto.koszt - (r.litry - auto.litry) * (r.koszt / r.litry) : null;
 /* miejsca do planu: stacje z ceną przy trasie, a w krajach bez cen stacji średnia kraju co ok. 40 km (najbliższa stacja z OSM jako nazwa) */
 export function miejscaPlanu(l, odc, zCena, osm, sr, kursCHF) {
   const eurK = (k, r) => { const x = sr[k]; return x && x[r] ? (x.cu === "CHF" ? (kursCHF > 0 ? x[r] * kursCHF : 0) : x[r]) : 0; };

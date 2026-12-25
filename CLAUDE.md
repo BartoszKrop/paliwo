@@ -16,6 +16,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | lista cen bez mapy, otwieranie mapy | `ekrany/ceny.js` |
 | liczenie długów i miesięcy | `calc.js` (czyste funkcje), `pobyt.js` |
 | zakładki mapy | `mapa/okolica.js`, `mapa/trasa.js`; plan i link do Google `mapa/plan.js` |
+| wybór stacji na postój, „Dodaj tankowanie”, własne stacje w planie | `mapa/tankowanie.js`; liczenie `planZWybranymi` w `droga.js`, kolejność `opcjeTankowania` w `marki.js` |
 | karta stacji, szukanie, punkty „Przez” | `mapa/karta.js`, `mapa/szukanie.js`, `mapa/punkty.js` |
 | znaki i warstwy na mapie | `mapa/znaki-mapy.js`, `mapa/podklad.js` |
 | wysokość i przeciąganie arkusza | `mapa/arkusz.js`; kliknięcia w nim `mapa/czynnosci.js` |

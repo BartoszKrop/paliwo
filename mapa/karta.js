@@ -6,6 +6,7 @@ import { IK } from "../znaki.js";
 import { li, kraj, cenaE, kiedy, kiedyS, dni, euro } from "./format.js";
 import { naglowek, ZRODLO, objazdT, krajW } from "./kawalki.js";
 import { doGoogle, pominG } from "./plan.js";
+import { tankujH } from "./tankowanie.js";
 import { LITRY } from "./trasa.js";
 import { przyTrasie, zObj } from "./zbior.js";
 
@@ -45,7 +46,7 @@ export function stacjaH(M) {
       }${!x && M.sr && M.sr[s.kraj] ? `<div class="panel">${krajW(M, s.kraj, "", true)}</div>` : ""}
       ${rank ? `<p class="m-fakt">${rank.naKm < 1 ? t("Przy starcie") : t("Kilometr {n} trasy", { n: Math.round(rank.naKm) })}, ${
         rank.objazd < 0.3 ? t("bez objazdu") : objazdT(rank)}. ${t("{n} l z dojazdem: {c}", { n: LITRY, c: `<b>${euro(rank.razem * LITRY)}</b>` })}</p>` : ""}
-      <div class="acts"><a class="btn${g ? " m-przezst" : ""}" href="${g ? esc(g.url) : `https://www.google.com/${NA}${wsp}`
+      <div class="acts">${tankujH(M, s, M.zPrzejazdu && x)}<a class="btn${g ? " m-przezst" : ""}" href="${g ? esc(g.url) : `https://www.google.com/${NA}${wsp}`
       }" target="_blank" rel="noopener noreferrer">${g ? t("Nawiguj przez tę stację do celu") : t("Nawiguj")}</a>${
         M.zPrzejazdu && x ? `<button type="button" class="btn pri" id="m-uzyj">${t("Użyj ceny")}</button>` : ""
         }</div>${g ? pominG(g) : ""}${

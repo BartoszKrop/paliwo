@@ -99,11 +99,11 @@ export async function rozwinLink(url) {
   const lk = czytajLink((await r.json()).url);
   return !lk || lk.blad ? { blad: "trasa" } : lk;
 }
-/* Link do nawigacji. stacje i przez: [{ n, lat, lng, km }] z kilometrem trasy. Gdy punktów jest więcej niż MAX_G, zostają najpierw stacje,
+/* Link do nawigacji. stacje i przez: [{ n, lat, lng, km }] z kilometrem trasy. Gdy punktów jest więcej niż MAX_G, zostają najpierw stacje (wyb: wybrane ręcznie przed resztą),
    potem punkty Przez za kilometrem `od` (najbliższe pierwsze), na końcu te przed nim. bezStartu: rusza z aktualnego położenia. */
 export function linkGoogle({ skad, cel, przez = [], stacje = [], od = 0, bezStartu = false }) {
   const g = x => (+(+x.lat).toFixed(5)) + "," + (+(+x.lng).toFixed(5)), wg = (a, b) => a.km - b.km, p = [...przez].map((x, i) => ({ ...x, i })).sort((a, b) => a.km - b.km || a.i - b.i);
-  const kol = [...[...stacje].sort(wg), ...p.filter(x => x.km >= od), ...p.filter(x => x.km < od).reverse()], wez = new Set(kol.slice(0, MAX_G));
+  const kol = [...[...stacje].sort((a, b) => !!b.wyb - !!a.wyb || wg(a, b)), ...p.filter(x => x.km >= od), ...p.filter(x => x.km < od).reverse()], wez = new Set(kol.slice(0, MAX_G));
   /* punkt na tym samym kilometrze co stacja idzie pierwszy */
   const trasa = [...p, ...stacje.length ? kol.filter(x => !p.includes(x)) : []].sort(wg), punkty = trasa.filter(x => wez.has(x)), pominiete = trasa.filter(x => !wez.has(x));
   const q = [["api", 1], ...(bezStartu ? [] : [["origin", g(skad)]]), ["destination", g(cel)], ...(punkty.length ? [["waypoints", punkty.map(g).join("|")]] : []), ["travelmode", "driving"]];

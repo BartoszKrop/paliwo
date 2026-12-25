@@ -1,5 +1,5 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-16";
+const V = "paliwo-17";
 /* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
@@ -8,8 +8,8 @@ const FILES = [
   "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/pola.js",
   "ekrany/przejazd.js", "ekrany/start.js", "ekrany/widok.js", "ekrany/wydatek.js", "ekrany/wyjazd.js", "ekrany/wyslij.js",
   "mapa/arkusz.js", "mapa/czynnosci.js", "mapa/format.js", "mapa/karta.js", "mapa/kawalki.js", "mapa/mapa.js", "mapa/okolica.js",
-  "mapa/pamiec.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/trasa.js",
-  "mapa/zbior.js", "mapa/znaki-mapy.js",
+  "mapa/pamiec.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/tankowanie.js",
+  "mapa/trasa.js", "mapa/zbior.js", "mapa/znaki-mapy.js",
   ...["overpass", "overpass-mono"].flatMap(f => [`fonts/${f}-latin-wght-normal.woff2`, `fonts/${f}-latin-ext-wght-normal.woff2`])
 ];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));

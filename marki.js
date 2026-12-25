@@ -53,3 +53,12 @@ export function kandydaci(st, km, n = 66, pewne = []) {
   for (const [k, ile] of [["t", 0.5], ["p", 0.25], ["z", 0.25], ["t", 1], ["p", 1], ["z", 1]]) for (const s of rozloz(g[k].filter(s => !w.has(s)), Math.max(1, Math.round(n * ile)), km)) if (w.size < n) w.add(s);
   return [...w];
 }
+/* Stacje do wyboru na jedno tankowanie koło kilometra `km`, nie dalej niż `max` (dokąd starczy paliwa). Najpierw z ceną, wg kosztu litrów z objazdem;
+   potem bez ceny: Tank ONO, zwykle tanie, przeciętne, zwykle drogie. Gdy w promieniu 40 km jest mniej niż 3, szuka szerzej. */
+export function opcjeTankowania(st, { km, max, litry, l100 }) {
+  const l = st.filter(s => s.naKm <= max && s.objazd <= (s.eur > 0 || s.poz < 0 ? 25 : LEKKI_TANI)), koszt = s => s.eur * (litry + (s.objazd * l100) / 100),
+    grupa = s => (s.eur > 0 ? 0 : ONO(s) ? 1 : s.poz < 0 ? 2 : s.poz > 0 ? 4 : 3), w = s => (s.eur > 0 ? koszt(s) : kosztS(s) + Math.abs(s.naKm - km) * 0.1);
+  let r = [];
+  for (const d of [40, 60, 90, 140]) { r = l.filter(s => Math.abs(s.naKm - km) <= d); if (r.length > 2) break; }
+  return r.sort((a, b) => grupa(a) - grupa(b) || w(a) - w(b));
+}

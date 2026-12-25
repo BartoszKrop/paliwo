@@ -8,6 +8,7 @@ import { sel } from "./format.js";
 import { poRuchu } from "./okolica.js";
 import { przytrzymanie, zdejmijWybor } from "./punkty.js";
 import { zyje } from "./stan.js";
+import { wybierzT } from "./tankowanie.js";
 import { rysuj } from "./znaki-mapy.js";
 
 const TLO = "https://tiles.openfreemap.org/styles/positron";
@@ -137,7 +138,7 @@ export async function wczytajMape(M) {
         return { k: x.properties.k, d: Math.hypot(q.x - p.x, q.y - p.y) - (x.properties.c ? 6 : 0) };
       })
         .sort((a, b) => a.d - b.d)[0];
-      if (n) otworz(M, n.k); else if (M.widok === "stacja" || M.widok === "punkty") doListy(M);
+      if (n) M.widok === "opcje" ? wybierzT(M, n.k) : otworz(M, n.k); else if (M.widok === "stacja" || M.widok === "punkty") doListy(M);
     });
     M.map.on("mousemove", "m-kropki", () => (M.map.getCanvas().style.cursor = "pointer"));
     M.map.on("mouseleave", "m-kropki", () => (M.map.getCanvas().style.cursor = ""));

@@ -16,12 +16,14 @@ import { OBJ, kurs, TRASY, KOMORKI, SWIEZE, poznaj, PRZY, kursTeraz } from "./pa
 import { policzPlan, taniePrzy, googleH, planH } from "./plan.js";
 import { obejmij, widac, wPolu } from "./podklad.js";
 import { zyje, auto } from "./stan.js";
+import { pilnujWybranych, zmianaCelu } from "./tankowanie.js";
 import { bezCen, wszystkie, przyTrasie, Z_CENAMI, maDane } from "./zbior.js";
 
 export const LITRY = 30;
 export async function jedz(M) {
   const my = ++M.seq, ok = () => my === M.seq && zyje(M) && M.tryb === "trasa";
   if (!M.cel || !M.rodzaj) return;
+  zmianaCelu(M);
   const id = [M.skad, ...M.przez, M.cel].map(klucz).join(";"), r = M.rodzaj;
   const tr = M.T = { id, przez: M.przez, faza: "trasa", osmStan: "czeka", at: "", objStan: "czeka", obj: OBJ.get(id) || new Map() };
   OBJ.set(id, tr.obj); M.wiecejG = {};
@@ -32,6 +34,7 @@ export async function jedz(M) {
   catch (e) { await swiat; if (ok()) { tr.faza = "blad"; tr.blad = e.message; odswiez(M); obejmij(M, [M.skad, ...M.przez, M.cel].map(m => [m.lng, m.lat])); } return; }
   if (!ok()) return;
   tr.faza = "ceny";
+  pilnujWybranych(M, tr);
   odswiez(M);
   obejmij(M, tr.l.pts);
   await swiat;
@@ -158,7 +161,7 @@ export function wTrasie(M) {
     nag: naglowek(`${kmT(M.T.l.km)}, ${czas(M.T.l.min)}`, M.T.faza === "ceny" ? t("Szukam cen po drodze…") : ""),
     tresc: `${M.uwaga ? `<p class="od m-uwaga">${esc(M.uwaga)}</p>` : ""}${googleH(M, pl)}${
       offline() || (M.T.at === "blad" ? klopot(l.length ? t("Nie udało się odświeżyć wszystkich cen.") : t("Nie udało się pobrać cen stacji."), "trasa") : "")
-      }${pl && pl.r && !pl.r.postoje.length ? rk + planH(M, pl) : (pl ? planH(M, pl) : "") + rk
+      }${!pl || (pl.r && !pl.l.length) ? rk + planH(M, pl) : planH(M, pl) + rk
       }${klopoty(M)}${bezCenTrasa(M)}${panelKrajow(M, kr)}${
         M.T.osmStan === "blad" ? klopot(t("Nie udało się pobrać listy stacji."), "osm")
           : M.T.osmStan === "zapas" && [...odc.keys()].some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : ""}${zrodla()}`,

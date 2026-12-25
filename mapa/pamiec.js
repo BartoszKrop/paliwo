@@ -14,7 +14,7 @@ export const KOMORKI = new Map();
 export const TRASY = new Map();
 export const PRZY = new Map();
 export const OBJ = new Map(); /* OBJ: zmierzone objazdy trasy */
-/* między otwarciami mapy, do odświeżenia strony: sesja = ostatnia trasa przez punkty { skad, cel, przez },
+/* między otwarciami mapy, do odświeżenia strony: sesja = ostatnia trasa przez punkty albo z wybranymi stacjami { skad, cel, przez, wybraneT, wybraneDla },
    obszar = stacje z danych w widocznym prostokącie { s, n, w, e, l, zapas }; Overpass tylko, gdy dane nie odpowiadają */
 export const MIEDZY = { sesja: null, obszar: null };
 for (const r of ["p", "d"])

@@ -150,6 +150,6 @@ test("znak i ikony: poprawne SVG, wroga nazwa nie trafia do kodu", () => {
     assert.match(s, /^<svg viewBox="0 0 40 40" aria-hidden="true">.*<\/svg>$/s);
     assert.doesNotMatch(s, /script|onerror|img|alert|hotel/);
   }
-  assert.deepEqual(Object.keys(IK), ["wstecz", "edytuj", "wyslij", "zamknij", "dane", "strzalka", "auto", "wozek", "dystrybutor", "gory", "jezyk", "tutaj"]);
+  assert.deepEqual(Object.keys(IK), ["wstecz", "edytuj", "wyslij", "zamknij", "dane", "plus", "strzalka", "auto", "wozek", "dystrybutor", "gory", "jezyk", "tutaj"]);
   for (const s of Object.values(IK)) assert.match(s, /^<svg viewBox="0 0 24 24" aria-hidden="true">.*currentColor.*<\/svg>$/);
 });

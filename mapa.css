@@ -28,6 +28,47 @@
 .m-tablica .m-odwroc{display:grid;place-items:center;padding:12px 0 0}
 .m-odwroc svg{width:26px;height:26px}
 
+/* punkty Przez: jeden wiersz na tej samej tablicy, także przy pięciu */
+.m-tablica .m-przez{grid-column:1/-1;display:flex;min-width:0;margin:0 14px;border-top:2px solid rgb(255 255 255/.4)}
+.m-tablica [hidden]{display:none}
+.m-tablica .m-przez button{min-height:46px;padding:4px 0 3px;display:flex;align-items:center;gap:8px;border-radius:8px}
+.m-tablica .m-przez [hidden]{display:none}
+.m-tablica #m-punkty{flex:1}
+.m-tablica #m-punkty small{flex:none}
+.m-tablica #m-punkty b{min-width:0;font-size:var(--f17)}
+.m-tablica #m-dodaj{flex:none;justify-content:center;width:48px;margin-right:-8px;font-weight:700}
+.m-tablica #m-dodaj.sam{flex:1;justify-content:flex-start;width:auto;margin:0}
+.m-tablica #m-dodaj svg{flex:none;width:20px;height:20px}
+.m-tablica #m-dodaj span{padding-top:.2em}
+.m-tablica #m-dodaj:not(.sam) span,.m-tablica #m-dodaj:disabled{display:none}
+.m-tablica .m-przez button:focus-visible{outline-offset:-3px}
+.m-lista{list-style:none;margin:0 0 14px}
+.m-lista li{display:flex;align-items:center;min-height:54px}
+.m-lista li+li{border-top:1.5px solid var(--kreska)}
+.m-lista b{flex:1;min-width:0;padding-top:.2em;font-size:var(--f17);line-height:1.2;overflow-wrap:anywhere}
+.m-lista .ib:disabled{opacity:.25}
+.m-lista .ib:last-child{margin-right:-10px}
+[data-wyzej] svg{transform:rotate(-90deg)}[data-nizej] svg{transform:rotate(90deg)}
+.m-nr,.m-punkt span{flex:none;display:grid;place-items:center;width:26px;height:26px;padding-top:.15em;border-radius:7px;background:var(--tablica);color:#fff;font:800 var(--f15)/1 "Overpass Variable",sans-serif;box-shadow:0 0 0 2px #fff}
+.m-nr{margin-right:12px}
+.m-punkt{z-index:2;cursor:pointer}
+.m-punkt::before{content:"";position:absolute;inset:-9px}
+.m-punkt span{position:relative}
+.m-tedy{z-index:5}
+.m-tedy::before{content:"";position:absolute;left:50%;width:4px;height:18px;margin-left:-2px;background:var(--tablica)}
+.m-tedy.gora{padding-bottom:18px}.m-tedy.gora::before{bottom:0}
+.m-tedy.dol{padding-top:18px}.m-tedy.dol::before{top:0}
+.m-tedy[class*="-left"]::before{left:14px}.m-tedy[class*="-right"]::before{left:auto;right:12px}
+.m-tedy button{min-height:48px;padding:.3em 18px .1em;border-radius:10px;background:var(--tablica);color:#fff;font:800 var(--f17)/1.1 "Overpass Variable",sans-serif;box-shadow:inset 0 0 0 3px var(--tablica),inset 0 0 0 5px #fff,0 0 0 2px #fff;white-space:nowrap}
+.m-mapa .maplibregl-canvas-container{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+
+/* cała trasa do nawigacji */
+.m-google{margin:0 0 14px}
+.m-google .btn{display:grid;place-items:center;color:#14181A}
+.m-tresc p.m-gpod{margin:8px 0 0}
+.m-tresc p.m-uwaga{margin:0 0 10px}
+.m-tresc .acts .m-przezst{flex-basis:100%}
+
 /* arkusz */
 .m-ark{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--h,47%);display:flex;flex-direction:column;background:var(--tlo);border-radius:14px 14px 0 0;transition:height .24s cubic-bezier(.2,.7,.2,1);border-top:2px solid var(--asfalt)}
 .m-ark.ciagnie{transition:none}
@@ -88,6 +129,8 @@
 .m-znak>i{width:4px;height:9px;background:var(--asfalt);box-shadow:0 0 0 2px #fff;clip-path:inset(0 -2px -2px)}
 .m-znak svg{width:14px;height:14px;margin-top:-.2em}
 .m-znak.moja span{background:#fff;color:#14181A;box-shadow:inset 0 0 0 2px var(--asfalt),0 0 0 2px #fff}
+.m-znak.znana{font-size:var(--f15);color:#14181A}
+.m-znak.znana span{background:var(--zolty)}
 .m-znak.tania{z-index:3;font-size:var(--f22);color:#14181A}
 .m-znak.tania span{background:var(--zolty);box-shadow:inset 0 0 0 2px var(--zolty),inset 0 0 0 4px #14181A,0 0 0 2px #fff;padding:.42em .5em .28em}
 .m-znak.tania>i{height:12px}

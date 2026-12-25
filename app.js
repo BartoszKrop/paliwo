@@ -1255,7 +1255,7 @@ function rideForm(t, c) {
   let znane = "";
   $("#fc").onclick = () => {
     znane = JSON.stringify(moje(rodzaj));
-    mapaPaliw({ cel, dom: gdzieStart() || dom(), l100: num(fl.value), uzyj: (p, cu, s) => { przerwijCene(); reczne.p = reczne.cu = true; cena = { typ: "lista", skad: s }; k.waluta(cu); fp.value = inp(p); policz(); gotowe(); } });
+    mapaPaliw({ cel, dom: gdzieStart() || dom(), l100: num(fl.value), uzyj: (p, cu, s, km) => { if (km && !reczne.km) { przerwijKm(); reczne.km = true; fk.value = inp(km); } przerwijCene(); reczne.p = reczne.cu = true; cena = { typ: "lista", skad: s }; k.waluta(cu); fp.value = inp(p); policz(); gotowe(); } });
   };
   /* na mapie albo liście zmieniono paliwo lub dopisano cenę z pylonu */
   const poMapie = e => {

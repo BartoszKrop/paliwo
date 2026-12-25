@@ -46,7 +46,8 @@ DZIS = datetime.date.today(); przed = lambda n: str(DZIS - datetime.timedelta(n)
 WL = [[45.4851, 9.1702, "Q8", "Milano", 1.609, 1.719, przed(3), "IT"], [45.4702, 9.2104, "Eni Vecchia", "Milano", 1.399, 1.449, przed(12), "IT"], [45.4702, 9.1604, "Shell", "Milano", 1.619, 1.729, przed(0), "IT"], [45.4704, 9.1606, "Shell", "Milano", 1.619, 1.729, przed(0), "IT"], [45.699, 9.101, "", "Cermenate", 1.629, 1.739, przed(1), "IT"]]
 for i in range(600): a = los.random() * 6.283; r = los.random() * .3; WL.append([round(45.4642 + r * math.sin(a), 5), round(9.19 + 1.4 * r * math.cos(a), 5), los.choice(["Eni", "Q8", "IP", "Tamoil", "Esso", "Pompe Bianche"]), los.choice(["Milano", "Monza", "Rho", "Sesto San Giovanni"]), round(1.66 + los.random() * .3, 3), round(1.77 + los.random() * .3, 3), przed(los.randrange(3)), "IT"])
 KAFLE = {}
-for x in WL + [[x[3], x[2], x[0], x[1], 0, 0, "", kraj(x[2], x[3])] for x in OSMS]: KAFLE.setdefault(f"k{math.floor(x[0])}_{math.floor(x[1])}.json", []).append(x)
+CZ_ = [[49.18328, 16.67364, "Tank Ono", "", 0, 0, "", "CZ"], [49.10284, 16.60328, "Tank Ono", "", 0, 0, "", "CZ"], [49.2, 16.62, "MONO", "Brno", 0, 0, "", "CZ"]]
+for x in WL + CZ_ + [[x[3], x[2], x[0], x[1], 0, 0, "", kraj(x[2], x[3])] for x in OSMS]: KAFLE.setdefault(f"k{math.floor(x[0])}_{math.floor(x[1])}.json", []).append(x)
 
 def tlo():
     f = lambda g, **p: {"type": "Feature", "properties": p, "geometry": g}; G = lambda *a: {"type": "geojson", "data": {"type": "FeatureCollection", "features": list(a)}}
@@ -74,12 +75,13 @@ def swiat(c):
         if "/table/" in r.request.url:
             if licz("tabela", r): return zle(r)
             p = [tuple(map(float, x.split(","))) for x in r.request.url.split("/driving/")[1].split("?")[0].split(";")]
+            if len(p) > 2 and st.get("prosto"): return r.fulfill(json={"distances": [[km(a, b) * 1000 for b in p] for a in p]}, headers=H)
             w = trasa_dla(p[0], p[-1]); bok = lambda q: min(km(q, x) for x in w)
             nak = lambda q: sum(km(a, b) for a, b in zip(w, w[1:min(range(len(w)), key=lambda i: km(q, w[i])) + 1]))
             return r.fulfill(json={"distances": [[(abs(nak(a) - nak(b)) + bok(a) + bok(b)) * 1000 for b in p] for a in p]}, headers=H)
         if licz("trasa", r): return zle(r)
-        a, b = [tuple(map(float, x.split(","))) for x in r.request.url.split("/driving/")[1].split("?")[0].split(";")]; w = trasa_dla(a, b); d = sum(km(x, y) for x, y in zip(w, w[1:])) * 1.04
-        r.fulfill(json={"routes": [{"distance": d * 1000, "duration": d / 78 * 3600, "geometry": {"type": "LineString", "coordinates": w}}]}, headers=H)
+        P_ = [tuple(map(float, x.split(","))) for x in r.request.url.split("/driving/")[1].split("?")[0].split(";")]; cz = [trasa_dla(a, b) for a, b in zip(P_, P_[1:])]; w = cz[0] + [x for y in cz[1:] for x in y[1:]]; od = [sum(km(x, y) for x, y in zip(c_, c_[1:])) * 1040 for c_ in cz]; d = sum(od) / 1000
+        r.fulfill(json={"routes": [{"distance": d * 1000, "duration": d / 78 * 3600, "legs": [{"distance": x} for x in od], "geometry": {"type": "LineString", "coordinates": w}}]}, headers=H)
     c.route("https://router.project-osrm.org/**", osrm); c.route("https://routing.openstreetmap.de/**", osrm)
     def ec(r):
         if licz("ceny", r): return zle(r)
@@ -98,7 +100,7 @@ def swiat(c):
         if licz("dane", r): return zle(r)
         k = KAFLE.get(r.request.url.rsplit("/", 1)[1]); r.fulfill(json=k, headers=H) if k else r.fulfill(status=404, body="404", headers=H)
     c.route("https://raw.githubusercontent.com/BartoszKrop/paliwo/dane/**", dane)
-    c.route("https://photon.komoot.io/**", lambda r: zle(r) if licz("photon", r) else r.fulfill(json={"features": []}, headers=H))
+    c.route("https://photon.komoot.io/**", lambda r: zle(r) if licz("photon", r) else r.fulfill(json={"features": [{"geometry": {"coordinates": [9.7, 47.2]}, "properties": {"city": "Nenzing <i>"}}] if "/reverse" in r.request.url else []}, headers=H))
     MI = [("Praga", "CZ", "Praga", M["praha"]), ("Warszawa", "PL", "Mazowieckie", M["waw"]), ("Mediolan", "IT", "Lombardia", M["mil"]), ("Praga <img src=x onerror=alert(1)>", "XX", "x", (1, 1))]
     c.route("https://geocoding-api.open-meteo.com/**", lambda r: zle(r) if licz("meteo", r) else r.fulfill(json={"results": [{"name": n, "country_code": k, "admin1": a, "latitude": p[1], "longitude": p[0]} for n, k, a, p in MI if urllib.parse.parse_qs(urllib.parse.urlparse(r.request.url).query)["name"][0][:3].lower() == n[:3].lower()]}, headers=H))
     c.route("https://api.frankfurter.dev/**", lambda r: zle(r) if licz("kurs", r) else r.fulfill(json={"rates": {"EUR": 1.07 if "base=CHF" in r.request.url else .04}}, headers=H))
@@ -185,12 +187,46 @@ if __name__ == "__main__":
     # Laax: na trasie nie ma stacji z ceną, ale zjazd do Feldkirch się opłaca względem średniej
     c, q, st = telefon(); otworz(q, rodzaj="p", cel=LA, zPrzejazdu=True); q.wait_for_selector(".m-por"); cisza(q, st); assert "drożej o" in tx(q, ".m-por") and "średnio" in tx(q, ".m-por") and q.locator(".naj").count() == 1; foto(q, "390-15-laax"); q.click("#m-uchwyt"); q.click("[data-uk=CH]"); assert q.evaluate("window.uzyte") == [1.754, "CHF", "Szwajcaria, średnia z tygodnia"]; c.close(); print("trasa ok")
 
+    # ---------- trasa przez punkty ----------
+    S10 = "/tmp/shots10/"; os.makedirs(S10, exist_ok=True); f10 = lambda q, n: (q.wait_for_timeout(600), q.screenshot(path=f"{S10}{n}.png"))
+    def dlugo(q, x, y, dy=0, ms=650):
+        cd = c.new_cdp_session(q); cd.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for i in range(4 if dy else 0): q.wait_for_timeout(30); cd.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y + dy * (i + 1) / 4}]})
+        q.wait_for_timeout(ms); cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); q.wait_for_timeout(150)
+    def dodaj(q, n): q.locator("#m-dodaj").click(); q.wait_for_selector("#m-q"); q.locator(".m-gotowe .chip", has_text=n).first.click(); q.wait_for_selector("#m-google")
+    G = lambda q, s="#m-google": {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(q.get_attribute(s, "href")).query).items()}
+    for w, h in ((390, 844), (320, 640)):
+        c, q, st = telefon(w, h); st["prosto"] = 1; otworz(q, rodzaj="p", cel=SO, zPrzejazdu=True); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); km0 = int(re.match(r"\d+", tx(q, "#m-h"))[0]); assert G(q) == {"api": "1", "origin": "47.141,9.5209", "destination": "46.9655,11.0076", "travelmode": "driving"}, G(q); f10(q, f"{w}-1-bez-punktow")
+        q.click("#m-dodaj"); assert "Przez co jedziesz?" in tx(q, "#m-nag"); f10(q, f"{w}-2-wybor"); boki(q, "przez"); q.click("[data-wstecz]"); dodaj(q, "Laax"); cisza(q, st); assert int(re.match(r"\d+", tx(q, "#m-h"))[0]) > km0 and tx(q, "#m-punkty b") == "Laax" and G(q)["waypoints"] == "46.8208,9.265"; assert q.locator(".m-punkt").count() == 1; znaki(q); boki(q, "1 punkt"); f10(q, f"{w}-3-jeden")
+        # nowy punkt trafia między właściwe miejsca, nie na koniec
+        for n in ("Bludenz", "St. Anton", "Feldkirch", "Innsbruck"): dodaj(q, n)
+        cisza(q, st); assert tx(q, "#m-punkty b") == "Laax, Feldkirch, Bludenz, St. Anton, Innsbruck", tx(q, "#m-punkty b"); assert not q.is_visible("#m-dodaj"); assert q.locator(".m-tablica").bounding_box()["height"] < 125; assert len(G(q)["waypoints"].split("|")) == 3 and "Google przyjmuje najwyżej 3 punkty, pominięto: " in tx(q, ".m-google") and "Innsbruck" in tx(q, ".m-google"); znaki(q); boki(q, "5 punktów"); f10(q, f"{w}-4-piec")
+        # stacja: przez nią do celu, z punktami za nią
+        q.evaluate("document.querySelector('.pylon [data-s]').click()"); q.wait_for_selector(".m-cena"); assert "Nawiguj przez tę stację do celu" in tx(q); g = G(q, ".acts a.btn"); assert len(g["waypoints"].split("|")) == 3 and g["destination"] == "46.9655,11.0076" and "pominięto" in tx(q); boki(q, "stacja przez"); f10(q, f"{w}-5-stacja"); q.click("[data-wstecz]")
+        q.click("#m-punkty"); q.wait_for_selector("ol.m-lista"); assert q.locator("ol.m-lista li").count() == 5 and "Najwyżej 5 punktów" in tx(q); assert q.evaluate("[...document.querySelectorAll('ol.m-lista button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})"); boki(q, "lista punktów"); f10(q, f"{w}-6-lista")
+        q.click("[data-wyzej='1']"); assert q.evaluate("document.activeElement.dataset.nizej") == "0" and tx(q, "#m-punkty b").startswith("Feldkirch, Laax") and "Feldkirch: punkt 1 z 5" in q.text_content("#m-stan"); q.click("[data-usun='1']"); assert q.locator("ol.m-lista li").count() == 4 and "Usunięto punkt: Laax" in q.text_content("#m-stan"); cisza(q, st)
+        # zamknięcie i ponowne otwarcie zachowuje punkty; zamiana kierunku odwraca; nowy cel czyści
+        q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.wait_for_selector("#m-google"); assert tx(q, "#m-punkty b") == "Feldkirch, Bludenz, St. Anton, Innsbruck"; q.click("#m-odwroc"); assert tx(q, "#m-punkty b") == "Innsbruck, St. Anton, Bludenz, Feldkirch"; q.click("#m-odwroc"); cisza(q, st)
+        q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); otworz(q, rodzaj="p", cel=SO, zPrzejazdu=True); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); assert "Innsbruck" in tx(q, "#m-punkty b"); q.evaluate("document.querySelector('.pylon [data-s]').click()"); q.click("#m-uzyj"); q.wait_for_selector("#mapa", state="detached"); assert q.evaluate("window.uzyte[3]") > km0
+        otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Najtaniej z objazdem"); q.click("[data-szukaj=cel]"); q.click("text=Laax"); q.wait_for_selector("#m-google"); assert not q.is_visible("#m-punkty") and "waypoints" not in G(q)
+        assert not st["obce"], st["obce"]; c.close()
+        # przytrzymanie: przesunięcie i krótki dotyk nie otwierają wyboru
+        c, q, st = telefon(w, h); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); y = q.locator(".m-gora").bounding_box(); y = int(y["y"] + y["height"]) + 70
+        dlugo(q, w // 2, y, dy=40); assert q.locator(".m-tedy").count() == 0; dlugo(q, w // 2, y, ms=80); assert q.locator(".m-tedy").count() == 0
+        if q.locator(".m-cena").count(): q.click("[data-wstecz]")
+        q.wait_for_timeout(700); X = q.evaluate("y=>{for(let i=60;i<innerWidth-60;i+=5)if(document.elementFromPoint(i,y).tagName==='CANVAS'&&document.elementFromPoint(i-12,y).tagName==='CANVAS')return i}", y); dlugo(q, X, y); assert q.locator(".m-tedy").count() == 1; f10(q, f"{w}-7-przytrzymanie"); q.click(".m-tedy button"); q.wait_for_function("document.querySelector('#m-punkty b').textContent==='Nenzing <i>'"); assert q.locator("#mapa b i").count() == 0; cisza(q, st); assert G(q)["waypoints"].count("|") == 0; q.click("[data-tryb=okolica]"); q.wait_for_timeout(600); dlugo(q, w // 2, y); assert q.locator(".m-tedy").count() == 0; c.close()
+        # wklejony link: z przeciągniętym punktem, skrócony, bez trasy
+        c, q, st = telefon(w, h); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.fill("#m-q", "https://maps.app.goo.gl/AbC123"); q.wait_for_selector("text=Skróconego linku nie da się"); f10(q, f"{w}-8-skrocony"); boki(q, "skrócony"); q.fill("#m-q", "https://www.google.com/maps/place/Praga"); q.wait_for_selector("text=nie ma trasy, którą")
+        q.fill("#m-q", "Trasa: https://www.google.com/maps/dir/47.141,9.5209/Bludenz,+Austria/Praga/@47.1,9.9,9z/data=!3m1!4b1!4m17!4m16!1m5!3m4!1m2!1d9.65!2d47.22!3s0x1:0x2!1m5!1m1!1s0x3:0x4!2m2!1d9.8222!2d47.1536!1m2!1m1!1s0x5:0x6!3e0?hl=pl"); q.wait_for_selector("#m-google"); q.wait_for_function("document.querySelector('#m-punkty b').textContent==='Nenzing <i>, Bludenz'"); assert tx(q, "#m-skad") == "Vaduz" and tx(q, "#m-cel") == "Praga" and {"47.22,9.65", "47.1536,9.8222"} <= set(G(q)["waypoints"].split("|")), G(q); cisza(q, st); boki(q, "link"); f10(q, f"{w}-9-link")
+        q.wait_for_selector(".m-droga"); st_ = G(q); assert "Po drodze" in tx(q, ".m-google") and "Austria" not in tx(q, ".m-google"), st_; assert not st["obce"]; c.close()
+    c, q, st = telefon(320, 640, jez="de-AT"); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("#m-google"); dodaj(q, "Feldkirch"); dodaj(q, "Bludenz"); cisza(q, st); assert "In Google Maps öffnen" in tx(q) and not re.search("[ąćęłńśźż]", tx(q)); boki(q, "de przez"); f10(q, "de-320-dwa"); q.click("#m-punkty"); boki(q, "de lista"); f10(q, "de-320-lista"); c.close(); print("przez punkty ok")
+
     # ---------- długa trasa: Praga i dalej Warszawa ----------
     c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.fill("#m-q", "Pra"); q.wait_for_selector("#m-ql .row"); assert "<img" in tx(q, "#m-ql") and q.locator("#m-ql img").count() == 0; foto(q, "390-20-szukanie"); q.press("#m-q", "Enter"); q.wait_for_selector(".m-droga"); cisza(q, st)
     L = lambda: [x.replace("\u00a0", " ") for x in q.locator(".m-droga [data-p]").all_inner_texts()]
     x = L(); assert "Rankweil, Austria, 1,599 €" in x[0] and not any("Niemcy" in y for y in x), x; assert all(k in tx(q) for k in ("Liechtenstein", "Austria", "Niemcy", "Czechy"))
     q.click("[data-szukaj=cel]"); q.fill("#m-q", "Warsz"); q.wait_for_selector("#m-ql .row"); q.click("#m-ql .row >> nth=0"); q.wait_for_function("document.querySelector('.m-droga')?.innerText.includes('Polska')"); cisza(q, st); x = L(); assert "Rankweil" in x[0] and "Czechy" in x[-2] and "średnia w kraju 1,54 €" in x[-2] and "ok. " in x[-2] and not any("Niemcy" in y for y in x) and "Polska" in x[-1] and "średnia w kraju 1,30 €" in x[-1], x
-    assert re.search(r"ok\. \d+ €", tx(q, ".m-suma")) and "3 postoje" in tx(q, ".m-suma"); assert q.locator(".m-postoj").count() >= 2; znaki(q); foto(q, "390-21-warszawa"); q.locator(".m-postoj").last.click(); q.wait_for_timeout(400); assert "Polska" in q.evaluate("document.activeElement.innerText") and q.locator("#m-x").bounding_box()["y"] == 10 and q.locator(".m-droga [data-p]").last.bounding_box()["y"] < 700; foto(q, "390-22-warszawa-plan"); boki(q, "warszawa")
+    assert re.search(r"ok\. \d+ €", tx(q, ".m-suma")) and "3 postoje" in tx(q, ".m-suma"); assert q.locator(".m-postoj").count() >= 1; znaki(q); foto(q, "390-21-warszawa"); q.locator(".m-postoj").last.click(); q.wait_for_timeout(400); assert "Polska" in q.evaluate("document.activeElement.innerText") and q.locator("#m-x").bounding_box()["y"] == 10 and q.locator(".m-droga [data-p]").last.bounding_box()["y"] < 700; foto(q, "390-22-warszawa-plan"); boki(q, "warszawa")
     # auto: suwak i pola zmieniają plan i zostają w telefonie
     s0 = tx(q, ".m-suma"); q.click(".m-auto summary"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_function("s=>document.querySelector('.m-suma').innerText.replaceAll('\u00a0',' ')!==s", arg=s0); assert "w nim 50 l" in tx(q, ".m-auto summary"); q.fill("#m-bak", "60"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "6,5"); q.press("#m-l100", "Tab"); assert "Bak 60 l, w nim 50 l, pali 6,5 l/100 km" in tx(q, ".m-auto summary"); assert q.locator(".m-auto[open]").count() == 1; foto(q, "390-23-auto"); assert q.evaluate("JSON.parse(localStorage['paliwo.mapa']).bak") == 60
     q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector("text=Z tym bakiem nie da się"); q.click("#m-uchwyt"); q.click("#m-odwroc"); q.wait_for_function("document.querySelector('#m-skad').textContent==='Warszawa'"); assert not st["obce"]; c.close(); print("plan ok")
@@ -254,4 +290,10 @@ if __name__ == "__main__":
         for i in range(1, 9): cd.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 190, "y": y0 + (y1 - y0) * i / 8}]}); q.wait_for_timeout(16)
         cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); q.wait_for_timeout(400)
     palec(700, 330); assert wys(q) > 700 and q.locator(".m-cena").count() == 0; palec(300, 620); assert wys(q) < 500; c.close(); print("dostępność ok")
+    # Tank ONO w Brnie: oznaczone jako tanie mimo braku ceny, po wpisaniu ceny zwykły pylon
+    c, q, st = telefon()
+    q.evaluate("async()=>{const {mapa}=await import('./mapa.js');mapa({dom:{n:'Brno',lat:49.16,lng:16.62},rodzaj:'p'})}"); q.wait_for_selector(".m-znak.znana")
+    cisza(q, st); assert q.locator(".m-znak.znana").count() == 2 and "Zwykle tanio" in tx(q) and "Brno-Slatina" in tx(q), tx(q); q.screenshot(path="/tmp/shots10/brno.png")
+    q.locator("#m-tresc .row", has_text="Brno-Slatina").click(); q.wait_for_selector("#m-cena"); q.screenshot(path="/tmp/shots10/brno2.png")
+    q.fill("#m-cena", "35,90"); q.click("#m-form .pri"); q.wait_for_function("document.querySelector('.m-cena')?.innerText.includes('CZK')"); q.wait_for_timeout(700); q.screenshot(path="/tmp/shots10/brno3.png"); c.close(); print("ono ok")
     print("errs", errs); assert not errs; b.close()

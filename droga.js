@@ -15,24 +15,51 @@ export function linia(pts, km, min) {
   const k = cum.at(-1) ? km / cum.at(-1) : 1; /* uproszczona linia jest krótsza od drogi */
   return { km, min, pts, cum: cum.map(x => x * k) };
 }
-export async function droga(a, b) {
+/* przez = punkty pośrednie po kolei; wezly = km trasy, na których leżą start, te punkty i cel */
+export async function droga(a, b, przez = []) {
+  const p = [a, ...przez, b];
   for (const u of ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"]) {
     try {
-      const r = (await json(`${u}${p5(a)};${p5(b)}?overview=simplified&geometries=geojson`)).routes[0];
-      if (r.distance > 0 && r.geometry.coordinates.length > 1) return linia(r.geometry.coordinates, r.distance / 1000, r.duration / 60);
+      const r = (await json(`${u}${p.map(p5).join(";")}?overview=simplified&geometries=geojson`)).routes[0];
+      if (r.distance > 0 && r.geometry.coordinates.length > 1) {
+        const l = linia(r.geometry.coordinates, r.distance / 1000, r.duration / 60);
+        return { ...l, wezly: wezly(l, przez, r.legs && r.legs.length === p.length - 1 ? r.legs.map(x => x.distance / 1000) : null) };
+      }
     } catch {}
   }
   throw new Error(t("Nie udało się policzyć trasy"));
 }
 /* najbliższe miejsce na trasie: km od startu i oddalenie w linii prostej */
-export function przy(l, lng, lat) {
+export function przy(l, lng, lat, od = -Infinity, do_ = Infinity) {
   let best = { km: 0, bok: Infinity };
   const cx = Math.cos(lat * R) * 111.19, X = p => [(p[0] - lng) * cx, (p[1] - lat) * 111.19];
   for (let i = 1; i < l.pts.length; i++) {
+    if (l.cum[i] < od || l.cum[i - 1] > do_) continue;
     const a = X(l.pts[i - 1]), b = X(l.pts[i]), dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / q)) : 0, d = Math.hypot(a[0] + t * dx, a[1] + t * dy);
     if (d < best.bok) best = { km: l.cum[i - 1] + t * (l.cum[i] - l.cum[i - 1]), bok: d };
   }
   return best;
+}
+/* km punktów pośrednich na linii; droga może wracać tym samym miejscem, więc szuka tylko w pobliżu długości odcinków z OSRM */
+export function wezly(l, przez, odc) {
+  const w = [0];
+  let suma = 0;
+  przez.forEach((p, i) => {
+    const z = Math.max(3, l.km / 20);
+    if (odc) suma += odc[i];
+    const x = przy(l, p.lng, p.lat, odc ? Math.max(w[i], suma - z) : w[i], odc ? suma + z : Infinity);
+    w.push(Math.min(l.km, Math.max(w[i], isFinite(x.bok) ? x.km : suma)));
+  });
+  return [...w, l.km];
+}
+/* numer odcinka (0 = od startu do pierwszego punktu), na którym leży kilometr trasy */
+export const odcinekKm = (w, km) => { let i = 0; while (i < w.length - 2 && w[i + 1] <= km) i++; return i; };
+/* nowy punkt tam, gdzie najmniej wydłuża drogę w linii prostej */
+export function wstawPunkt(skad, przez, cel, p) {
+  const t = [skad, ...przez, cel], o = (a, b) => odl([a.lng, a.lat], [b.lng, b.lat]);
+  let naj = 0, ile = Infinity;
+  for (let i = 0; i < t.length - 1; i++) { const x = o(t[i], p) + o(p, t[i + 1]) - o(t[i], t[i + 1]); if (x < ile - 1e-9) { ile = x; naj = i; } }
+  return [...przez.slice(0, naj), p, ...przez.slice(naj)];
 }
 /* punkt na trasie po km kilometrach */
 export function punkt(l, km) {
@@ -106,13 +133,17 @@ export async function osmTrasa(l, promien = 700) {
   const p = uprosc(l.pts).map(([x, y]) => y.toFixed(4) + "," + x.toFixed(4));
   return (await overpass(`nwr["amenity"="fuel"](around:${promien},${p.join(",")});`)).map(s => { const w = przy(l, s.lng, s.lat); return { ...s, naKm: w.km, bok: w.bok }; });
 }
-/* prawdziwy objazd w km dla kilku stacji, jednym zapytaniem; bez odpowiedzi szacunek z odległości */
-export async function objazdy(a, b, st) {
-  const szac = st.map(s => ({ ...s, objazd: s.bok * 2 * 1.3, szac: true }));
+/* prawdziwy objazd w km dla kilku stacji, jednym zapytaniem; bez odpowiedzi szacunek z odległości.
+   Z punktami pośrednimi liczy się zjazd między sąsiednimi punktami, wśród których stacja leży wg naKm; w = wezly trasy */
+export async function objazdy(a, b, st, przez = [], w = null) {
+  const szac = st.map(s => ({ ...s, objazd: s.bok * 2 * 1.3, szac: true })), n = przez.length + 1, pyt = st.slice(0, 95 - n); /* serwer przyjmuje 100 współrzędnych */
   if (!st.length) return [];
   try {
-    const d = (await json(`https://router.project-osrm.org/table/v1/driving/${[a, ...st, b].map(p5).join(";")}?annotations=distance`)).distances, e = st.length + 1;
-    return st.map((s, i) => (d[0][i + 1] != null && d[i + 1][e] != null ? { ...s, objazd: Math.max(0, (d[0][i + 1] + d[i + 1][e] - d[0][e]) / 1000) } : szac[i]));
+    const d = (await json(`https://router.project-osrm.org/table/v1/driving/${[a, ...przez, ...pyt, b].map(p5).join(";")}?annotations=distance`)).distances, e = n + pyt.length;
+    return szac.map((x, i) => {
+      const o = przez.length && w ? odcinekKm(w, st[i].naKm) : 0, z = o, k = o === n - 1 ? e : o + 1, s = n + i;
+      return i < pyt.length && d[z][s] != null && d[s][k] != null && d[z][k] != null ? { ...st[i], objazd: Math.max(0, (d[z][s] + d[s][k] - d[z][k]) / 1000) } : x;
+    });
   } catch { return szac; }
 }
 /* cena litra razem z kosztem objazdu, przy tankowaniu `litry` */

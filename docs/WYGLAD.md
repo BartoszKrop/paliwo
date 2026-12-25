@@ -100,3 +100,7 @@ Stacja: nazwa, cena, skąd i z kiedy, „Nawiguj”, „Użyj ceny” (gdy z prz
 # Języki
 
 Polski, angielski (brytyjski) i niemiecki (austriacki, „du”). Kluczem `t()` jest polski tekst, tłumaczenia są w `slownik.js` i `slownik-mapa.js`; `npm test` pilnuje kompletności. Dane są zawsze po polsku (`NAZWY`): na ekran przez `wn()`, z pola do zapisu przez `doZapisu()`. Język wybiera się na dole okna „Ustawienia”, domyślnie jest język telefonu. Paragon i tekst mają własny wybór „PL EN DE” (`paliwo.jezykw`).
+
+# Trasa przez punkty
+
+W „W trasie” na niebieskiej tablicy drugi wiersz: „Przez” z nazwami po przecinku i „+” (bez punktów: „Dodaj punkt”), zawsze jeden wiersz, do 5 punktów. Kolejność i usuwanie w arkuszu. Na mapie punkty to małe niebieskie numery; przytrzymanie palca pokazuje „Jedź tędy”. Pełny link z Google Maps wkleja się w „Dokąd jedziesz?” (`link.js`). „Otwórz w Google Maps” prowadzi przez stacje z planu i punkty, najwyżej 3; pominięte są wypisane. Przy stacji: „Nawiguj przez tę stację do celu”.

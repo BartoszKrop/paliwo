@@ -53,6 +53,11 @@ export async function miejsca(q, blisko) {
   if (!om && !ph) throw new Error(_("Nie udało się wyszukać miejsca"));
   return czytajMiejsca(om, ph);
 }
+/* nazwa miejscowości przy punkcie (Photon); "" gdy nie wiadomo */
+export async function najblizsze(lat, lng) {
+  const p = (((await get(`https://photon.komoot.io/reverse?lat=${(+lat).toFixed(3)}&lon=${(+lng).toFixed(3)}&limit=1`)).features || [])[0] || {}).properties || {};
+  return txt(p.city || p.town || p.village || (["city", "town", "village", "locality", "district"].includes(p.type) ? p.name : "") || p.county, 40);
+}
 /* kilometry autem w jedną stronę (OpenStreetMap); wynik zostaje w telefonie */
 export const VADUZ = { n: "Vaduz", lat: 47.141, lng: 9.5209 };
 export async function trasa(a, b) {

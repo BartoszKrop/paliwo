@@ -2,15 +2,17 @@ from playwright.sync_api import sync_playwright as P
 import json,re
 B="http://localhost:8123/"
 with P() as p:
-    b=p.chromium.launch(executable_path="/usr/bin/google-chrome"); errs=[]
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]); errs=[]
     def telefon(**k):
         c=b.new_context(**{"viewport":{"width":390,"height":844},"device_scale_factor":2,"locale":"pl-PL",**k})
-        # nic nie wychodzi do prawdziwych baz ani usług; dokładniejsze trasy dodane później mają pierwszeństwo
-        for u in("supabase.co","e-control.at","open-meteo.com","komoot.io","project-osrm.org","openstreetmap.de","openvan.camp","google.com","tcs.ch"): c.route(re.compile(r"^https://([\w.-]+\.)?"+re.escape(u)+"/"),lambda r:r.abort())
+        # nic nie wychodzi poza ten komputer; dokładniejsze trasy dodane później mają pierwszeństwo. Bez mapa.js apka pokazuje listę cen (z service workerem plik musi być, inaczej się nie zainstaluje)
+        c.route(lambda u:not u.startswith(("http://localhost:","blob:","data:")),lambda r:r.abort()); k.get("service_workers")=="block" and c.route("**/mapa.js",lambda r:r.abort())
         c.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"PLN":4.5}}))
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     c,q=telefon(); q.goto(B)
     assert "Dokąd jedziesz?" in q.inner_text("#nt") and q.locator(".bar").count()==0
+    # start: skromny pasek Mountained, żadnego stanu zapisu
+    m=q.locator("#mn0"); assert m.get_attribute("href")=="https://mountained.pl" and "noopener" in m.get_attribute("rel") and "Planuj wyjazdy w góry" in m.inner_text() and q.locator("#st,.kropka").count()==0 and "zapis" not in q.inner_text("#app").lower()
     otwarte=lambda:q.evaluate("document.querySelector('dialog').open")
     dane=lambda:q.evaluate("JSON.parse(localStorage['paliwo.v1'])")
     def boki(q,gdzie):
@@ -64,8 +66,8 @@ with P() as p:
     assert q.locator(".szyld.koniec").count()==0; q.click("[data-pay]"); q.click("dialog .pri"); q.wait_for_selector(".szyld.koniec.nowy"); assert "Wszyscy rozliczeni" in q.inner_text(".szyld") and q.locator("[data-pay]").count()==0
     q.click("#bk"); q.wait_for_selector("#nt"); assert "Rozliczone" in q.inner_text(".tablica.koniec"); q.click(".tablica.koniec"); q.wait_for_selector(".szyld.koniec"); assert q.locator(".nowy").count()==0
     q.click("text=Oddane (1)"); q.click("[data-un]"); assert q.locator(".szyld.koniec").count()==0; q.click("#bk"); q.wait_for_selector("#nt")
-    # osoba ze startu: podział na wyjazdy
-    q.click("section [data-o] >> text=Ola"); x=q.inner_text("dialog"); assert "Zillertal" in x and "Dolomity" in x,x; q.click("dialog [data-w] >> text=Dolomity"); assert "Udział w wydatkach" in q.inner_text("dialog"); q.click("#cb0"); assert q.locator("dialog [data-w]").count()==2; q.click("#cx")
+    # start nie sumuje osób z różnych wyjazdów; osoba pokazuje tylko ten wyjazd
+    assert "Z każdym" not in q.inner_text("#app") and q.locator("#app [data-o]").count()==0; q.click(".tablica >> text=Dolomity"); q.click(".ekipa button >> nth=1"); x=q.inner_text("dialog"); assert "Udział w wydatkach" in x and "Zillertal" not in x,x; q.click("#cx"); assert q.locator(".razem").count()==0; q.click("#bk"); q.wait_for_selector("#nt")
     assert len(dane()["ppl"])==3
     with q.expect_download() as d: q.click("#bk"); q.click("text=Zapisz plik")
     d.value.save_as("/tmp/k.json")
@@ -87,13 +89,13 @@ with P() as p:
         c2,z=telefon(viewport={"width":320,"height":640},service_workers="block")
         z.add_init_script("localStorage['paliwo.v1']="+json.dumps(D)); z.goto(B); z.evaluate(f"document.documentElement.style.fontSize='{f*100}%'"); z.wait_for_function("document.fonts.ready.then(()=>1)")
         def ok(n): z.wait_for_timeout(300); boki(z,f"{n} x{f}"); z.screenshot(path=f"/tmp/320-{n}-{f}.png")
-        ok("start"); z.click("section [data-o]"); ok("osoba-start"); z.click("#cx"); z.click("[data-t]"); z.wait_for_selector("#ad"); z.click("#d1 summary"); z.click("#d2 summary"); ok("wyjazd")
+        ok("start"); z.click("#bk"); ok("dane"); z.click("#cx"); z.click("[data-t]"); z.wait_for_selector("#ad"); z.click("#d1 summary"); z.click("#d2 summary"); ok("wyjazd")
         z.click(".ekipa button >> nth=1"); ok("osoba"); z.click("#cx"); z.click("[data-pay]"); ok("oddane"); z.click("#cx"); z.click("#ed"); ok("edycja"); z.click("#cx")
         z.click("#sd"); z.wait_for_selector("#pg canvas"); ok("wyslij"); z.click("#cx"); z.click("[data-c]"); z.click("#cs >> text=Paliwo"); z.click("#fb"); ok("wydatek"); z.click("#cm"); ok("kwoty")
         c2.close()
     # klawiatura na ekranie: kwota i „Dodaj” nadal widoczne
     q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
     for s in("#ca","dialog .pri"): r=q.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)
-    for plik in("pobyt.py","ceny.py","mountained.py"): exec(open(__file__.replace("ekrany.py",plik)).read())
+    for plik in("pobyt.py","ceny.py","mountained.py","start.py"): exec(open(__file__.replace("ekrany.py",plik)).read())
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu
     errs=[e for e in errs if "Failed to load resource" not in e and "ERR_INTERNET_DISCONNECTED" not in e]; print("errs",errs); assert not errs

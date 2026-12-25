@@ -73,9 +73,19 @@ i{font-style:normal}
 .slupki>*{z-index:1}
 .start:has(.dokad){padding-bottom:calc(var(--dol) + 20px)}
 .slupki:has(.dokad){flex:1;align-content:start;margin:0}
-.slupki:has(.dokad)+.st{position:absolute;bottom:calc(var(--dol) + 24px)}
+/* kropka: trzeba coś zrobić w danych */
+.kropka{position:relative}
+.kropka::after{content:"";position:absolute;top:7px;right:6px;width:12px;height:12px;border-radius:50%;background:var(--czerwony);box-shadow:0 0 0 2px var(--tlo)}
+/* Mountained na dole startu */
+.mtn{display:flex;align-items:center;gap:12px;min-height:56px;margin-top:auto;padding:6px 2px;border-top:1.5px solid var(--slup);color:var(--szary);text-decoration:none;line-height:1.25}
+.mtn .m{flex:1;min-width:0;padding-top:.2em}
+.mtn b{display:block;color:var(--asfalt);font-weight:800}
+.mtn small{font-size:var(--f13);font-weight:600}
+.mtn svg{flex:none;width:26px;height:26px;color:var(--asfalt)}
+.mtn svg:last-child{width:20px;height:20px;color:inherit}
+.mtn:active{background:var(--kreska)}
 .dokad{min-height:min(46dvh,340px);align-content:flex-end;align-items:flex-end;padding:30px 26px 24px}
-.dokad .nazwa{flex:1 1 9rem;font-size:min(var(--f56),calc((var(--sz) - 80px)/5.2));font-weight:800;line-height:1;letter-spacing:-.025em}
+.dokad .nazwa{flex:1 1 9rem;font-size:min(var(--f56),calc((var(--sz) - 80px)/5.75));font-weight:800;line-height:1;letter-spacing:-.025em}
 .dokad svg{flex:none;width:64px;height:64px;margin:0 -14px -4px 0}
 .mala{padding:15px 20px 12px}
 .mala .nazwa{font-size:var(--f22)}
@@ -83,11 +93,12 @@ i{font-style:normal}
 dialog .slupki{padding:12px 0 24px;margin:0}
 .tarcza.wiecej{--t:transparent;--k:#fff}
 .panel{background:var(--bialy);border-radius:6px;padding:4px 14px;margin-bottom:14px}
-.start .panel h2{font-size:var(--f17);font-weight:800;padding:12px 0 4px}
 .st{align-self:center;font-size:var(--f13);font-weight:600;color:var(--szary);text-decoration:none;padding-inline:12px}
 .st.ok::before,.st.wait::before,.st.bad::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:2px;background:var(--zielony);vertical-align:.05em}
 .st.wait::before{background:var(--szary)}.st.bad{color:var(--czerwony)}.st.bad::before{background:var(--czerwony)}
-.st.off{color:var(--tablica);text-decoration:underline}
+.st:empty{display:none}
+dialog>form>.st,.f .st{display:block;padding:0;margin:8px 0}
+dialog>form>.st{margin:-10px 0 0}
 
 /* wiersze */
 .row{flex:1 1 auto;min-width:0;width:100%;min-height:54px;padding:8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:var(--f17)}
@@ -179,6 +190,11 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .postoj .m{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere;padding-top:.15em}
 .postoj b{display:block;font-size:var(--f17);font-weight:700;line-height:1.2}
 .postoj:active .znak{transform:scale(.94)}
+/* cały pobyt z każdym, pod drogą */
+.trasa:has(+.razem) .droga{padding-bottom:28px}
+.razem{position:relative;border-top:0;background:var(--bialy);padding:6px var(--bok) calc(var(--dol) + 5rem + 18px)}
+.razem summary{min-height:56px;font-size:var(--f17);font-weight:800;color:var(--asfalt)}
+.razem summary::after{margin-left:auto;margin-right:4px}
 .bar{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:10px var(--bok) calc(var(--dol) + 12px);background:var(--tlo);border-top:2px solid var(--kreska)}
 .bar .btn{display:block;width:100%;max-width:532px;margin:0 auto}
 
@@ -193,7 +209,7 @@ dialog form,.tresc{padding:8px var(--bok) 0}
 .gora{display:flex;align-items:center;gap:4px;margin-bottom:8px}
 .gora h2{flex:1;min-width:0;font-size:var(--f22);font-weight:800;line-height:1.15;padding-top:.2em;overflow-wrap:anywhere}
 .gora>.ib{align-self:flex-start}
-.gora #cx,.gora #cx2{margin-right:-10px}.gora #cb0{margin-left:-10px}
+.gora #cx,.gora #cx2{margin-right:-10px}
 .kto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .kto .tarcza{margin-top:-.25em;font-size:var(--f17);min-width:2.75rem;height:2rem}
 .kto svg{width:20px;height:20px;margin-top:-.2em}
@@ -251,10 +267,6 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 #cz~#cn{margin-top:4px;text-decoration:none}
 .sklady{margin:0 0 8px!important}
 /* przejazd */
-.cel{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px;margin-bottom:4px;align-items:end}
-.cel.rowno{grid-template-columns:1fr 1fr;margin-bottom:18px}
-.cel label{display:block;font-weight:700;margin-bottom:6px;line-height:1.25;overflow-wrap:anywhere}
-.cel~.f{margin-top:12px}
 .zwin{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;min-height:48px;border-top:1.5px solid var(--kreska);font-weight:600}
 .zwin span{padding-top:.2em;min-width:0}
 .za{font-weight:600;font-size:var(--f17);margin-bottom:8px}
@@ -366,17 +378,41 @@ a.btn{display:block;text-decoration:none}
 /* przejazd: skąd, dokąd, kilometry, cena na małym pylonie */
 .skad{border-top:0;margin-top:-8px;min-height:44px}
 .skad b{overflow-wrap:anywhere}
-#dom-w{margin-bottom:14px}
-#dom .skad{margin-top:0}
-.dokad0{margin-bottom:12px}
+.skad small{font-size:var(--f13);color:var(--szary)}
+#dom-w{margin:2px 0 14px;padding:10px;border-radius:8px;background:var(--bialy)}
+#dom-w .cele{grid-template-columns:repeat(auto-fill,minmax(min(7.75rem,100%),1fr))}
+#dom-w .in{margin-top:8px}
+#dom-l .panel{margin:8px 0 0}
+#dom-u{margin:-8px 0 12px}
+#dom-f{padding-top:8px}
+#dom-f label{display:block;font-weight:700;margin-bottom:6px}
+#dom-e:not(:empty){padding:0 0 10px}
+#dom .skad{margin-top:-4px}
+.dokad0{margin-bottom:16px}
 #cp .panel{margin:8px 0 0}
-#cp:not(:empty)~.chips{display:none}
-.kmy{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 16px;margin-bottom:12px}
-.kmy>div{flex:1 1 6rem;min-width:0}
+#cp:not(:empty)~#cel{display:none}
+.zx{position:relative}
+.zx .in{padding-right:48px}
+.zx .ib{position:absolute;right:2px;top:calc(50% - 22px)}
+.zx svg{width:18px;height:18px}
+/* gotowe miejsca: małe niebieskie drogowskazy */
+.cele{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(8.75rem,100%),1fr));gap:8px}
+#cel .cele{margin-top:8px}
+#cwi{display:block;margin-bottom:-8px}
+.drg{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:48px;min-width:0;padding:7px 12px 5px;border-radius:7px;background:var(--tablica);color:#fff;font-weight:700;line-height:1.15}
+.drg::before{content:"";position:absolute;inset:2.5px;border:1.5px solid;border-radius:5px;pointer-events:none}
+.drg:active{background:#083E87}
+.drg span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;padding-top:.15em}
+.drg small{font-size:var(--f13);font-weight:600;white-space:nowrap;padding-top:.2em}
+.drg svg{flex:none;width:18px;height:18px}
+.drg svg+span{flex:1 1 0}
+.drg[aria-pressed=true]{background:var(--bialy);color:var(--tablica);box-shadow:inset 0 0 0 1px var(--tablica)}
+.kmy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));gap:12px 8px;align-items:end}
 .kmy label{display:block;font-weight:700;margin-bottom:6px;line-height:1.25}
-.kmy .przel{flex:1.4 1 9rem;width:auto;min-height:48px;margin:0;line-height:1.2}
-.kme{font-weight:600;color:var(--czerwony);margin:-4px 0 10px}.kme:empty{display:none}
-#kz{margin:-10px 0 4px;display:block}
+.spal{min-height:1.35em;margin:6px 0 2px;font-size:var(--f13);font-weight:600;color:var(--szary)}
+.kme+.lk+.przel{margin:0 0 8px}
+.kme{font-weight:600;color:var(--czerwony);margin:0 0 8px}.kme:empty{display:none}
+#kz{margin:-6px 0 0;display:block}
 .cenad{border-radius:6px;background:var(--asfalt);color:#fff;padding:6px 14px 11px}
 .cg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
 #px{flex:1 0 auto}
@@ -406,6 +442,9 @@ a.btn{display:block;text-decoration:none}
 .konto b{font-size:var(--f17);overflow-wrap:anywhere;padding-top:.2em}
 .konto .st{padding:.2em 0 0;text-decoration:none}
 .konto .lk{margin-left:auto}
+.nowek{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1.5px solid var(--kreska);margin-top:8px;padding:14px 0 16px}
+.nowek .btn{display:grid;place-items:center;flex:none;color:var(--asfalt)}
+.nowek small{flex:1 1 8rem;font-size:var(--f13);font-weight:600;color:var(--szary)}
 .polacz{margin-bottom:16px;font-weight:600}
 .polacz p{margin-top:4px}
 .stale{border-top:1.5px solid var(--kreska)}

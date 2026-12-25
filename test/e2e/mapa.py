@@ -1,0 +1,212 @@
+# Mapa paliw. Uruchom: python3 test/e2e/mapa.py (serwer: python3 -m http.server 8125 w katalogu repo; bez niego test włącza własny).
+# Nic nie wychodzi do sieci: stacje, trasy i tło mapy są zmyślone. Zrzuty: /tmp/shots8
+from playwright.sync_api import sync_playwright as P
+import json, math, re, os, sys, subprocess, time, urllib.request, urllib.parse, datetime
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); B = "http://localhost:8125/"; SH = "/tmp/shots8/"; os.makedirs(SH, exist_ok=True)
+serwer = None
+try: urllib.request.urlopen(B + "mapa.js", timeout=2)
+except Exception:
+    serwer = subprocess.Popen([sys.executable, "-m", "http.server", "8125"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+GR = json.load(open(REPO + "/granice.json")); H = {"access-control-allow-origin": "*"}
+
+# ---------- zmyślony świat ----------
+def km(a, b): x = math.radians(b[0] - a[0]) * math.cos(math.radians((a[1] + b[1]) / 2)); return math.hypot(x, math.radians(b[1] - a[1])) * 6371
+M = {"vaduz": (9.5209, 47.141), "feld": (9.598, 47.2372), "soelden": (11.0076, 46.9655), "praha": (14.4378, 50.0755), "waw": (21.0122, 52.2297), "laax": (9.265, 46.8208)}
+W1 = [M["vaduz"], (9.51, 47.17), (9.53, 47.2), (9.58, 47.225), M["feld"], (9.65, 47.22), (9.72, 47.19), (9.82, 47.155), (9.93, 47.13), (10.06, 47.14), (10.2, 47.13), (10.27, 47.128), (10.4, 47.135), (10.57, 47.14), (10.66, 47.18), (10.74, 47.24), (10.86, 47.23), (10.93, 47.2), (10.93, 47.13), (10.96, 47.06), M["soelden"]]
+W2 = [M["vaduz"], (9.53, 47.2), M["feld"], (9.7, 47.36), (9.73, 47.5), (9.75, 47.58), (10.1, 47.75), (10.18, 47.98), (10.6, 48.05), (11.4, 48.15), (11.6, 48.35), (11.9, 48.7), (12.1, 49.0), (12.2, 49.45), (12.53, 49.68), (13.38, 49.74), (13.9, 49.93), M["praha"]]
+W3 = W2 + [(15.2, 50.1), (15.8, 50.25), (16.15, 50.45), (16.6, 50.8), (17.0, 51.05), (18.2, 51.3), (19.4, 51.75), M["waw"]]
+W4 = [M["vaduz"], (9.5, 47.1), (9.45, 47.05), (9.5, 46.98), (9.55, 46.88), (9.42, 46.83), (9.3, 46.81), M["laax"]]
+def krete(w, n=14):
+    o = []
+    for a, b in zip(w, w[1:]):
+        for i in range(n): t = i / n; f = math.sin(math.pi * t); o.append([round(a[0] + (b[0] - a[0]) * t + math.sin(9 * t + a[0] * 50) * .006 * f, 5), round(a[1] + (b[1] - a[1]) * t + math.cos(7 * t + a[1] * 70) * .005 * f, 5)])
+    return o + [list(w[-1])]
+def trasa_dla(a, b):
+    for w in (W1, W2, W3, W4):
+        for x in (w, w[::-1]):
+            if km(a, x[0]) < 8 and km(b, x[-1]) < 8: return krete(x)
+    return krete([a, b])
+AT = [("JET Feldkirch", "FELDKIRCH", 9.612, 47.243, 1.619, 1), ("Diskont Rankweil", "RANKWEIL", 9.642, 47.274, 1.599, 1), ("Shell Levis", "FELDKIRCH", 9.603, 47.231, 1.639, 1), ("OMV", "FELDKIRCH", 9.583, 47.247, 1.649, 0), ("eni <b>Nenzing", "NENZING", 9.705, 47.188, 1.644, 1), ("Avanti Bludenz", "BLUDENZ", 9.815, 47.158, 1.629, 1), ("BP St. Anton", "ST. ANTON AM ARLBERG", 10.268, 47.13, 1.789, 1), ("Turmöl Landeck", "LANDECK", 10.57, 47.143, 1.654, 1), ("Gutmann Imst", "IMST", 10.745, 47.236, 1.609, 1), ("Shell Ötztal", "OETZ", 10.9, 47.21, 1.669, 1), ("Tankstelle Längenfeld", "LÄNGENFELD", 10.965, 47.07, 1.729, 1), ("Jet Lauterach", "LAUTERACH", 9.735, 47.475, 1.614, 1)]
+OSMS = [("BP", "Schaan", 9.509, 47.168), ("Shell", "Vaduz", 9.5196, 47.1335), ("Coop Pronto", "Buchs", 9.4755, 47.169), ("Avia", "Sevelen", 9.487, 47.121), ("Migrol", "Haag", 9.489, 47.209), ("OMV", "Triesen", 9.527, 47.112), ("JET", "Feldkirch", 9.6123, 47.2432), ("Agrola", "Sargans", 9.443, 47.049), ("Ruedi Rüssel", "Trübbach", 9.478, 47.071), ("Tamoil", "Gams", 9.445, 47.205), ("Bez nazwy <i>", "", 9.56, 47.215), ("Avia", "Lustenau", 9.66, 47.43)]
+for i in range(26): OSMS.append((["OMV", "Shell", "Avia", "BP"][i % 4], "Wieś " + str(i), 9.62 + i * .052, 47.2 + math.sin(i) * .02 - (.1 if i > 4 and i < 15 else 0)))
+for w, n in ((W2[7:], ["Aral", "Shell", "MOL", "Benzina"]), (W3[18:], ["Orlen", "BP", "Moya"])):
+    for j, x in enumerate(krete(w, 3)): OSMS.append((n[j % len(n)], "", x[0] + .002, x[1] + .001))
+
+def tlo():
+    f = lambda g, **p: {"type": "Feature", "properties": p, "geometry": g}; G = lambda *a: {"type": "geojson", "data": {"type": "FeatureCollection", "features": list(a)}}
+    bod = [[9.03, 47.8], [9.2, 47.67], [9.45, 47.55], [9.56, 47.49], [9.68, 47.49], [9.75, 47.51], [9.7, 47.55], [9.55, 47.6], [9.35, 47.68], [9.2, 47.76], [9.08, 47.83], [9.03, 47.8]]
+    wal = [[9.11, 47.13], [9.2, 47.115], [9.31, 47.115], [9.32, 47.125], [9.22, 47.13], [9.12, 47.14], [9.11, 47.13]]
+    ren = krete([(9.44, 46.85), (9.53, 46.9), (9.49, 47.0), (9.48, 47.07), (9.5, 47.14), (9.49, 47.18), (9.52, 47.23), (9.57, 47.27), (9.6, 47.34), (9.65, 47.42), (9.63, 47.49)], 6)
+    dr = [krete(w, 8) for w in ([(9.44, 47.0), (9.45, 47.1), (9.47, 47.17), (9.53, 47.26), (9.61, 47.38), (9.62, 47.46)], [(9.7, 47.52), (9.71, 47.4), (9.63, 47.27), (9.72, 47.19), (9.95, 47.12), (10.3, 47.13), (10.7, 47.23), (11.4, 47.27), (12.1, 47.5)], [(8.5, 47.38), (8.9, 47.22), (9.3, 47.11), (9.44, 47.05), (9.55, 46.85), (9.4, 46.5)], [(9.1, 47.45), (9.4, 47.43), (9.6, 47.48)], [(9.47, 47.17), (9.52, 47.17), (9.52, 47.12), (9.48, 47.07)])]
+    las = [[[x + r * math.cos(k / 9 * 6.283) * (1 + .3 * math.sin(k * 2.7 + x * 40)), y + .6 * r * math.sin(k / 9 * 6.283) * (1 + .3 * math.cos(k * 1.9 + y * 30))] for k in range(10)] for x, y, r in ((9.58, 47.1, .05), (9.36, 47.17, .06), (9.62, 47.16, .04), (9.8, 47.24, .09), (9.4, 47.3, .05), (10.1, 47.05, .12), (10.5, 47.2, .1), (11.0, 47.15, .08), (9.35, 46.97, .07), (10.75, 47.08, .09))]
+    for l in las: l[-1] = l[0]
+    kr = [f({"type": "MultiLineString", "coordinates": v}) for v in GR.values()]
+    linia = lambda i, s, c, w, **x: {"id": i, "type": "line", "source": s, "layout": {"line-join": "round", "line-cap": "round"}, "paint": {"line-color": c, "line-width": w, **x}}
+    return {"version": 8, "sources": {"las": G(*[f({"type": "Polygon", "coordinates": [l]}) for l in las]), "woda": G(f({"type": "Polygon", "coordinates": [bod]}), f({"type": "Polygon", "coordinates": [wal]})), "rzeki": G(f({"type": "LineString", "coordinates": ren})), "drogi": G(*[f({"type": "LineString", "coordinates": x}) for x in dr]), "kraje": G(*kr)},
+        "layers": [{"id": "background", "type": "background", "paint": {"background-color": "#f2f3f0"}}, {"id": "las", "type": "fill", "source": "las", "paint": {"fill-color": "#DFE6DF"}}, linia("rzeki", "rzeki", "#B9CDD8", 4), {"id": "water", "type": "fill", "source": "woda", "paint": {"fill-color": "#c2c8ca"}}, linia("drogi0", "drogi", "#CDD4D6", 5), linia("drogi", "drogi", "#fff", 3), linia("kraje", "kraje", "#8E999E", 1.4, **{"line-dasharray": [3, 2]})]}
+
+def swiat(c):
+    st = {"zle": set(), "ile": {}, "url": [], "obce": [], "naraz": 0, "podwyzka": 0}
+    def licz(k, r): st["ile"][k] = st["ile"].get(k, 0) + 1; st["url"].append((k, r.request.url)); return k in st["zle"]
+    zle = lambda r: r.fulfill(status=503, json={}, headers=H)
+    def obce(r):
+        if r.request.url.startswith(B) or r.request.url.startswith("blob:") or r.request.url.startswith("data:"): return r.fallback()
+        st["obce"].append(r.request.url); r.abort()
+    c.route("**/*", obce)
+    c.route("https://tiles.openfreemap.org/**", lambda r: zle(r) if licz("tlo", r) else r.fulfill(json=tlo(), headers=H))
+    def osrm(r):
+        if "/table/" in r.request.url:
+            if licz("tabela", r): return zle(r)
+            p = [tuple(map(float, x.split(","))) for x in r.request.url.split("/driving/")[1].split("?")[0].split(";")]
+            w = trasa_dla(p[0], p[-1]); bok = lambda q: min(km(q, x) for x in w)
+            nak = lambda q: sum(km(a, b) for a, b in zip(w, w[1:min(range(len(w)), key=lambda i: km(q, w[i])) + 1]))
+            return r.fulfill(json={"distances": [[(abs(nak(a) - nak(b)) + bok(a) + bok(b)) * 1000 for b in p] for a in p]}, headers=H)
+        if licz("trasa", r): return zle(r)
+        a, b = [tuple(map(float, x.split(","))) for x in r.request.url.split("/driving/")[1].split("?")[0].split(";")]; w = trasa_dla(a, b); d = sum(km(x, y) for x, y in zip(w, w[1:])) * 1.04
+        r.fulfill(json={"routes": [{"distance": d * 1000, "duration": d / 78 * 3600, "geometry": {"type": "LineString", "coordinates": w}}]}, headers=H)
+    c.route("https://router.project-osrm.org/**", osrm); c.route("https://routing.openstreetmap.de/**", osrm)
+    def ec(r):
+        if licz("ceny", r): return zle(r)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(r.request.url).query); p = (float(q["longitude"][0]), float(q["latitude"][0])); d = .24 if q["fuelType"][0] == "DIE" else 0
+        l = sorted(AT, key=lambda s: km(p, s[2:4]))[:10]; naj = sorted(l, key=lambda s: s[4])[:6]
+        r.fulfill(json=[{"name": s[0], "location": {"city": s[1], "address": "Hauptstraße 12", "latitude": s[3], "longitude": s[2]}, "distance": km(p, s[2:4]), "open": bool(s[5]), "prices": [{"amount": round(s[4] + d + st["podwyzka"], 3)}] if s in naj else []} for s in l], headers=H)
+    c.route("https://api.e-control.at/**", ec)
+    def over(r):
+        if licz("osm", r): return zle(r)
+        q = urllib.parse.parse_qs(r.request.post_data)["data"][0]
+        if "around:" in q: v = list(map(float, re.search(r"around:([\d.,-]+)\)", q)[1].split(",")[1:])); l = [(v[i + 1], v[i]) for i in range(0, len(v), 2)]; g = [(a[0] + (b[0] - a[0]) * t / 12, a[1] + (b[1] - a[1]) * t / 12) for a, b in zip(l, l[1:]) for t in range(13)]; z = [s for s in OSMS if min(km(s[2:4], x) for x in g) < 2.5]
+        else: s, w, n, e = map(float, re.search(r"\(([\d.,-]+)\);out", q)[1].split(",")); z = [x for x in OSMS if s < x[3] < n and w < x[2] < e]
+        r.fulfill(json={"elements": [{"type": "node", "id": OSMS.index(x) + 1, "lat": x[3], "lon": x[2], "tags": {"brand": x[0], "addr:city": x[1]}} for x in z]}, headers=H)
+    for u in ("overpass-api.de", "overpass.kumi.systems"): c.route(f"https://{u}/**", over)
+    c.route("https://photon.komoot.io/**", lambda r: zle(r) if licz("photon", r) else r.fulfill(json={"features": []}, headers=H))
+    MI = [("Praga", "CZ", "Praga", M["praha"]), ("Warszawa", "PL", "Mazowieckie", M["waw"]), ("Praga <img src=x onerror=alert(1)>", "XX", "x", (1, 1))]
+    c.route("https://geocoding-api.open-meteo.com/**", lambda r: zle(r) if licz("meteo", r) else r.fulfill(json={"results": [{"name": n, "country_code": k, "admin1": a, "latitude": p[1], "longitude": p[0]} for n, k, a, p in MI if urllib.parse.parse_qs(urllib.parse.urlparse(r.request.url).query)["name"][0][:3].lower() == n[:3].lower()]}, headers=H))
+    c.route("https://api.frankfurter.dev/**", lambda r: zle(r) if licz("kurs", r) else r.fulfill(json={"rates": {"EUR": 1.07 if "base=CHF" in r.request.url else .04}}, headers=H))
+    c.route(re.compile(r"^https://[\w-]+\.supabase\.co/"), lambda r: r.abort())
+    c.route(B + "proba.html", lambda r: r.fulfill(content_type="text/html", body='<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="app.css"></head><body><main id="app"><button id="o">Otwórz</button></main><dialog id="dlg"></dialog><div id="toast" role="status"></div></body></html>'))
+    return st
+
+if __name__ == "__main__":
+  with P() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]); errs = []
+    def telefon(w=390, h=844, dpr=2, czas=datetime.datetime(2026, 12, 25, 12, 20), **k):
+        c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, locale="pl-PL", timezone_id="Europe/Berlin", has_touch=True, service_workers="block", **k); st = swiat(c); q = c.new_page(); q.set_default_timeout(9000)
+        q.on("pageerror", lambda e: errs.append(str(e))); q.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errs.append(m.text)); q.goto(B + "proba.html"); st["c"] = c; return c, q, st
+    def otworz(q, **k):
+        q.evaluate("""async k=>{const {mapa}=await import('./mapa.js');document.querySelector('#o').focus();window.uzyte=null;window.lista=0;await mapa({dom:{n:'Vaduz',lat:47.141,lng:9.5209},uzyj:(...a)=>window.uzyte=a,lista:()=>window.lista++,...k})}""", k)
+    tx = lambda q, s="#m-tresc": q.inner_text(s).replace("\u00a0", " ")
+    def cisza(q, st):
+        n = -1
+        while n != len(st["url"]): n = len(st["url"]); q.wait_for_timeout(1100)
+    def boki(q, gdzie):
+        z = q.evaluate("""()=>[...document.querySelectorAll('#mapa .m-gora *,#mapa .m-ark *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return !e.closest('.sr')&&!e.closest('svg')&&r.width&&s.visibility!=='hidden'&&(r.right>innerWidth+.5||r.left<-.5)}).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,30))""")
+        assert not z, (gdzie, z); assert q.evaluate("document.querySelector('#m-tresc').scrollWidth<=document.querySelector('#m-tresc').clientWidth"), gdzie
+    def znaki(q):
+        # znaki na mapie nie zachodzą na siebie i jest ich najwyżej 60
+        r = q.evaluate("[...document.querySelectorAll('.m-znak>span')].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]})"); assert len(r) <= 60
+        for i, a in enumerate(r):
+            for c in r[i + 1:]: assert not (a[0] < c[2] and a[2] > c[0] and a[1] < c[3] and a[3] > c[1]), (a, c)
+        return len(r)
+    def wys(q):
+        # po ustaniu animacji arkusza
+        a = -1
+        for _ in range(40):
+            b_ = q.locator("#m-ark").bounding_box()["height"]
+            if b_ == a and b_ == q.evaluate("parseFloat(document.querySelector('#m-ark').style.getPropertyValue('--h'))"): return b_
+            a = b_; q.wait_for_timeout(120)
+        return a
+    foto = lambda q, n: (q.wait_for_timeout(500), q.screenshot(path=f"{SH}{n}.png"))
+
+    SO = {"n": "Sölden", "lat": 46.9655, "lng": 11.0076, "kraj": "AT"}; LA = {"n": "Laax", "lat": 46.8208, "lng": 9.265, "kraj": "CH"}; WA = {"n": "Warszawa", "lat": 52.2297, "lng": 21.0122, "kraj": "PL"}; PR = {"n": "Praga", "lat": 50.0755, "lng": 14.4378, "kraj": "CZ"}
+    # ---------- w okolicy ----------
+    for w, h in ((390, 844), (320, 640)):
+        c, q, st = telefon(w, h); otworz(q)
+        # bez rodzaju paliwa nic nie pyta o ceny
+        q.wait_for_selector("text=Co tankujesz?"); q.wait_for_timeout(700); assert not st["ile"].get("ceny") and not st["ile"].get("osm"); foto(q, f"{w}-01-paliwo"); boki(q, "paliwo")
+        q.click("[data-r=p]"); q.wait_for_selector(".naj"); assert q.evaluate("JSON.parse(localStorage['paliwo.ceny']).rodzaj") == "p"; cisza(q, st)
+        assert "Diskont Rankweil" in tx(q, ".naj") and "1,599 € za litr" in tx(q, ".naj") and "Rankweil, 17 km" in tx(q); assert "Szwajcaria" in tx(q) and "1,877 € za litr" in tx(q) and "1,75 CHF, tydzień od 20 grudnia" in tx(q)
+        a = q.inner_text(".m-atr"); assert "OpenStreetMap" in a and "OpenFreeMap" in a and q.is_visible(".m-atr"); assert "E-Control" in tx(q, ".zrodla") and "Komisja Europejska" in tx(q, ".zrodla") and "OpenVan.camp" in tx(q, ".zrodla")
+        assert st["ile"]["ceny"] <= 3 and st["ile"].get("osm", 0) <= 2, st["ile"]; assert znaki(q) >= 2 and q.locator(".m-znak.tania").count() == 1 and "1,599" in q.inner_text(".m-znak.tania").replace("\n", ""); boki(q, "okolica"); foto(q, f"{w}-02-okolica")
+        # przesunięcie mapy: nowa komórka siatki, jedno pytanie; ponowne otwarcie bierze ceny z pamięci
+        n = st["ile"]["ceny"]; x = [w / 2, 170]
+        q.mouse.move(w - 60, x[1]); q.mouse.down(); q.mouse.move(60, x[1], steps=5); q.wait_for_timeout(300); q.mouse.up() # postój przed puszczeniem: bez rozpędu
+        cisza(q, st); m = st["ile"]["ceny"]; assert n < m <= n + 3, (n, m); assert "Bludenz" in tx(q, ".pylon") and "Rankweil" not in tx(q, ".pylon"); znaki(q)
+        q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200); otworz(q); q.wait_for_selector(".naj"); cisza(q, st); assert st["ile"]["ceny"] <= m + 2 and "Diskont Rankweil" in tx(q, ".naj")
+        # arkusz: uchwyt, klawiatura, przeciąganie myszą
+        H0 = wys(q); q.click("#m-uchwyt"); q.wait_for_timeout(350); H1 = wys(q); assert H1 > H0 + 100 and q.get_attribute("#m-uchwyt", "aria-label") == "Zwiń listę"; foto(q, f"{w}-03-lista"); boki(q, "lista")
+        assert "Gutmann" not in tx(q, ".pylon"), "rozwinięcie listy nie zmienia jej treści"
+        q.press("#m-uchwyt", "ArrowDown"); q.wait_for_timeout(350); b0 = q.locator("#m-chwyt").bounding_box(); q.mouse.move(w / 2, b0["y"] + 8); q.mouse.down(); q.mouse.move(w / 2, h - 90, steps=8); q.wait_for_timeout(120); q.mouse.up(); q.wait_for_timeout(350); H2 = wys(q); assert H2 < H0 - 60, (H0, H1, H2, b0); assert q.is_visible(".naj"); foto(q, f"{w}-04-zwiniete")
+        # klawiatura: stacja z listy, powrót na ten sam wiersz
+        q.click("#m-uchwyt"); q.focus(".stacja >> nth=1 >> button"); k = q.evaluate("document.activeElement.dataset.s"); q.keyboard.press("Enter"); q.wait_for_selector(".m-cena"); assert q.evaluate("document.activeElement.id") == "m-h" and "E-Control, dziś o" in tx(q, ".m-cena") and q.locator("#m-uzyj").count() == 0
+        assert re.search(r"destination=47\.\d+,9\.\d+$", q.get_attribute("#m-tresc a.btn", "href")); boki(q, "stacja"); foto(q, f"{w}-05-stacja"); q.click("[data-wstecz]"); assert q.evaluate("document.activeElement.dataset.s") == k
+        # znak na mapie też otwiera stację; Esc wraca do listy, drugi zamyka i oddaje fokus
+        q.locator(".m-znak.tania").click(); q.wait_for_selector(".m-cena"); assert "Diskont" in tx(q, "#m-nag"); q.keyboard.press("Escape"); q.wait_for_selector(".naj"); q.click("#m-lista"); assert q.evaluate("window.lista") == 1
+        q.click("#m-pal"); q.wait_for_function("document.querySelector('.naj')?.innerText.includes('1,839')"); assert "Diesel" in q.inner_text("#m-pal"); q.keyboard.press("Escape"); q.wait_for_selector("#mapa", state="detached"); assert q.evaluate("document.activeElement.id") == "o"; assert not st["obce"], st["obce"]; c.close()
+    print("okolica ok")
+    # wrogie nazwy, brak zgody i zgoda na położenie, przycisk wstecz
+    c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); cisza(q, st); assert "eni <b>Nenzing" in q.text_content("#m-tresc"); assert q.locator("#mapa b b, #mapa img").count() == 0
+    q.click("#m-tu"); q.wait_for_selector("text=Brak zgody na lokalizację"); assert q.locator(".naj").count() == 1; c.grant_permissions(["geolocation"]); c.set_geolocation({"latitude": 47.15812, "longitude": 9.82034}); q.click("#m-tu"); q.wait_for_function("document.querySelector('.naj')?.innerText.includes('Avanti Bludenz')"); assert "Twoje położenie" in tx(q) and "Brak zgody" not in tx(q); cisza(q, st); foto(q, "390-06-tu-jestem")
+    assert all(re.search(r"latitude=\d+\.\d[05]00&longitude=\d+\.\d[05]00", u) for k, u in st["url"] if k == "ceny"), "do cen idzie tylko siatka 0,05 stopnia"
+    q.click(".naj button"); q.wait_for_selector(".m-cena"); q.go_back(); q.wait_for_selector(".naj"); q.go_back(); q.wait_for_selector("#mapa", state="detached"); assert q.url.endswith("proba.html")
+    otworz(q, rodzaj="p"); q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200); assert q.url.endswith("proba.html") and q.evaluate("history.state") is None; c.close(); print("położenie i wstecz ok")
+
+    # ---------- w trasie ----------
+    for w, h in ((390, 844), (320, 640)):
+        c, q, st = telefon(w, h); otworz(q, rodzaj="p", zPrzejazdu=True); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.wait_for_selector("#m-q"); foto(q, f"{w}-10-dokad"); boki(q, "dokąd"); q.click("text=Sölden"); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st)
+        assert re.match(r"1\d\d km, \d h", tx(q, "#m-h")) and tx(q, "#m-skad") == "Vaduz" and tx(q, "#m-cel") == "Sölden"
+        # najtańszy litr (Rankweil 1,599) przegrywa przez objazd
+        N = [x.split("\n")[0] for x in q.locator(".stacja").all_inner_texts()]; assert N[0] == "Gutmann Imst" and N.index("Diskont Rankweil") > 1, N; z = tx(q, ".naj"); assert "objazd 0,7 km" in z and "razem 48,35 €" in z and "km 117" in z, z
+        assert "Liechtenstein" in tx(q) and "Austria" in tx(q) and "Stacje bez ceny po drodze" in tx(q) and "Starczy do celu" in tx(q); assert st["ile"]["trasa"] == 1 and st["ile"]["tabela"] == 1 and st["ile"]["ceny"] <= 20 and st["ile"]["osm"] <= 3, st["ile"]; znaki(q); boki(q, "sölden"); foto(q, f"{w}-11-soelden"); q.click("#m-uchwyt"); foto(q, f"{w}-12-soelden-lista"); q.evaluate("document.querySelector('#m-tresc').scrollTop=9999"); foto(q, f"{w}-13-soelden-dol"); q.evaluate("document.querySelector('#m-tresc').scrollTop=0")
+        q.click(".stacja >> nth=1 >> button"); assert "Kilometr" in tx(q) and "30 l z dojazdem" in tx(q); foto(q, f"{w}-14-stacja-trasa"); boki(q, "stacja z trasy"); q.click("#m-uzyj"); q.wait_for_selector("#mapa", state="detached"); u = q.evaluate("window.uzyte"); assert u[0] == 1.619 and u[1] == "EUR" and u[2] == "JET Feldkirch, dziś", u
+        # ta sama trasa drugi raz: nic nie pyta od nowa
+        n = dict(st["ile"]); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); assert st["ile"].get("trasa") == n["trasa"] and st["ile"]["osm"] == n["osm"] and st["ile"]["ceny"] == n["ceny"], (n, st["ile"]); assert not st["obce"]; c.close()
+    # Laax: na trasie nie ma stacji z ceną, ale zjazd do Feldkirch się opłaca względem średniej
+    c, q, st = telefon(); otworz(q, rodzaj="p", cel=LA, zPrzejazdu=True); q.wait_for_selector(".m-por"); cisza(q, st); assert "drożej o" in tx(q, ".m-por") and "średnio" in tx(q, ".m-por") and q.locator(".naj").count() == 1; foto(q, "390-15-laax"); q.click("#m-uchwyt"); q.click("[data-uk=CH]"); assert q.evaluate("window.uzyte") == [1.754, "CHF", "Szwajcaria, średnia z tygodnia"]; c.close(); print("trasa ok")
+
+    # ---------- długa trasa: Praga i dalej Warszawa ----------
+    c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.fill("#m-q", "Pra"); q.wait_for_selector("#m-ql .row"); assert "<img" in tx(q, "#m-ql") and q.locator("#m-ql img").count() == 0; foto(q, "390-20-szukanie"); q.press("#m-q", "Enter"); q.wait_for_selector(".m-droga"); cisza(q, st)
+    L = lambda: [x.replace("\u00a0", " ") for x in q.locator(".m-droga [data-p]").all_inner_texts()]
+    x = L(); assert "Rankweil, Austria, 1,599 €" in x[0] and not any("Niemcy" in y for y in x), x; assert all(k in tx(q) for k in ("Liechtenstein", "Austria", "Niemcy", "Czechy"))
+    q.click("[data-szukaj=cel]"); q.fill("#m-q", "Warsz"); q.wait_for_selector("#m-ql .row"); q.click("#m-ql .row >> nth=0"); q.wait_for_function("document.querySelector('.m-droga')?.innerText.includes('Polska')"); cisza(q, st); x = L(); assert "Rankweil" in x[0] and "Czechy" in x[-2] and "średnia w kraju 1,54 €" in x[-2] and "ok. " in x[-2] and not any("Niemcy" in y for y in x) and "Polska" in x[-1] and "średnia w kraju 1,30 €" in x[-1], x
+    assert re.search(r"ok\. \d+ €", tx(q, ".m-suma")) and "3 postoje" in tx(q, ".m-suma"); assert q.locator(".m-postoj").count() >= 2; znaki(q); foto(q, "390-21-warszawa"); q.locator(".m-postoj").last.click(); q.wait_for_timeout(400); assert "Polska" in q.evaluate("document.activeElement.innerText") and q.locator("#m-x").bounding_box()["y"] == 10 and q.locator(".m-droga [data-p]").last.bounding_box()["y"] < 700; foto(q, "390-22-warszawa-plan"); boki(q, "warszawa")
+    # auto: suwak i pola zmieniają plan i zostają w telefonie
+    s0 = tx(q, ".m-suma"); q.click(".m-auto summary"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_function("s=>document.querySelector('.m-suma').innerText.replaceAll('\u00a0',' ')!==s", arg=s0); assert "w nim 50 l" in tx(q, ".m-auto summary"); q.fill("#m-bak", "60"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "6,5"); q.press("#m-l100", "Tab"); assert "Bak 60 l, w nim 50 l, pali 6,5 l/100 km" in tx(q, ".m-auto summary"); assert q.locator(".m-auto[open]").count() == 1; foto(q, "390-23-auto"); assert q.evaluate("JSON.parse(localStorage['paliwo.mapa']).bak") == 60
+    q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector("text=Z tym bakiem nie da się"); q.click("#m-uchwyt"); q.click("#m-odwroc"); q.wait_for_function("document.querySelector('#m-skad').textContent==='Warszawa'"); assert not st["obce"]; c.close(); print("plan ok")
+    c, q, st = telefon(320, 640); otworz(q, rodzaj="d", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); foto(q, "320-21-warszawa"); q.click("#m-uchwyt"); foto(q, "320-22-warszawa-plan"); boki(q, "warszawa 320"); c.close()
+
+    # ---------- cena z pylonu w Vaduz ----------
+    for w, h in ((390, 844), (320, 640)):
+        c, q, st = telefon(w, h); otworz(q, rodzaj="p", zPrzejazdu=True); q.wait_for_selector(".naj"); cisza(q, st); q.evaluate("document.querySelector('#m-uchwyt').click()"); q.click(".m-bez summary"); q.wait_for_timeout(300); V = q.locator(".m-bez .row", has_text="Shell"); V.first.click(); q.wait_for_selector("#m-cena"); assert "Liechtenstein" in tx(q, "#m-nag") and q.input_value("#m-cu") == "CHF" and "średnia" in tx(q, "#m-tresc .kraj") and q.locator(".m-cena").count() == 0 and q.locator("#m-uzyj").count() == 0; foto(q, f"{w}-30-pylon"); boki(q, "pylon")
+        q.fill("#m-cena", "17"); q.press("#m-cena", "Enter"); assert "np. 1,789" in tx(q, "#m-cb"); q.fill("#m-cena", "1459"); q.press("#m-cena", "Enter"); q.wait_for_selector(".m-cena.moja"); y = tx(q, ".m-cena"); assert "1,561 € za litr" in y and "Twoja cena z pylonu, dziś o" in y and "1,459 CHF" in y, y; foto(q, f"{w}-31-moja"); boki(q, "moja")
+        q.click("[data-wstecz]"); assert "Shell" in tx(q, ".naj") and "Twoja cena, dziś" in tx(q, ".naj") and "1,46 CHF" in tx(q, ".naj") and q.locator(".m-znak.moja.tania").count() == 1; foto(q, f"{w}-32-moja-lista")
+        # wraca po ponownym otwarciu z datą; następnego dnia mówi, że nie jest dzisiejsza
+        q.click("#m-x"); q.evaluate("Date.now=(f=>()=>f()+864e5*2)(Date.now)"); otworz(q, rodzaj="p", zPrzejazdu=True); q.wait_for_selector("text=Twoja cena, sprzed 2 dni"); q.wait_for_selector("text=Diskont Rankweil"); cisza(q, st); assert "Shell" not in tx(q, ".naj"), "stara cena nie wygrywa z dzisiejszą"
+        q.locator(".stacja", has_text="Shell").filter(has_text="Twoja").locator("button").click(); q.click("#m-uzyj"); u = q.evaluate("window.uzyte"); assert u[0] == 1.459 and u[1] == "CHF" and "Vaduz, sprzed 2 dni" in u[2], u; otworz(q, rodzaj="p"); q.locator(".stacja", has_text="Twoja").locator("button").click(); q.click("#m-us"); q.wait_for_selector(".m-cena", state="detached"); assert q.is_visible("#m-cena"); c.close()
+    print("własna cena ok")
+
+    # ---------- każda usługa psuje się osobno ----------
+    c, q, st = telefon(); st["zle"] = {"osm"}; otworz(q, rodzaj="p"); q.wait_for_selector("text=Nie udało się pobrać stacji bez ceny"); assert q.locator(".naj").count() == 1; n = st["ile"]["osm"]; q.wait_for_timeout(1500); assert st["ile"]["osm"] == n == 2, "bez samego ponawiania"; st["zle"] = set(); q.evaluate("document.querySelector('[data-znow=osm]').click()"); q.wait_for_selector("text=Nie udało się pobrać stacji bez ceny", state="detached"); c.close()
+    c, q, st = telefon(); st["zle"] = {"tlo"}; otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); assert "Tło mapy się nie wczytało" in tx(q) and q.locator(".m-znak.tania").count() == 1; foto(q, "390-40-bez-tla"); c.close()
+    c, q, st = telefon(); st["zle"] = {"ceny"}; otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Nie udało się pobrać cen stacji."); cisza(q, st); assert re.match(r"1\d\d km", tx(q, "#m-h")) and "Austria" in tx(q) and "1,635 € za litr" in tx(q) and "Stacje bez ceny po drodze" in tx(q) and q.locator(".m-znak").count() == 0; foto(q, "390-41-bez-cen"); q.click("[data-tryb=okolica]"); q.wait_for_selector("[data-znow=ceny]"); assert "średni" in tx(q).lower(); st["zle"] = set(); q.click("[data-znow=ceny]"); q.wait_for_selector(".naj"); c.close()
+    c, q, st = telefon(); st["zle"] = {"trasa"}; otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Nie udało się policzyć trasy"); assert st["ile"]["trasa"] == 2 and "Austria" in tx(q); foto(q, "390-42-bez-trasy"); st["zle"] = set(); q.click("[data-znow=trasa]"); q.wait_for_selector("text=Najtaniej z objazdem"); c.close()
+    c, q, st = telefon(); st["zle"] = {"tabela", "kurs"}; otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=objazd ok."); cisza(q, st); assert "1,780 CHF za litr" in tx(q) and "€ za litr" in tx(q, ".naj"); c.close()
+    c, q, st = telefon(); st["zle"] = {"photon", "meteo"}; otworz(q, rodzaj="p", cel=SO); q.click("[data-szukaj=skad]"); q.fill("#m-q", "Praga"); q.wait_for_selector("text=Nie udało się wyszukać miejsca"); assert q.is_visible("text=Tu, gdzie jestem"); c.close()
+    # bez biblioteki mapy (albo bez WebGL) lista działa
+    c, q, st = telefon(320, 640); c.route("**/lib/maplibre-gl-*.js", lambda r: r.abort()); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); assert "lista działa bez niej" in tx(q); q.click(".naj button"); q.wait_for_selector(".m-cena"); q.click("[data-wstecz]"); q.click("[data-tryb=trasa]"); q.click("text=Sölden"); q.wait_for_selector("text=Najtaniej z objazdem"); foto(q, "320-43-bez-mapy"); c.close()
+    # bez internetu: ostatnie ceny z datą; po powrocie sieci świeże
+    c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); cisza(q, st); q.reload(); q.evaluate("Date.now=(f=>()=>f()+864e5)(Date.now)"); st["zle"] = {"ceny", "osm", "tlo", "kurs"}; q.evaluate("Object.defineProperty(navigator,'onLine',{get:()=>!window.off,configurable:true});window.off=1"); otworz(q, rodzaj="p"); q.wait_for_selector("text=Brak internetu"); q.wait_for_selector(".pylon"); assert "cena wczoraj o" in tx(q, ".naj") and "otwarte" not in tx(q, ".pylon"); foto(q, "390-44-offline"); st["zle"] = set(); q.evaluate("window.off=0;dispatchEvent(new Event('online'))"); q.wait_for_function("document.querySelector('.naj')&&!document.querySelector('#m-tresc').innerText.includes('wczoraj')&&!document.querySelector('#m-tresc').innerText.includes('Brak internetu')"); c.close(); print("awarie ok")
+
+    # ---------- tekst 200%, mniej ruchu, szeroki ekran ----------
+    c, q, st = telefon(320, 640, reduced_motion="reduce"); q.evaluate("document.documentElement.style.fontSize='200%'"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); foto(q, "320-50-200proc"); assert q.evaluate("[...document.querySelectorAll('.m-nad>button')].every(b=>getComputedStyle(b).visibility==='hidden'||b.getBoundingClientRect().top>=document.querySelector('.m-gora').getBoundingClientRect().bottom)"); boki(q, "200% trasa"); q.evaluate("document.querySelector('#m-uchwyt').click()"); foto(q, "320-51-200proc-plan"); q.click("[data-tryb=okolica]"); q.wait_for_selector(".naj"); cisza(q, st); boki(q, "200% okolica"); foto(q, "320-52-200proc-okolica"); q.click(".naj button"); foto(q, "320-53-200proc-stacja"); boki(q, "200% stacja"); q.click("[data-wstecz]"); q.click("[data-tryb=trasa]"); q.click("#m-uchwyt"); q.click("[data-szukaj=cel]"); boki(q, "200% szukanie"); assert q.evaluate("getComputedStyle(document.querySelector('#m-ark')).transitionDuration") in ("0s", "0.24s"); c.close()
+    c, q, st = telefon(1280, 800, dpr=1); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); foto(q, "1280-komputer"); boki(q, "1280"); q.keyboard.press("Tab"); c.close()
+    # szybkie zmiany celu: zostaje tylko ostatni
+    c, q, st = telefon(); otworz(q, rodzaj="p", cel=SO); q.click("[data-szukaj=cel]"); q.click("text=Laax"); q.click("[data-szukaj=cel]"); q.click("text=Feldkirch >> nth=0"); q.wait_for_selector("text=Najtaniej z objazdem"); cisza(q, st); assert tx(q, "#m-cel") == "Feldkirch" and int(re.match(r"\d+", tx(q, "#m-h"))[0]) < 20; c.close()
+    # palec: przeciągnięcie listy w górę rozwija arkusz, w dół z samej góry zwija
+    c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); cisza(q, st); cd = c.new_cdp_session(q)
+    def palec(y0, y1):
+        cd.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 190, "y": y0}]})
+        for i in range(1, 9): cd.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 190, "y": y0 + (y1 - y0) * i / 8}]}); q.wait_for_timeout(16)
+        cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); q.wait_for_timeout(400)
+    palec(700, 330); assert wys(q) > 700 and q.locator(".m-cena").count() == 0; palec(300, 620); assert wys(q) < 500; c.close(); print("dostępność ok")
+    print("errs", errs); assert not errs; b.close()
+  if serwer: serwer.terminate()

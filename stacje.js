@@ -83,11 +83,26 @@ export function wybierz(l, sr, cel, rodzaj, kurs) {
   const po = ["LI", "CH"].map(kraj).filter(Boolean), naj = [...opc, ...po].sort((a, b) => a.eur - b.eur)[0];
   return naj ? { ...naj, inne: [...opc, ...po].filter(x => x !== naj) } : null;
 }
-export async function cenaDla(cel, rodzaj, kurs) {
+/* gdy przy celu nie ma stacji z ceną (np. Laax, Arosa), liczą się austriackie do 20 km od startu: tam zwykle się tankuje.
+   wlasne = ceny z pylonu dopisane ręcznie [{ n, m, lat, lng, cena, cu, kraj }] */
+const kmProsto = (a, b) => Math.hypot((a.lng - b.lng) * Math.cos(((+a.lat + +b.lat) / 2) * (Math.PI / 180)), a.lat - b.lat) * 111.19;
+export async function cenaDla(cel, rodzaj, kurs, start, wlasne = []) {
   const nic = () => null, [s, sr] = await Promise.all([stacje(cel.lat, cel.lng, rodzaj).catch(nic), kraje().catch(nic)]);
-  const w = wybierz(s && s.l, sr, cel, rodzaj, kurs);
-  if (!w) throw new Error("Nie udało się pobrać ceny");
-  return s ? w : { ...w, bezStacji: true }; /* lista stacji nie przyszła: to tylko średnia, być może z pamięci */
+  let l = s && s.l, brak = !s;
+  if (start && !(l || []).some(x => x.cena && x.km <= 15)) {
+    const q = await stacje(start.lat, start.lng, rodzaj).catch(nic);
+    if (q) { brak = false; l = q.l.filter(x => x.km <= 20).map(x => ({ ...x, km: Math.min(x.km, 15) })); } else brak = true;
+  }
+  return dolozWlasne(wybierz(l, sr, cel, rodzaj, kurs), wlasne, cel, start, kurs, brak);
+}
+/* własna cena wygrywa ze średnią tego samego kraju, a z resztą, gdy taniej */
+export function dolozWlasne(w, wlasne, cel, start, kurs, brak) {
+  const m = wlasne.map(x => ({ ...x, eur: x.cu === "CHF" ? (kurs > 0 ? x.cena * kurs : 0) : x.cu === "EUR" ? x.cena : 0 })).filter(x => x.eur && (kmProsto(x, cel) <= 15 || (start && kmProsto(x, start) <= 15)))
+    .map(x => ({ typ: "moja", kraj: x.kraj, skad: x.n + (x.m ? ", " + x.m : ""), cena: x.cena, cu: x.cu, eur: x.eur, at: x.at }));
+  if (!w && !m.length) throw new Error("Nie udało się pobrać ceny");
+  const kr = new Set(m.map(x => x.kraj)), opc = [...(w ? [w, ...w.inne] : []).filter(x => x.typ === "stacja" || !kr.has(x.kraj)), ...m].sort((a, b) => a.eur - b.eur), naj = opc[0];
+  const { inne, ...czyste } = naj;
+  return { ...czyste, inne: opc.slice(1).map(({ inne: _, ...x }) => x), ...(brak && naj.typ !== "moja" ? { bezStacji: true } : {}) };
 }
 export const tutaj = () => new Promise((ok, zle) => navigator.geolocation
   ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), e => zle(new Error(e.code === 1 ? "Brak zgody na lokalizację" : "Nie udało się ustalić położenia")), { timeout: 12000, maximumAge: 300000 })

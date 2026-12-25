@@ -1,0 +1,151 @@
+/* Trasa, stacje po drodze i plan tankowania. Dane: OSRM i Overpass (OpenStreetMap), E-Control (ceny w Austrii), granice Natural Earth. */
+import { stacje, kraje, KRAJE } from "./stacje.js";
+const R = Math.PI / 180;
+export const odl = (a, b) => { const x = (b[0] - a[0]) * R * Math.cos(((a[1] + b[1]) / 2) * R), y = (b[1] - a[1]) * R; return Math.hypot(x, y) * 6371; };
+async function json(u, o, ms = 20000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { ...o, signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); }
+}
+const p5 = x => (+x.lng).toFixed(5) + "," + (+x.lat).toFixed(5);
+/* { km, min, pts: [[lng, lat]], cum: [km od startu] } */
+export function linia(pts, km, min) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + odl(pts[i - 1], pts[i]));
+  const k = cum.at(-1) ? km / cum.at(-1) : 1; /* uproszczona linia jest krótsza od drogi */
+  return { km, min, pts, cum: cum.map(x => x * k) };
+}
+export async function droga(a, b) {
+  for (const u of ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"]) {
+    try {
+      const r = (await json(`${u}${p5(a)};${p5(b)}?overview=simplified&geometries=geojson`)).routes[0];
+      if (r.distance > 0 && r.geometry.coordinates.length > 1) return linia(r.geometry.coordinates, r.distance / 1000, r.duration / 60);
+    } catch {}
+  }
+  throw new Error("Nie udało się policzyć trasy");
+}
+/* najbliższe miejsce na trasie: km od startu i oddalenie w linii prostej */
+export function przy(l, lng, lat) {
+  let best = { km: 0, bok: Infinity };
+  const cx = Math.cos(lat * R) * 111.19, X = p => [(p[0] - lng) * cx, (p[1] - lat) * 111.19];
+  for (let i = 1; i < l.pts.length; i++) {
+    const a = X(l.pts[i - 1]), b = X(l.pts[i]), dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / q)) : 0, d = Math.hypot(a[0] + t * dx, a[1] + t * dy);
+    if (d < best.bok) best = { km: l.cum[i - 1] + t * (l.cum[i] - l.cum[i - 1]), bok: d };
+  }
+  return best;
+}
+/* punkt na trasie po km kilometrach */
+export function punkt(l, km) {
+  let i = 1;
+  while (i < l.cum.length - 1 && l.cum[i] < km) i++;
+  const a = l.pts[i - 1], b = l.pts[i], d = l.cum[i] - l.cum[i - 1], t = d ? Math.max(0, Math.min(1, (km - l.cum[i - 1]) / d)) : 0;
+  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+}
+export function krajPunktu(gr, [x, y]) {
+  for (const k of ["LI", ...Object.keys(gr).filter(z => z !== "LI")]) for (const r of gr[k] || []) {
+    let w = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) w = !w;
+    if (w) return k;
+  }
+  return "";
+}
+/* [{ kraj, od, do }] w km; krótkie zahaczenia o granicę (< 2 km) znikają */
+export function odcinki(gr, l) {
+  const n = Math.max(2, Math.min(600, Math.ceil(l.km))), out = [];
+  for (let i = 0; i <= n; i++) {
+    const km = (l.km * i) / n, k = krajPunktu(gr, punkt(l, km)), o = out.at(-1);
+    if (o && (o.kraj === k || !k)) o.do = km; else out.push({ kraj: k, od: o ? o.do : 0, do: km });
+  }
+  const r = [];
+  for (const o of out) { const p = r.at(-1); if (p && (o.do - o.od < 2 && o.do < l.km || p.kraj === o.kraj)) p.do = o.do; else r.push({ ...o }); }
+  return r.filter(o => o.kraj);
+}
+let GR;
+export const granice = async () => (GR ||= await json("granice.json"));
+
+/* gdzie pytać o austriackie ceny: co ok. 9 km, najwyżej 16 miejsc */
+export function probki(l, odc) {
+  const at = odc.filter(o => o.kraj === "AT"), suma = at.reduce((a, o) => a + o.do - o.od, 0), krok = Math.max(9, suma / 15), out = [];
+  for (const o of at) for (let k = o.od + Math.min(krok, o.do - o.od) / 2; k <= o.do; k += krok) out.push(k);
+  return out.slice(0, 16);
+}
+export async function stacjeAT(l, odc, rodzaj) {
+  const map = new Map(), q = probki(l, odc), praca = async () => {
+    for (let k; (k = q.shift()) != null; ) {
+      const [lng, lat] = punkt(l, k);
+      try { for (const s of (await stacje(lat, lng, rodzaj)).l) map.set(s.lat + "," + s.lng, s); } catch {}
+    }
+  };
+  await Promise.all([praca(), praca(), praca()]);
+  return [...map.values()].map(s => { const w = przy(l, s.lng, s.lat); return { ...s, kraj: "AT", naKm: w.km, bok: w.bok }; }).filter(s => s.bok <= 6);
+}
+/* stacje z OpenStreetMap (bez cen) */
+const nazwa = t => String(t.brand || t.name || t.operator || "Stacja").replace(/\s+/g, " ").slice(0, 60);
+export const czytajOsm = j => ((j && j.elements) || []).map(e => ({ id: e.type[0] + e.id, n: nazwa(e.tags || {}), m: String((e.tags || {})["addr:city"] || "").slice(0, 40), lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, cena: null })).filter(s => isFinite(s.lat) && isFinite(s.lng));
+async function overpass(q) {
+  for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) try { return czytajOsm(await json(u, { method: "POST", body: new URLSearchParams({ data: `[out:json][timeout:20];${q}out center 400;` }) }, 25000)); } catch {}
+  throw new Error("Nie udało się pobrać stacji");
+}
+export const osmObszar = (s, w, n, e) => overpass(`nwr["amenity"="fuel"](${[s, w, n, e].map(x => (+x).toFixed(3)).join(",")});`);
+export async function osmTrasa(l, promien = 700) {
+  const n = Math.min(90, Math.max(2, Math.ceil(l.km / 2))), p = [];
+  for (let i = 0; i <= n; i++) { const [x, y] = punkt(l, (l.km * i) / n); p.push(y.toFixed(4) + "," + x.toFixed(4)); }
+  return (await overpass(`nwr["amenity"="fuel"](around:${promien},${p.join(",")});`)).map(s => { const w = przy(l, s.lng, s.lat); return { ...s, naKm: w.km, bok: w.bok }; });
+}
+/* prawdziwy objazd w km dla kilku stacji, jednym zapytaniem; bez odpowiedzi szacunek z odległości */
+export async function objazdy(a, b, st) {
+  const szac = st.map(s => ({ ...s, objazd: s.bok * 2 * 1.3, szac: true }));
+  if (!st.length) return [];
+  try {
+    const d = (await json(`https://router.project-osrm.org/table/v1/driving/${[a, ...st, b].map(p5).join(";")}?annotations=distance`)).distances, e = st.length + 1;
+    return st.map((s, i) => (d[0][i + 1] != null && d[i + 1][e] != null ? { ...s, objazd: Math.max(0, (d[0][i + 1] + d[i + 1][e] - d[0][e]) / 1000) } : szac[i]));
+  } catch { return szac; }
+}
+/* cena litra razem z kosztem objazdu, przy tankowaniu `litry` */
+export const zObjazdem = (s, litry, l100) => s.eur * (1 + (s.objazd * l100) / 100 / litry);
+export const ranking = (st, litry, l100) => st.filter(s => s.eur > 0).map(s => ({ ...s, razem: zObjazdem(s, litry, l100) })).sort((x, y) => x.razem - y.razem);
+
+/* Plan tankowania. postoje: [{ km, eur, ... }], bak i jest w litrach, zapas zostaje w baku zawsze.
+   Zachłannie: do najbliższego tańszego miejsca w zasięgu, a gdy takiego nie ma, do pełna (albo do celu). null = nie da się dojechać. */
+export function plan(postoje, { km, bak, jest, l100, zapas = 5 }) {
+  const c = l100 / 100, st = [...postoje].filter(s => s.eur > 0 && s.km >= 0 && s.km < km).sort((a, b) => a.km - b.km || a.eur - b.eur).filter((s, i, a) => !i || s.km - a[i - 1].km > 0.01 || s.eur < a[i - 1].eur), out = [];
+  let paliwo = jest, gdzie = 0, koszt = 0;
+  for (let i = 0; i < st.length; i++) {
+    const s = st[i];
+    paliwo -= (s.km - gdzie) * c; gdzie = s.km;
+    if (paliwo < Math.min(zapas, jest) - 1e-6) return null;
+    const doCelu = (km - s.km) * c + zapas, zasieg = s.km + (bak - zapas) / c, taniej = st.slice(i + 1).find(x => x.km <= zasieg && x.eur < s.eur), cel = taniej && (taniej.km - s.km) * c + zapas < doCelu ? (taniej.km - s.km) * c + zapas : doCelu, dolej = Math.min(bak, cel) - paliwo;
+    if (dolej > 0.01) { out.push({ ...s, litry: dolej, koszt: dolej * s.eur }); koszt += dolej * s.eur; paliwo += dolej; }
+  }
+  return paliwo - (km - gdzie) * c < Math.min(zapas, jest) - 1e-6 ? null : { postoje: out, koszt, litry: out.reduce((a, x) => a + x.litry, 0) };
+}
+/* miejsca do planu: stacje z ceną przy trasie, a w krajach bez cen stacji średnia kraju co ok. 40 km (najbliższa stacja z OSM jako nazwa) */
+export function miejscaPlanu(l, odc, zCena, osm, sr, kursCHF) {
+  const eurK = (k, r) => { const x = sr[k]; return x && x[r] ? (x.cu === "CHF" ? (kursCHF > 0 ? x[r] * kursCHF : 0) : x[r]) : 0; };
+  return r => {
+    const out = zCena.filter(s => s.eur > 0 && s.bok <= 3).map(s => ({ ...s, km: s.naKm }));
+    for (const o of odc) {
+      const eur = eurK(o.kraj, r);
+      if (!eur || out.some(s => s.kraj === o.kraj && s.km >= o.od && s.km <= o.do)) continue;
+      const n = Math.max(1, Math.round((o.do - o.od) / 40));
+      for (let i = 0; i <= n; i++) {
+        const km = o.od + ((o.do - o.od) * i) / n, blisko = osm.filter(s => s.naKm >= o.od && s.naKm <= o.do).sort((a, b) => Math.abs(a.naKm - km) - Math.abs(b.naKm - km))[0], ok = blisko && Math.abs(blisko.naKm - km) < 25;
+        out.push({ ...(ok ? blisko : { n: "" }), kraj: o.kraj, km: Math.min(ok ? blisko.naKm : km, l.km - 0.05), eur, srednia: true });
+      }
+    }
+    return out;
+  };
+}
+
+/* własne ceny z pylonu (Liechtenstein, Szwajcaria i wszędzie, gdzie brak danych): ważne 7 dni, tylko w tym telefonie */
+const KEY = "paliwo.moje";
+let M = {};
+try { M = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+export const klucz = s => (+s.lat).toFixed(4) + "," + (+s.lng).toFixed(4);
+export function mojaCena(s, rodzaj, teraz = Date.now()) { const x = (M[klucz(s)] || {})[rodzaj]; return x && teraz - x.at < 7 * 864e5 ? x : null; }
+export function zapiszCene(s, rodzaj, cena, cu) {
+  const k = klucz(s);
+  if (cena > 0) (M[k] ||= { n: s.n, m: s.m, lat: s.lat, lng: s.lng, kraj: s.kraj })[rodzaj] = { cena, cu, at: Date.now() }; else if (M[k]) delete M[k][rodzaj];
+  try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {}
+}
+export const moje = rodzaj => Object.values(M).filter(s => mojaCena(s, rodzaj)).map(s => ({ ...s, ...mojaCena(s, rodzaj), moja: true }));
+export { kraje, KRAJE };

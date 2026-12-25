@@ -39,3 +39,9 @@ test("miejsca: miejscowości i sklepy bez powtórek, śmieci odpadają", () => {
   assert.equal(m[1].region, "St. Leonhards-Platz 4, Feldkirch");
   assert.deepEqual(czytajMiejsca(null, null), []);
 });
+import { dolozWlasne } from "../stacje.js";
+test("własna cena z pylonu: zastępuje średnią kraju, wygrywa tylko gdy taniej", () => {
+  const w = wybierz(L, SR, { kraj: "AT" }, "p", 1.08), cel = { lat: 47.2372, lng: 9.598 }, st = { lat: 47.141, lng: 9.5209 }, x = c => [{ n: "BP", m: "Vaduz", kraj: "LI", lat: 47.14, lng: 9.52, cena: c, cu: "CHF", at: 1 }];
+  let r = dolozWlasne(w, x(1.7), cel, st, 1.08); assert.equal(r.typ, "stacja"); assert.ok(!r.inne.some(i => i.kraj === "LI" && i.typ === "kraj") && r.inne.some(i => i.typ === "moja"));
+  assert.equal(dolozWlasne(w, x(1.4), cel, st, 1.08).typ, "moja"); assert.equal(dolozWlasne(w, x(1.4), { lat: 50, lng: 14 }, null, 1.08).typ, "stacja");
+});

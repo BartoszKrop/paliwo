@@ -18,10 +18,10 @@ z.click("#cq [data-n]"); z.fill("#cqi","<i>Ola"); z.press("#cqi","Enter"); asser
 z.fill("#cqi","Ktoś"); z.click("#cqd"); z.click("#cq >> text=Ktoś"); z.fill("#cqi","Kuba")  # Ktoś odznaczony; Kuba niezatwierdzony, ale wpisany
 assert z.input_value("#cw")=="Feldkirch" and z.input_value("#fk")=="24" and on("#ft"); z.click("dialog .pri"); assert not okno_otwarte(),z.inner_text("#er")
 c1=V()["costs"][0]; assert c1["fu"]=={"km":48,"l":7.2,"p":1.82,"r":1} and len(c1["sp"])==3 and c1["by"]=="me" and [x["n"] for x in D()["ppl"]]==["<i>Ola","Kuba"] and len(V()["ppl"])==3
-x=z.inner_text("#app"); assert "48 km, jadą: Ty, <i>Ola, Kuba" in x and "1 przejazd, 48 km" in x and "wszystkich" not in x.lower() and "wszyscy" not in x.lower(),x
+x=czyste(z.inner_text("#app")); assert "48 km, jadą: Ty, <i>Ola, Kuba" in x and "1 przejazd, 48 km" in x and "wszystkich" not in x.lower() and "wszyscy" not in x.lower(),x
 # powtórka: „Dodaj przejazd”, trasa, skład, „Dodaj”
 z.click("#ar"); assert z.input_value("#cw")=="" and not on("#cq >> css=[data-p] >> nth=0"); z.click("#ct button"); z.click("#cg button"); assert z.input_value("#cw")=="Feldkirch" and z.input_value("#fk")=="24" and not z.is_visible("#ct") and on("#cg button"); z.click("dialog .pri"); assert not okno_otwarte()
-a,k=V()["costs"]; assert k["fu"]==a["fu"] and sorted(k["sp"])==sorted(a["sp"]) and k["a"]==6.29 and k["w"]=="Feldkirch" and "2 przejazdy, 96 km" in z.inner_text("#app")
+a,k=V()["costs"]; assert k["fu"]==a["fu"] and sorted(k["sp"])==sorted(a["sp"]) and k["a"]==6.29 and k["w"]=="Feldkirch" and "2 przejazdy, 96 km" in czyste(z.inner_text("#app"))
 # edycja: kilometry w jedną stronę i przełącznik wracają, ręczna kwota zostaje, osoba odznaczona znika z podziału
 z.click("[data-c]"); assert z.inner_text("#dt")=="Edytuj przejazd" and z.input_value("#fk")=="24" and on("#ft") and z.input_value("#ca")=="6,29"; z.fill("#ca","7"); z.click("#cq >> text=Kuba"); z.click("dialog .pri")
 k=[c for c in V()["costs"] if c["a"]==7][0]; assert len(k["sp"])==2 and k["fu"]["km"]==48 and len(V()["ppl"])==3 and len(V()["costs"])==2

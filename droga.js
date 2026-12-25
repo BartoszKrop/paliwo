@@ -129,7 +129,7 @@ export function plan(postoje, { km, bak, jest, l100, zapas = 5 }) {
     paliwo -= (s.km - gdzie) * c; gdzie = s.km;
     if (paliwo < Math.min(zapas, jest) - 1e-6) return null;
     const doCelu = (km - s.km) * c + zapas, zasieg = s.km + (bak - zapas) / c, taniej = st.slice(i + 1).find(x => x.km <= zasieg && x.eur < s.eur), cel = taniej && (taniej.km - s.km) * c + zapas < doCelu ? (taniej.km - s.km) * c + zapas : doCelu, dolej = Math.min(bak, cel) - paliwo;
-    if (dolej > 0.01) { out.push({ ...s, litry: dolej, koszt: dolej * s.eur }); koszt += dolej * s.eur; paliwo += dolej; }
+    if (dolej > 1e-6) { out.push({ ...s, litry: dolej, koszt: dolej * s.eur }); koszt += dolej * s.eur; paliwo += dolej; }
   }
   return paliwo - (km - gdzie) * c < Math.min(zapas, jest) - 1e-6 ? null : { postoje: out, koszt, litry: out.reduce((a, x) => a + x.litry, 0) };
 }

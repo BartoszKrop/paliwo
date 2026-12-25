@@ -1,6 +1,6 @@
 /* Wspólne części ekranów: teksty, tarcze, okno od dołu, komunikat, licznik kwoty. */
 import { SYM } from "./calc.js";
-import { IK, KAT } from "./znaki.js";
+import { IK, NAZWY } from "./znaki.js";
 import { t as _, J, LOC } from "./jezyk.js";
 
 export const $ = s => document.querySelector(s),
@@ -21,7 +21,6 @@ export const $ = s => document.querySelector(s),
 
 /* nazwy, które apka zapisuje sama, są w danych zawsze po polsku (żeby działały na każdym telefonie, w obliczeniach i w Mountained);
    wn = na ekran, tr = tłumaczenie na inny język; doZapisu = z pola z powrotem do danych */
-export const NAZWY = [...KAT.map(k => k.n), "Wydatek", "Przejazd", "Wyjazd", "Moje położenie"];
 export const wn = (w, tr = _) => (NAZWY.includes(w) ? tr(w) : w);
 export const doZapisu = s => NAZWY.find(n => _(n).toLowerCase() === s.toLowerCase()) || s;
 

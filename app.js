@@ -254,7 +254,7 @@ function stayPerson(t, p, m) {
   okno({
     title: tytulOs(p),
     body: `<div class="wynik"><p>${v > 0 ? _("Oddaje Tobie") : v < 0 ? _("Oddajesz") : otw.length ? _("Razem na zero") : _("Rozliczone")}</p>${v ? `<b class="${cls(v)}">${fmt(Math.abs(v), t.cur)}</b>` : ""}</div>
-    <div class="panel okresy">${ms.map((x, i) => { const n = netto(x.xs); return `<div class="para"><button type="button" class="row" data-w="${x.m}" aria-pressed="${x === tu}"><span class="m">${miesN(x.m)}</span><span class="v ${cls(n)}">${x.xs.length ? sign(n, t.cur) : "<small>${_("rozliczone")}</small>"}</span></button>${x.xs.length ? `<button type="button" class="btn maly" data-pm="${i}" aria-label="${_("Oddane")}: ${miesN(x.m)}">${_("Oddane")}</button>` : ""}</div>`; }).join("")}</div>
+    <div class="panel okresy">${ms.map((x, i) => { const n = netto(x.xs); return `<div class="para"><button type="button" class="row" data-w="${x.m}" aria-pressed="${x === tu}"><span class="m">${miesN(x.m)}</span><span class="v ${cls(n)}">${x.xs.length ? sign(n, t.cur) : `<small>${_("rozliczone")}</small>`}</span></button>${x.xs.length ? `<button type="button" class="btn maly" data-pm="${i}" aria-label="${_("Oddane")}: ${miesN(x.m)}">${_("Oddane")}</button>` : ""}</div>`; }).join("")}</div>
     ${inni.length ? `<div class="panel"><h3>${miesN(tu.m)}, ${_("z innymi osobami")}</h3>${inni.map((x, i) => strona(tu.w, x, p, i)).join("")}</div>` : ""}
     ${udzialy(tu.w, s, miesN(tu.m) + ", " + _("udział w wydatkach"))}`,
     foot: `<button type="button" class="btn${otw.length ? "" : " pri"}" id="os">${_("Wyślij {m}", { m: miesM(tu.m) })}</button>${otw.length ? `<button type="button" class="btn pri" id="ow">${otw.length > 1 ? _("Oddane za wszystko") : _("Oddane")}</button>` : ""}`
@@ -286,34 +286,40 @@ function monthsForm(t) {
   dlg.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => naMiesiac(t, b.dataset.m)));
 }
 
+/* język paragonu i tekstu do wysłania: ostatnio wybrany, bo pasażerowie często nie znają polskiego */
+const KEY_W = "paliwo.jezykw";
+let jezykW = J;
+try { const k = localStorage.getItem(KEY_W); if (JEZYKI[k]) jezykW = k; } catch {}
 /* paragon powstaje od razu, żeby „Wyślij obraz” działało prosto z kliknięcia */
 function sendForm(t, wyb = "") {
-  const ja = p => (p === "me" ? "ja" : nm(p)), gotowe = {},
+  const ja = p => (p === "me" ? tlumacz(jezykW).t("ja") : nm(p)), gotowe = {},
     /* cały miesiąc do wysłania: bez wydatków, które ktoś zapłacił tylko za siebie */
     ogol = t.m ? wMiesiacu({ ...t, costs: t.costs.filter(c => kogo(c).some(p => p !== c.by)) }, t.m) : t, zakres = () => (wyb ? t : ogol);
   okno({
     title: _("Wyślij rozliczenie"),
-    body: `<div class="kafle" id="so"><button type="button" class="kaf" data-p="" aria-pressed="${!wyb}"><span class="tarcza wszyscy" aria-hidden="true">${ogol.ppl.length}</span><span>${t.m ? _("Cały miesiąc") : _("Wszyscy")}</span></button>${t.ppl.filter(p => p !== "me").map(p => kafel(p, p === wyb)).join("")}</div><div class="podglad" id="pg"></div>`,
+    body: `<div class="kafle" id="so"><button type="button" class="kaf" data-p="" aria-pressed="${!wyb}"><span class="tarcza wszyscy" aria-hidden="true">${ogol.ppl.length}</span><span>${t.m ? _("Cały miesiąc") : _("Wszyscy")}</span></button>${t.ppl.filter(p => p !== "me").map(p => kafel(p, p === wyb)).join("")}</div><div class="segm jw" id="sj" role="group" aria-label="${_("Język rozliczenia")}">${Object.entries(JEZYKI).map(([k, n]) => `<button type="button" lang="${k}" data-j="${k}" aria-label="${n}" aria-pressed="${k === jezykW}">${k.toUpperCase()}</button>`).join("")}</div><div class="podglad" id="pg"></div>`,
     foot: `<button type="button" class="btn" id="wt">${_("Wyślij tekst")}</button><button type="button" class="btn pri" id="wo" disabled>${_("Wyślij obraz")}</button>`
   });
   const pg = $("#pg"), wo = $("#wo"),
     osoba = () => wyb || undefined,
     blad = e => { if (e?.name !== "AbortError" && wo.isConnected) $("#er").textContent = _("Nie udało się wysłać"); };
+  const klucz = () => jezykW + ":" + wyb;
   const rysuj = async () => {
-    const k = wyb;
+    const k = klucz(), os = wyb, j = jezykW, mies = t.m ? " " + miesiacN(t.m, true, tlumacz(j).LOC) : "";
     wo.disabled = !gotowe[k];
     try {
       if (!gotowe[k]) {
-        const cv = await paragon(zakres(), ja, osoba()),
+        const cv = await paragon(zakres(), ja, osoba(), j),
           bl = await new Promise((ok, zle) => cv.toBlob(x => (x ? ok(x) : zle(new Error())), "image/png"));
         cv.setAttribute("role", "img");
-        cv.setAttribute("aria-label", _("Paragon") + ": " + (k ? nm(k) : t.m ? miesN(t.m, true) : "wszyscy"));
-        gotowe[k] = { cv, plik: new File([bl], `${(t.name + (t.m ? " " + miesN(t.m, true) : "")).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "paliwo"}.png`, { type: "image/png" }) };
+        cv.lang = j;
+        cv.setAttribute("aria-label", _("Paragon") + ": " + (os ? nm(os) : t.m ? miesN(t.m, true) : _("Wszyscy")));
+        gotowe[k] = { cv, plik: new File([bl], `${(wn(t.name, tlumacz(j).t) + mies).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "paliwo"}.png`, { type: "image/png" }) };
       }
-      if (k !== wyb || !pg.isConnected) return;
+      if (k !== klucz() || !pg.isConnected) return;
       pg.replaceChildren(gotowe[k].cv);
       wo.disabled = false;
-    } catch { if (k === wyb && pg.isConnected) { pg.replaceChildren(); $("#er").textContent = _("Nie udało się narysować paragonu"); } }
+    } catch { if (k === klucz() && pg.isConnected) { pg.replaceChildren(); $("#er").textContent = _("Nie udało się narysować paragonu"); } }
   };
   $("#so").onclick = e => {
     const b = e.target.closest("[data-p]");
@@ -322,15 +328,24 @@ function sendForm(t, wyb = "") {
     [...$("#so").children].forEach(x => press(x, x === b));
     rysuj();
   };
+  $("#sj").onclick = e => {
+    const b = e.target.closest("[data-j]");
+    if (!b || b.dataset.j === jezykW) return;
+    jezykW = b.dataset.j;
+    try { localStorage.setItem(KEY_W, jezykW); } catch {}
+    [...$("#sj").children].forEach(x => press(x, x === b));
+    $("#er").textContent = "";
+    rysuj();
+  };
   wo.onclick = () => {
-    const f = gotowe[wyb].plik;
+    const f = gotowe[klucz()].plik;
     if (navigator.canShare?.({ files: [f] })) return void navigator.share({ files: [f] }).then(() => dlg.close(), blad);
     zapisz(f, f.name);
     dlg.close();
     toast(_("Obraz zapisany"));
   };
   $("#wt").onclick = async () => {
-    const text = tekst(zakres(), ja, osoba());
+    const text = tekst(zakres(), ja, osoba(), jezykW);
     try {
       if (navigator.share) { await navigator.share({ text }); dlg.close(); }
       else { await navigator.clipboard.writeText(text); dlg.close(); toast(_("Skopiowane")); }
@@ -874,7 +889,7 @@ function costForm(t, c) {
     <div id="fw"><button type="button" class="lk" id="fb">${_("Policz z trasy")}</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">${_("Kilometry")}</label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${_("l/100 km")}</label><input class="in" id="fl" inputmode="decimal" value="${inp(fu ? fu.l : op ? op.fu.l : S.fuel.l)}"></div><div><label for="fp">${_("Cena litra")}</label><input class="in" id="fp" inputmode="decimal" value="${fu ? inp(fu.p) : op && op.cu === cu0 ? inp(op.fu.p) : ""}"></div></div><button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>${_("Tam i z powrotem")}</span><i></i></button><div class="sum" id="fs"></div>${linkCen}</div></div>
     <div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb", "lb1")}</div>
     <div class="f"><div class="spl"><div class="lb" id="lb2">${_("Na kogo")}</div><button type="button" class="lk" id="cm"></button></div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}
-      <div id="cz"></div><button type="button" class="lk" id="cn">+ Osoba</button><div class="sum" id="su"></div></div>
+      <div id="cz"></div><button type="button" class="lk" id="cn">+ ${_("Osoba")}</button><div class="sum" id="su"></div></div>
     ${poleDaty(c)}`,
     foot: stopka(c),
     submit: () => {
@@ -1066,7 +1081,7 @@ function rideForm(t, c) {
     <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
     <div id="cel"><div class="cele" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div><button type="button" class="lk" id="cwi">${_("Więcej")}</button></div></div>
-    <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${_("Spalanie, l/100 km")}</label><input class="in" id="fl" inputmode="decimal" placeholder="${_("np. {x}", { x: inp(6.5) })}" value="${fu ? inp(fu.l) : ""}"></div></div>
+    <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${_("Spalanie, l/100 km").replace("100 km", "100\u00a0km")}</label><input class="in" id="fl" inputmode="decimal" placeholder="${_("np. {x}", { x: inp(6.5) })}" value="${fu ? inp(fu.l) : ""}"></div></div>
     <div class="spal" id="fls"${c ? " hidden" : ""}></div>
     <div class="kme" id="ke" role="status"></div><button type="button" class="lk" id="kz" hidden></button>
     <button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>${_("Tam i z powrotem")}</span><i></i></button>
@@ -1396,7 +1411,7 @@ function backupForm() {
         if (!box.isConnected) return;
         box.innerHTML = `<div class="lb">${_("Starsze wersje")}</div>` + (v.length ? `<div class="panel">` + v.map(x => `<div class="para"><div class="row"><span class="m">${esc(new Date(x.at).toLocaleString(LOC, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}<small>${_("Wyjazdy: {a}, wydatki: {b}", { a: +x.wyjazdy, b: +x.wydatki })}</small></span></div><button type="button" class="btn maly" data-v="${+x.rev}">${_("Przywróć")}</button></div>`).join("") + `</div>` : `<div class="sum">${_("Jeszcze żadnych")}</div>`);
         box.querySelectorAll("[data-v]").forEach(b => (b.onclick = async () => {
-          try { bring(await cloud.version(+b.dataset.v), _("Przywrócono"), true); } catch (e) { $("#er").textContent = e.message; }
+          try { bring(await cloud.version(+b.dataset.v), _("Przywrócono"), true); } catch (e) { $("#er").textContent = _(e.message); }
         }));
       } catch (e) { if (box.isConnected) $("#er").textContent = e.message; }
     };

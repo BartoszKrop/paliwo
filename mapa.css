@@ -147,6 +147,7 @@
 .m-fakt b{font-weight:800;white-space:nowrap}
 .m-tresc>.acts{padding-top:14px}
 .m-tresc .acts .btn{display:grid;place-items:center;color:#14181A}
+.m-tresc .acts a.btn{padding-inline:8px}
 .m-tresc .acts+.panel{margin-top:14px}
 .m-zmien{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:8px}
 .m-zmien .lk:last-child{color:var(--czerwony)}

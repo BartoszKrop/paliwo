@@ -460,3 +460,12 @@ a.btn{display:block;text-decoration:none}
 ::view-transition-old(tablica),::view-transition-new(tablica){height:100%;object-fit:cover;object-position:0 0;animation-duration:.16s}
 @media (min-width:561px){.szyld{border-radius:14px;margin-top:10px}.dlugi{border-radius:0 0 6px 6px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*){animation:none!important;transition:none!important}}
+
+/* wybór języka: przełącznik jak na mapie */
+.segm{display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.segm button{flex:1 1 0;min-width:0;min-height:44px;padding:.2em 4px 0;border-radius:7px;font-weight:700;color:var(--asfalt);text-align:center;overflow-wrap:anywhere}
+.segm button[aria-pressed=true]{background:var(--tablica);color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px var(--tablica),inset 0 0 0 3.5px #fff}
+.dzial{border-top:1.5px solid var(--kreska);margin-top:20px;padding-bottom:18px}
+.nagl.pierw{margin-top:4px}
+.jw{max-width:300px;margin:14px auto 0}
+@media (max-width:22.4rem){.zn{letter-spacing:-.03em}}

@@ -96,6 +96,6 @@ with P() as p:
     # klawiatura na ekranie: kwota i „Dodaj” nadal widoczne
     q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
     for s in("#ca","dialog .pri"): r=q.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)
-    for plik in("pobyt.py","ceny.py","mountained.py","start.py"): exec(open(__file__.replace("ekrany.py",plik)).read())
+    for plik in("pobyt.py","ceny.py","mountained.py","start.py","jezyki.py"): exec(open(__file__.replace("ekrany.py",plik)).read())
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu
     errs=[e for e in errs if "Failed to load resource" not in e and "ERR_INTERNET_DISCONNECTED" not in e]; print("errs",errs); assert not errs

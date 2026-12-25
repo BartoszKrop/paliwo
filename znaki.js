@@ -42,18 +42,20 @@ export const KAT = [
   ["paliwo", "Paliwo"], ["winieta", "Winieta"], ["autostrada", "Autostrada"], ["parking", "Parking"],
   ["jedzenie", "Jedzenie"], ["nocleg", "Nocleg"], ["karnet", "Karnet"], ["zakupy", "Zakupy"]
 ].map(([id, n]) => ({ id, n }));
+/* nazwy, które apka zapisuje sama; w danych zawsze po polsku */
+export const NAZWY = [...KAT.map(k => k.n), "Wydatek", "Przejazd", "Wyjazd", "Moje położenie"];
 
 /* początki słów (bez polskich znaków); „=” na końcu znaczy całe słowo */
 const SLOWA = {
-  paliwo: "paliw tankow zatankow benzyn diesel ropa= ropy= rope= lpg= gaz= e10= pb95 pb98 on= stacj orlen shell= bp= circle= ladowani ladowark adblue fuel",
+  paliwo: "paliw tankow zatankow benzyn diesel ropa= ropy= rope= lpg= gaz= e10= pb95 pb98 on= stacj orlen shell= bp= circle= ladowani ladowark adblue fuel tanken sprit",
   winieta: "winiet vignet",
   autostrada: "autostrad bramk viatoll etoll mauto= myto= myta= maut= toll tunel ekspresow asfinag drogow a1= a2= a4=",
   parking: "parking parkow parkomat postoj garaz",
-  jedzenie: "jedzen obiad kolacj sniadan lunch pizz burger kebab restaurac knajp bar= barze= kaw= kawa= kawy= kawe= kawk kawiarn piwo= piwa= piwk napoj herbat przekask zapiekank hotdog hot= mcd= mcdonald kfc= lody= schronisk zarcie jadlo= deser",
-  nocleg: "nocleg hotel hostel motel apartament airbnb booking kwater pensjonat domek domku domki pokoj= pokoje= kemping camping spanie= mieszkani",
-  karnet: "karnet skipass ski narty= nart= narciar wyciag gondol kolejk snowboard stok= stoku= lawin",
-  zakupy: "zakup sklep spozywcz biedronk lidl= zabk spar= billa= hofer= migros= coop= aldi= kaufland rewe= edeka= market supermarket drogeri aptek",
-  auto: "przejazd tras dojazd podwozk podwiez samochod auto= auta="
+  jedzenie: "jedzen obiad kolacj sniadan lunch pizz burger kebab restaurac knajp bar= barze= kaw= kawa= kawy= kawe= kawk kawiarn piwo= piwa= piwk napoj herbat przekask zapiekank hotdog hot= mcd= mcdonald kfc= lody= schronisk essen food= dinner breakfast mittagess abendess fruhstuck restaurant kaffee coffee jause zarcie jadlo= deser",
+  nocleg: "nocleg hotel hostel motel apartament airbnb booking kwater pensjonat domek domku domki pokoj= pokoje= kemping camping spanie= unterkunft accommodation mieszkani",
+  karnet: "karnet skipass ski narty= nart= narciar wyciag gondol kolejk snowboard stok= stoku= liftkart lift= lawin",
+  zakupy: "zakup sklep spozywcz biedronk lidl= zabk spar= billa= hofer= migros= coop= aldi= kaufland rewe= edeka= market supermarket drogeri einkauf shopping groceries aptek",
+  auto: "przejazd tras dojazd podwozk podwiez samochod auto= auta= fahrt= drive="
 };
 const REG = Object.entries(SLOWA).map(([id, s]) =>
   [id, new RegExp(`(?:^|[^a-z0-9])(?:${s.split(" ").map(w => (w.endsWith("=") ? w.slice(0, -1) + "(?![a-z0-9])" : w)).join("|")})`)]);
@@ -83,5 +85,6 @@ export const IK = {
   wozek: ik('<path d="M2.5 4h2.6l2.4 11.2h10.6L20.5 7.5H6"/><path d="M8.8 19.6h.1M16.8 19.6h.1" stroke-width="3.4"/>'),
   dystrybutor: ik('<path d="M4.5 20.5V5.2a1.7 1.7 0 0 1 1.7-1.7h6.1A1.7 1.7 0 0 1 14 5.2v15.3M3 20.5h12.5M7.6 8.8h3.3M14 12.5h1.6a1.6 1.6 0 0 1 1.6 1.6v2.6a1.75 1.75 0 0 0 3.5 0V9.2l-3.4-3.6"/>'),
   gory: ik('<path d="M2.5 19.5 9.3 6.5l4.3 8.2M11.4 19.5l5-8.7 5.1 8.7zM2.5 19.5h9"/>'),
+  jezyk: ik('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5.4-5 12.6 0 18M12 3c5 5.4 5 12.6 0 18"/>'),
   tutaj: ik('<circle cx="12" cy="12" r="6.2"/><path d="M12 2.5v3.3M12 18.2v3.3M2.5 12h3.3M18.2 12h3.3"/>')
 };

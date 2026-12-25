@@ -7,7 +7,7 @@ import { stacje, miejsca, kraje, tutaj, pamiec, zapamietaj, VADUZ } from "./stac
 import { CELE, STARTY } from "./miejsca.js";
 import { t, ile, LOC, J } from "./jezyk.js";
 import { odl, droga, granice, odcinki, stacjeAT, osmTrasa, osmObszar, przy, punkt, krajPunktu, objazdy, ranking, miejscaPlanu, planOszczedny, klucz, zapiszCene, moje, mojaCena } from "./droga.js";
-import { daneObszar, daneTrasa } from "./dane.js";
+import { daneObszar, daneTrasa, klucze } from "./dane.js";
 
 /* kraje, w których konkretne stacje mają ceny */
 const Z_CENAMI = ["AT", "FR", "IT", "SI", "HR", "ES"];
@@ -119,7 +119,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
     for (const s of l) {
       const a = g(s.lat), b = g(s.lng);
       let jest = false;
-      for (let i = -1; i < 2 && !jest; i++) for (let j = -1; j < 2 && !jest; j++) for (const x of siatka.get(a + i + "," + (b + j)) || []) if (odl([x.lng, x.lat], [s.lng, s.lat]) < 0.08 && (x.key === s.key || !(x.cena > 0 && s.cena > 0))) { jest = true; break; }
+      for (let i = -1; i < 2 && !jest; i++) for (let j = -1; j < 2 && !jest; j++) for (const x of siatka.get(a + i + "," + (b + j)) || []) if (odl([x.lng, x.lat], [s.lng, s.lat]) < 0.08 && (x.key === s.key || !(x.cena > 0 && s.cena > 0) || (x.n === s.n && x.cena === s.cena))) { jest = true; break; }
       if (jest) continue;
       const k = a + "," + b;
       siatka.has(k) ? siatka.get(k).push(s) : siatka.set(k, [s]);
@@ -148,6 +148,8 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
     const o = okienko(), a = map.unproject([o.x0, o.y1]), b = map.unproject([o.x1, o.y0]), c = map.unproject([(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2]);
     return { s: a.lat, n: b.lat, w: a.lng, e: b.lng, lat: c.lat, lng: c.lng, z: map.getZoom() };
   };
+  /* za duży obszar na pytanie o stacje: tyle kafelków, ile przyjmuje daneObszar */
+  const daleko = v => v.z < 8 || klucze(v.s, v.w, v.n, v.e).length > 12;
   const wPolu = (s, v) => s.lat > v.s && s.lat < v.n && s.lng > v.w && s.lng < v.e;
   const ruch = () => (spokoj() ? 0 : 450);
   const leci = (m, zoom) => {
@@ -272,11 +274,11 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
   }
   async function obszar() {
     const v = widac(), O = OBSZAR;
-    if (!zyje() || tryb !== "okolica" || !rodzaj || v.z < 8 || om.trwa) return;
+    if (!zyje() || tryb !== "okolica" || !rodzaj || daleko(v) || om.trwa) return;
     if (O && O.s <= v.s && O.n >= v.n && O.w <= v.w && O.e >= v.e && Date.now() - O.at < (O.zapas ? 6e4 : 36e5)) return;
     if (om.blad && Date.now() - om.at < 6e4) return; /* oba źródła milczą: minuta przerwy, chyba że „Spróbuj ponownie” */
     om.trwa = true;
-    const dy = (v.n - v.s) * 0.3, dx = (v.e - v.w) * 0.3, o = { s: v.s - dy, n: v.n + dy, w: v.w - dx, e: v.e + dx, at: Date.now() };
+    const m = klucze(v.s - (v.n - v.s) * 0.3, v.w - (v.e - v.w) * 0.3, v.n + (v.n - v.s) * 0.3, v.e + (v.e - v.w) * 0.3).length > 12 ? 0 : 0.3, dy = (v.n - v.s) * m, dx = (v.e - v.w) * m, o = { s: v.s - dy, n: v.n + dy, w: v.w - dx, e: v.e + dx, at: Date.now() };
     try {
       try { o.l = await daneObszar(o.s, o.w, o.n, o.e); }
       catch (e) { if (v.z < 9.2) throw e; o.l = await osmObszar(o.s, o.w, o.n, o.e); o.zapas = true; }
@@ -291,6 +293,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
   const poRuchu = () => { clearTimeout(tm); tm = setTimeout(dopytaj, 450); };
   /* pierwszy widok: miejsce startu i trzy najtańsze w pobliżu */
   function pokazNajblizsze() {
+    pam = null; /* ceny przyszły przed chwilą, przed odswiez() */
     const c = ja || dom, l = wszystkie().filter(s => s.eur > 0 && odl([c.lng, c.lat], [s.lng, s.lat]) < 30).sort((a, b) => a.eur - b.eur).slice(0, 3);
     if (l.length) dopas = true, obejmij([[c.lng, c.lat], ...l.map(s => [s.lng, s.lat])], 12.5);
   }
@@ -414,10 +417,10 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
       dy = (v.n - v.s) / 4, dx = (v.e - v.w) / 4, bez = z.filter(s => !(s.cena > 0) && wPolu(s, { s: v.s - dy, n: v.n + dy, w: v.w - dx, e: v.e + dx })).sort((a, b) => a.od - b.od),
       kr = gr ? [...new Set([...(wPolu(c, v) ? [krajPunktu(gr, [c.lng, c.lat])] : []), ...[0.02, 0.25, 0.5, 0.75, 0.98].flatMap(x => [0.02, 0.25, 0.5, 0.75, 0.98].map(y => krajPunktu(gr, [v.w + (v.e - v.w) * x, v.s + (v.n - v.s) * y])))].filter(Boolean))].sort((a, b) => sredniaE(a) - sredniaE(b)) : [];
     const srodek = l.length ? `<div class="pylon">${l.slice(0, limit).map(s => wierszS(s, s === naj, [esc(s.m), kmT(s.od), ...zrodlo(s)])).join("")}</div>${l.length > limit ? `<button type="button" class="btn m-wiecej" data-wiecej>${t("Pokaż wszystkie ({n})", { n: l.length })}</button>` : ""}`
-      : ec.trwa || om.trwa ? `<div class="m-szukam"><p class="pusto">${t("Szukam cen…")}</p></div>` : ec.blad ? "" : `<p class="pusto">${t("Nie ma tu stacji z ceną. Mają je Austria, Francja, Włochy, Słowenia i Chorwacja, a w Szwajcarii i Liechtensteinie możesz wpisać cenę z pylonu.")}</p>`;
+      : ec.trwa || om.trwa ? `<div class="m-szukam"><p class="pusto">${t("Szukam cen…")}</p></div>` : ec.blad ? "" : `<p class="pusto">${daleko(v) ? t("Przybliż mapę, żeby zobaczyć stacje.") : t("Nie ma tu stacji z ceną. Mają je Austria, Francja, Włochy, Słowenia i Chorwacja, a w Szwajcarii i Liechtensteinie możesz wpisać cenę z pylonu.")}</p>`;
     return {
       nag: naglowek(l.length && !tu.length ? t("Najbliżej z ceną") : t("Najtaniej w okolicy"), ec.trwa && l.length ? t("Odświeżam ceny…") : ""),
-      tresc: `${offline() || (ec.blad && !ec.trwa ? klopot(l.length ? t("Nie udało się odświeżyć cen.") : t("Nie udało się pobrać cen stacji."), "ceny") : "")}${srodek}${klopoty()}${panelKrajow(kr.map(k => [k]))}${bezCeny(bez, t("Stacje bez ceny"))}${om.blad ? klopot(t("Nie udało się pobrać listy stacji."), "osm") : OBSZAR?.zapas && kr.some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : v.z < 8 ? `<p class="od m-pod">${t("Przybliż mapę, żeby zobaczyć stacje.")}</p>` : ""}${zrodla(c === ja ? t("Twoje położenie") : c.n)}`,
+      tresc: `${offline() || (ec.blad && !ec.trwa ? klopot(l.length ? t("Nie udało się odświeżyć cen.") : t("Nie udało się pobrać cen stacji."), "ceny") : "")}${srodek}${klopoty()}${panelKrajow(kr.map(k => [k]))}${bezCeny(bez, t("Stacje bez ceny"))}${om.blad ? klopot(t("Nie udało się pobrać listy stacji."), "osm") : OBSZAR?.zapas && kr.some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : daleko(v) && l.length ? `<p class="od m-pod">${t("Przybliż mapę, żeby zobaczyć stacje.")}</p>` : ""}${zrodla(c === ja ? t("Twoje położenie") : c.n)}`,
       stan: ec.trwa ? "" : l.length ? `${ile(l.length, "stacja z ceną", "stacje z ceną", "stacji z ceną")}, ${t("najtaniej {c}", { c: euro(l[0].eur) })}` : t("Brak stacji z ceną")
     };
   }
@@ -441,7 +444,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
     const sred = [...odc.keys()].filter(k => !Z_CENAMI.includes(k)).map(k => { const x = sr && sr[k]; return { k, eur: x && x[rodzaj] ? x[rodzaj] * kursTeraz(x.cu) : 0 }; }).filter(x => x.eur).sort((a, b) => a.eur - b.eur)[0], roz = sred && l[0] ? (sred.eur - l[0].razem) * LITRY : 0,
       por = Math.abs(roz) >= 1 && T.l.km <= 150 ? `<p class="m-por">${naklejka(sred.k)}<span>${t(roz > 0 ? "{k} średnio: {c}, czyli drożej o {r}" : "{k} średnio: {c}, czyli taniej o {r}", { k: esc(kraj(sred.k)), c: euro(sred.eur * LITRY), r: `<b>${euro(Math.abs(roz))}</b>` })}</span></p>` : "";
     const rk = l.length ? `<h3>${t("Najtaniej z objazdem")}</h3><p class="od">${t("Razem: {n} l i paliwo na dojazd do stacji", { n: LITRY })}</p><div class="pylon">${l.slice(0, limit).map((s, i) => wierszS(s, !i, [esc(s.m), s.naKm < 1 ? t("przy starcie") : "km\u00a0" + Math.round(s.naKm), s.objazd < 0.3 ? t("po drodze") : objazdT(s), ...zrodlo(s)], t("razem {c}", { c: `<strong>${euro(s.razem * LITRY)}</strong>` }))).join("")}</div>${l.length > limit ? `<button type="button" class="btn m-wiecej" data-wiecej>${t("Pokaż wszystkie ({n})", { n: l.length })}</button>` : ""}${por}`
-      : T.faza !== "gotowe" ? `<div class="m-szukam"><p class="pusto">Szukam cen po drodze…</p></div>` : T.at === "blad" ? "" : `<p class="pusto">${t("Przy tej trasie nie ma stacji z ceną.")}</p>`;
+      : T.faza !== "gotowe" ? `<div class="m-szukam"><p class="pusto">${t("Szukam cen po drodze…")}</p></div>` : T.at === "blad" ? "" : `<p class="pusto">${t("Przy tej trasie nie ma stacji z ceną.")}</p>`;
     const zC = new Set(pokazane().filter(s => s.cena > 0).map(s => s.key)), bez = (T.osm ? pokazane() : []).filter(s => !zC.has(s.key)).map(s => ({ ...s, ...przyTrasie(s) })).sort((a, b) => a.naKm - b.naKm);
     return {
       nag: naglowek(`${kmT(T.l.km)}, ${czas(T.l.min)}`, T.faza === "ceny" ? t("Szukam cen po drodze…") : ""),
@@ -663,7 +666,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
     else if (b.id === "m-zm") { sel("#m-form").hidden = false; ustaw(); sel("#m-cena").select(); }
     else if (b.id === "m-us") { zapiszCene(wybrana, rodzaj, 0); wybrana = { ...wybrana, cena: null, moja: false, cu: "", eur: 0 }; poCenie(); }
   };
-  const poCenie = () => { odswiez(); if (tryb === "trasa" && T && T.l) policzRanking(T); sel("#m-h").focus({ preventScroll: true }); };
+  const poCenie = () => { planPam = {}; odswiez(); if (tryb === "trasa" && T && T.l) policzRanking(T); sel("#m-h").focus({ preventScroll: true }); };
   tresc.addEventListener("submit", async e => {
     e.preventDefault();
     const cu = sel("#m-cu").value, [a, b] = ZAKRES[cu] || [0.3, 2000], w = num(sel("#m-cena").value);
@@ -752,7 +755,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
       if (tryb === "trasa" && cel) obejmij(T && T.l ? T.l.pts : [[skad.lng, skad.lat], [cel.lng, cel.lat]]);
       wczytajTlo();
       rysuj();
-    } catch { map = null; bezMapy = true; if (zyje()) { d.classList.add("bez-mapy"); rysujListe(); } }
+    } catch (e) { console.warn("mapa:", e?.message || e); /* najczęściej brak WebGL */ map = null; bezMapy = true; if (zyje()) { d.classList.add("bez-mapy"); rysujListe(); } }
   }
   const leciNaStart = () => { const o = okienko(), { w, h } = wym(), c = ja || dom; map.jumpTo({ center: [c.lng, c.lat], zoom: 10.2 }); map.panBy([w / 2 - (o.x0 + o.x1) / 2, h / 2 - (o.y0 + o.y1) / 2], { duration: 0 }); };
   odswiez();

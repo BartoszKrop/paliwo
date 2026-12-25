@@ -3,7 +3,7 @@ B="http://localhost:8123/"
 with P() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]); errs=[]; off=set()
     def phone():
-        c=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,service_workers="block")
+        c=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,locale="pl-PL",service_workers="block")
         def h(r):
             if c in off: return r.abort()
             x=r.request

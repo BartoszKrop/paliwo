@@ -19,4 +19,6 @@ for (const j of ["en", "de"]) test("słownik mapy: " + j, () => {
 test("w kodzie mapy nie ma polskiego tekstu poza t()", () => {
   const s = fs.readFileSync("mapa.js", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(T, "").replace(W, "").replace(/\bile\([^)]*\)/g, "");
   assert.deepEqual(s.match(/.{0,30}[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ].{0,30}/g), null);
+  /* i tekst bez polskich liter wpisany wprost w HTML */
+  assert.deepEqual((s.match(/>[^<>{}$`"=;()]*[a-z]{3,}[^<>{}$`"=;()]*<\//g) || []), []);
 });

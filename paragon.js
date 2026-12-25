@@ -1,31 +1,40 @@
 /* Rozliczenie do wysłania: tekst do komunikatora i paragon jako obraz. */
 import { SYM, baseCents, balances, przelewy, shares, fuelCost } from "./calc.js";
+import { NAZWY } from "./znaki.js";
+import { tlumacz, J, LOC } from "./jezyk.js";
 
-const fmt = (cents, cu) => (cents / 100).toLocaleString("pl-PL", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0" + (SYM[cu] || cu),
-  kurs = x => x.toLocaleString("pl-PL", { maximumFractionDigits: 4 }),
-  czysty = s => String(s ?? "").replace(/\s+/g, " ").trim(),
-  dzien = (dt, rok) => new Date(typeof dt === "string" ? dt + "T12:00" : dt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", ...(rok ? { year: "numeric" } : {}) }),
-  ile = (n, jeden, kilka, wiele) => n + " " + (n === 1 ? jeden : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? kilka : wiele),
-  osoby = n => ile(n, "osoba", "osoby", "osób"),
-  ln = (x, min = 0, max = 2) => x.toLocaleString("pl-PL", { minimumFractionDigits: min, maximumFractionDigits: max }),
-  miesiac = m => { const s = new Date(m + "-01T12:00").toLocaleDateString("pl-PL", { month: "long" }); return s[0].toUpperCase() + s.slice(1) + " " + m.slice(0, 4); },
-  /* „48 km × 7,2 l/100 km × 1,82 €”; po ręcznej zmianie kwoty same kilometry, bo wzór dawałby co innego */
+const czysty = s => String(s ?? "").replace(/\s+/g, " ").trim(),
   zgodne = c => Math.abs(c.a - fuelCost(c.fu.km, c.fu.l, c.fu.p)) < 0.011,
-  trasa = c => `${ln(c.fu.km)}\u00a0km` + (zgodne(c) ? ` × ${ln(c.fu.l)}\u00a0l/100\u00a0km × ${ln(c.fu.p, 2, 3)}\u00a0${SYM[c.cu] || c.cu}` : ""),
   kto = c => (c.sh ? Object.keys(c.sh) : c.sp) || [];
+export const miesiacN = (m, rok = true, loc = LOC) => { const s = new Date(m + "-01T12:00").toLocaleDateString(loc, { month: "long" }); return s[0].toUpperCase() + s.slice(1) + (rok ? " " + m.slice(0, 4) : ""); };
+
+/* liczby, daty i słowa w języku paragonu (może być inny niż w aplikacji) */
+function mowa(j) {
+  const { t: _, ile, LOC: loc } = tlumacz(j),
+    ln = (x, min = 0, max = 2) => x.toLocaleString(loc, { minimumFractionDigits: min, maximumFractionDigits: max });
+  return {
+    _, ile, ln, loc, j,
+    fmt: (cents, cu) => ln(cents / 100, cents % 100 ? 2 : 0) + "\u00a0" + (SYM[cu] || cu),
+    dzien: (dt, rok) => new Date(typeof dt === "string" ? dt + "T12:00" : dt).toLocaleDateString(loc, { day: "numeric", month: "short", ...(rok ? { year: "numeric" } : {}) }),
+    /* zapisane po polsku kategorie i nazwy domyślne */
+    nazwa: w => { const s = czysty(w); return NAZWY.includes(s) ? _(s) : s; },
+    /* „48 km × 7,2 l/100 km × 1,82 €”; po ręcznej zmianie kwoty same kilometry, bo wzór dawałby co innego */
+    trasa: c => `${ln(c.fu.km)}\u00a0km` + (zgodne(c) ? ` × ${ln(c.fu.l)}\u00a0l/100\u00a0km × ${ln(c.fu.p, 2, 3)}\u00a0${SYM[c.cu] || c.cu}` : "")
+  };
+}
 
 /* wspólne dane dla tekstu i obrazu */
-function dane(t, nm, p) {
+function dane(t, nm, p, { _, ile, ln, nazwa, loc, j }) {
   const im = id => czysty(nm(id)) || "?",
     koszty = [...t.costs].sort((a, b) => (a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : (a.at || 0) - (b.at || 0))),
-    placi = c => (c.by === "me" ? "płacę " : "płaci ") + im(c.by),
+    placi = c => (c.by === "me" ? _("płacę ja") : _("płaci {kto}", { kto: im(c.by) })),
     /* na kogo: w zwykłym wyjeździe tylko gdy nie po równo na wszystkich, w pobycie zawsze z imienia */
     udzial = c => {
       const w = kto(c), rowno = !c.sh || new Set(Object.values(c.sh)).size < 2;
       if (t.mies || (c.fu && w.length !== t.ppl.length))
-        return (!c.fu ? "udział: " : w.length > 1 ? "jadą: " : w[0] === "me" ? "jadę " : "jedzie ") + w.map(im).join(", ") + (rowno ? "" : ", nierówno");
-      if (w.length === t.ppl.length) return rowno ? "" : "nierówny podział";
-      return "udział: " + (w.length > 3 ? osoby(w.length) : w.map(im).join(", ")) + (rowno ? "" : ", nierówno");
+        return (!c.fu ? _("udział: {kto}", { kto: w.map(im).join(", ") }) : w.length > 1 ? _("jadą: {kto}", { kto: w.map(im).join(", ") }) : w[0] === "me" ? _("jadę {kto}", { kto: im("me") }) : _("jedzie {kto}", { kto: im(w[0]) })) + (rowno ? "" : ", " + _("nierówno"));
+      if (w.length === t.ppl.length) return rowno ? "" : _("nierówny podział");
+      return _("udział: {kto}", { kto: w.length > 3 ? ile(w.length, "osoba", "osoby", "osób") : w.map(im).join(", ") }) + (rowno ? "" : ", " + _("nierówno"));
     },
     bez = koszty.filter(c => baseCents(t, c) == null && (!p || c.by === p || kto(c).includes(p))),
     b = balances(t),
@@ -37,46 +46,46 @@ function dane(t, nm, p) {
     udzialy = p ? new Map(s.items.map(i => [i.c, i.v])) : null,
     lista = koszty.filter(c => (p ? udzialy.has(c) : !bez.includes(c))),
     jazdy = lista.filter(c => c.fu),
-    mies = t.mies && t.m ? miesiac(t.m) : "",
+    mies = t.mies && t.m ? miesiacN(t.m, true, loc) : "",
     /* w miesiącu jeden płacący: wystarczy powiedzieć raz */
     jeden = t.mies && lista.length && new Set([...lista, ...bez].map(c => c.by)).size === 1 ? placi(lista[0]) : "",
     /* pasażer widzi najpierw swoje przejazdy, potem resztę */
-    grupy = (p && t.mies ? [["Przejazdy", jazdy], ["Inne wydatki", lista.filter(c => !c.fu)]] : [[p ? "Udział w wydatkach" : "Wydatki", lista]]).filter(x => x[1].length),
+    grupy = (p && t.mies ? [[_("Przejazdy"), jazdy], [_("Inne wydatki"), lista.filter(c => !c.fu)]] : [[p ? _("Udział w wydatkach") : _("Wydatki"), lista]]).filter(x => x[1].length),
     ruch = p ? s.items.length || s.paid || oddal || dostal : koszty.length || t.settle.length;
   return {
     lista, grupy, mies, jeden,
     jazdy: t.mies && jazdy.length ? `${ile(jazdy.length, "przejazd", "przejazdy", "przejazdów")}, ${ln(jazdy.reduce((a, c) => a + c.fu.km, 0))}\u00a0km` : "",
-    zaplacone: t.mies ? "Zapłacone w tym miesiącu" : "Zapłacone za wyjazd",
+    zaplacone: t.mies ? _("Zapłacone w tym miesiącu") : _("Zapłacone za wyjazd"),
     im, koszty, placi, udzial, bez, xs, oddal, dostal, udzialy, razem: b.total, zaplacil: p ? s.paid : 0,
     nalezy: p ? s.items.reduce((a, i) => a + i.v, 0) : 0,
-    tytul: czysty(t.name) || "Wyjazd",
-    kogo: p ? (p === "me" ? "Moje rozliczenie" : "Rozliczenie: " + im(p)) : "",
-    naglowek: xs.length ? (xs.length > 1 || !p ? "Kto komu oddaje" : "Do oddania") + (mies ? " za " + mies.toLowerCase() : "") : "",
+    tytul: nazwa(t.name) || _("Wyjazd"),
+    kogo: p ? (p === "me" ? _("Moje rozliczenie") : _("Rozliczenie: {kto}", { kto: im(p) })) : "",
+    naglowek: xs.length ? (xs.length > 1 || !p ? _("Kto komu oddaje") : _("Do oddania")) + (mies ? " " + _("za {m}", { m: j === "pl" ? mies.toLowerCase() : mies }) : "") : "",
     pusto: !ruch && !bez.length,
     koniec: !xs.length && !bez.length && !!ruch,
-    stan: p ? "Wszystko rozliczone" : "Wszyscy rozliczeni"
+    stan: p ? _("Wszystko rozliczone") : _("Wszyscy rozliczeni")
   };
 }
 
-export function tekst(t, nm, p) {
-  const d = dane(t, nm, p), cu = t.cur, out = [d.tytul];
+export function tekst(t, nm, p, j = J) {
+  const m = mowa(j), { _, fmt, dzien, trasa, nazwa } = m, d = dane(t, nm, p, m), cu = t.cur, out = [d.tytul];
   if (d.mies) out.push(d.mies);
   if (d.kogo) out.push(d.kogo);
   const kwota = c => fmt(Math.round(c.a * 100), c.cu) + (c.cu !== cu && baseCents(t, c) != null ? " = " + fmt(baseCents(t, c), cu) : ""),
     /* wzór, a za nim kwota, gdy nie stoi już obok */
-    droga = c => (c.fu ? trasa(c) + (p ? (zgodne(c) ? " = " : ", razem ") + kwota(c) : "") : p ? "z " + kwota(c) : "");
-  if (d.pusto) return [...out, "", "Brak wydatków"].join("\n");
+    droga = c => (c.fu ? trasa(c) + (p ? (zgodne(c) ? " = " : ", " + _("razem") + " ") + kwota(c) : "") : p ? _("z {a}", { a: kwota(c) }) : "");
+  if (d.pusto) return [...out, "", _("Brak wydatków")].join("\n");
   for (const [n, l] of d.grupy) {
     out.push("", n + (d.jeden ? ` (${d.jeden})` : "") + ":");
     for (const c of l)
-      out.push(`• ${dzien(c.dt)}, ${czysty(c.w)}: ${p ? fmt(d.udzialy.get(c), cu) : kwota(c)} (${[droga(c), d.jeden ? "" : d.placi(c), p && !t.mies ? "" : d.udzial(c)].filter(Boolean).join("; ")})`);
+      out.push(`• ${dzien(c.dt)}, ${nazwa(c.w)}: ${p ? fmt(d.udzialy.get(c), cu) : kwota(c)} (${[droga(c), d.jeden ? "" : d.placi(c), p && !t.mies ? "" : d.udzial(c)].filter(Boolean).join("; ")})`);
   }
-  if (d.lista.length) out.push(...(d.grupy.length > 1 ? [""] : []), `Razem: ${fmt(p ? d.nalezy : d.razem, cu)}` + (d.jazdy ? ` (${d.jazdy})` : ""));
-  if (d.bez.length) out.push("", "Bez kursu, nie wliczone:", ...d.bez.map(c => `• ${dzien(c.dt)}, ${czysty(c.w)}: ${kwota(c)} (${d.placi(c)})`));
+  if (d.lista.length) out.push(...(d.grupy.length > 1 ? [""] : []), `${_("Razem")}: ${fmt(p ? d.nalezy : d.razem, cu)}` + (d.jazdy ? ` (${d.jazdy})` : ""));
+  if (d.bez.length) out.push("", _("Bez kursu, nie wliczone") + ":", ...d.bez.map(c => `• ${dzien(c.dt)}, ${nazwa(c.w)}: ${kwota(c)} (${d.placi(c)})`));
   if (p) {
-    const w = [[d.zaplacone, d.zaplacil], ["Już oddane", d.oddal], ["Już zwrócone przez innych", d.dostal]].filter(x => x[1]);
+    const w = [[d.zaplacone, d.zaplacil], [_("Już oddane"), d.oddal], [_("Już zwrócone przez innych"), d.dostal]].filter(x => x[1]);
     if (w.length) out.push("", ...w.map(([n, v]) => `${n}: ${fmt(v, cu)}`));
-  } else if (t.settle.length) out.push("", "Już oddane:", ...t.settle.map(s => `${d.im(s.from)} → ${d.im(s.to)}: ${fmt(Math.round(s.a * 100), cu)}`));
+  } else if (t.settle.length) out.push("", _("Już oddane") + ":", ...t.settle.map(s => `${d.im(s.from)} → ${d.im(s.to)}: ${fmt(Math.round(s.a * 100), cu)}`));
   if (d.xs.length) out.push("", d.naglowek + ":", ...d.xs.map(x => `${d.im(x.from)} → ${d.im(x.to)}: ${fmt(x.v, cu)}`));
   else if (d.koniec) out.push("", d.stan);
   return out.join("\n");
@@ -132,9 +141,9 @@ function logo(g, x, y, b) {
 }
 
 /* zwraca <canvas> 720 px szerokości */
-export async function paragon(t, nm, p) {
-  const d = dane(t, nm, p), cu = t.cur,
-    litery = tekst(t, nm, p) + tekst(t, nm) + "aąćęłńóśźż€£ČčKRozliczone0123456789→×…";
+export async function paragon(t, nm, p, jez = J) {
+  const m = mowa(jez), { _, fmt, dzien, trasa, nazwa, ln } = m, d = dane(t, nm, p, m), cu = t.cur, pieczec = _("Rozliczone").toUpperCase(),
+    litery = tekst(t, nm, p, jez) + tekst(t, nm, undefined, jez) + pieczec + _("Stan na {d}") + "aąćęłńóśźżäöüß€£ČčK0123456789→×…";
   try { await Promise.all([400, 600, 700].map(w => document.fonts.load(f(w, 24), litery))); } catch { /* zostaje pismo zastępcze */ }
 
   const el = document.createElement("canvas");
@@ -191,35 +200,35 @@ export async function paragon(t, nm, p) {
 
   const pod = (c, z) => {
       const v = baseCents(t, c), ob = c.cu !== cu, ca = z && !ob ? fmt(v, cu) : "";
-      drobne([dzien(c.dt), d.jeden ? (c.fu ? "" : ca && "z " + ca) : d.placi(c) + (ca && !c.fu ? " " + ca : ""), z && !t.mies ? "" : d.udzial(c)].filter(Boolean).join(", "));
-      if (c.fu) drobne(trasa(c) + (ca ? (zgodne(c) ? " = " : ", razem ") + ca : ""));
-      if (ob && v != null) drobne(`${fmt(Math.round(c.a * 100), c.cu)} × ${kurs(c.fr)}${z ? " = " + fmt(v, cu) : ""}`);
+      drobne([dzien(c.dt), d.jeden ? (c.fu ? "" : ca && _("z {a}", { a: ca })) : d.placi(c) + (ca && !c.fu ? " " + ca : ""), z && !t.mies ? "" : d.udzial(c)].filter(Boolean).join(", "));
+      if (c.fu) drobne(trasa(c) + (ca ? (zgodne(c) ? " = " : ", " + _("razem") + " ") + ca : ""));
+      if (ob && v != null) drobne(`${fmt(Math.round(c.a * 100), c.cu)} × ${ln(c.fr, 0, 4)}${z ? " = " + fmt(v, cu) : ""}`);
       y += 9;
     };
-  if (d.pusto) { y += 20; srodek("Brak wydatków", 600, 26, 40, BLADY); y += 20; }
+  if (d.pusto) { y += 20; srodek(_("Brak wydatków"), 600, 26, 40, BLADY); y += 20; }
   if (d.lista.length) {
     d.grupy.forEach(([n, l], i) => {
       if (i) y += 14;
       if (p || t.mies) dzial(n, i ? "" : d.jeden);
-      for (const c of l) { wiersz(czysty(c.w), fmt(p ? d.udzialy.get(c) : baseCents(t, c), cu)); pod(c, p); }
+      for (const c of l) { wiersz(nazwa(c.w), fmt(p ? d.udzialy.get(c) : baseCents(t, c), cu)); pod(c, p); }
     });
     ciecie(12, 8);
-    wiersz("Razem", fmt(p ? d.nalezy : d.razem, cu), { w: 700, px: 34, lh: 48 });
+    wiersz(_("Razem"), fmt(p ? d.nalezy : d.razem, cu), { w: 700, px: 34, lh: 48 });
     if (d.jazdy) { drobne(d.jazdy); y += 4; }
   }
   if (d.bez.length) {
     if (d.lista.length) ciecie(12, 6);
-    dzial("Bez kursu, nie wliczone");
-    for (const c of d.bez) { wiersz(czysty(c.w), fmt(Math.round(c.a * 100), c.cu)); drobne(`${dzien(c.dt)}, ${d.placi(c)}`); y += 9; }
+    dzial(_("Bez kursu, nie wliczone"));
+    for (const c of d.bez) { wiersz(nazwa(c.w), fmt(Math.round(c.a * 100), c.cu)); drobne(`${dzien(c.dt)}, ${d.placi(c)}`); y += 9; }
   }
   if (p) {
     y += 6;
     if (d.zaplacil) wiersz(d.zaplacone, fmt(d.zaplacil, cu));
-    if (d.oddal) wiersz("Już oddane", fmt(d.oddal, cu));
-    if (d.dostal) wiersz("Już zwrócone przez innych", fmt(d.dostal, cu));
+    if (d.oddal) wiersz(_("Już oddane"), fmt(d.oddal, cu));
+    if (d.dostal) wiersz(_("Już zwrócone przez innych"), fmt(d.dostal, cu));
   } else if (t.settle.length) {
     ciecie(14, 6);
-    dzial("Już oddane");
+    dzial(_("Już oddane"));
     for (const s of t.settle) wiersz(`${d.im(s.from)} → ${d.im(s.to)}`, fmt(Math.round(s.a * 100), cu));
   }
 
@@ -268,13 +277,13 @@ export async function paragon(t, nm, p) {
       g.beginPath(); g.roundRect(-234, -47, 468, 94, 6); g.stroke();
       g.font = f(700, 62);
       g.textAlign = "center";
-      const m = g.measureText("ROZLICZONE");
-      g.fillText("ROZLICZONE", 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      const r = g.measureText(pieczec);
+      g.fillText(pieczec, 0, (r.actualBoundingBoxAscent - r.actualBoundingBoxDescent) / 2);
       g.restore();
     });
   }
   y += 22;
-  srodek("Stan na " + dzien(Date.now(), 1), 400, 19, 28, BLADY);
+  srodek(_("Stan na {d}", { d: dzien(Date.now(), 1) }), 400, 19, 28, BLADY);
   srodek("mountained.pl", 400, 17, 26, BLADY);
   y += 26;
 

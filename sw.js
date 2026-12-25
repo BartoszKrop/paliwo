@@ -1,5 +1,5 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-9";
+const V = "paliwo-10";
 const FILES = ["./", "app.css", "app.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "dane.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "miejsca.js", "mapa.js", "mapa.css", "granice.json", "mountained.js", "manifest.webmanifest", "icon.svg", "icon-192.png",
   "ui.js", "znaki.js", "paragon.js", ...["overpass", "overpass-mono"].flatMap(f => [`fonts/${f}-latin-wght-normal.woff2`, `fonts/${f}-latin-ext-wght-normal.woff2`])];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));

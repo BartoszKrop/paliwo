@@ -174,11 +174,24 @@ export function planOszczedny(postoje, o, prog = 2) {
   }
   return r;
 }
+/* zwykle tanie stacje bez ceny jako miejsca planu: średnia kraju minus 3 %, więc plan sam do nich dociąga; najlepsza na ok. 25 km */
+export const ULGA = 0.97;
+export function tanieDoPlanu(tanie, srednia, maxObjazd = 6) {
+  const okna = new Map(), w = s => s.objazd - (s.ono ? 3 : 0);
+  for (const s of tanie) { const eur = srednia(s.kraj), k = s.kraj + Math.floor(s.naKm / 25); if (eur > 0 && s.objazd <= maxObjazd && (!okna.has(k) || w(s) < w(okna.get(k)))) okna.set(k, { ...s, km: s.naKm, eur: eur * ULGA, srednia: true, tania: true, ulga: true }); }
+  return [...okna.values()];
+}
+/* kwoty wracają do pełnej średniej: ulga służyła tylko wyborowi */
+export function bezUlgi(r) {
+  if (!r) return r;
+  const postoje = r.postoje.map(({ ulga, ...s }) => (ulga ? { ...s, eur: s.eur / ULGA, koszt: s.koszt / ULGA } : s));
+  return { ...r, postoje, koszt: postoje.reduce((a, s) => a + s.koszt, 0) };
+}
 /* postój na średniej krajowej przenosi się na tanią stację w pobliżu: dla(s) daje stacje od najlepszej; zostaje, gdy plan nadal się domyka tym samym kosztem (+3 euro) */
 export function planPrzezTanie(r, dla, o) {
   if (r) for (let i = 0; i < r.postoje.length; i++) {
     const s = r.postoje[i];
-    if (s.srednia) for (const c of dla(s)) {
+    if (s.srednia && !s.tania) for (const c of dla(s)) {
       const x = plan(r.postoje.map((p, j) => (j === i ? { ...c, km: c.naKm, eur: s.eur, srednia: true, tania: true } : p)), o);
       if (x && x.postoje.length === r.postoje.length && x.koszt < r.koszt + 3) { r = x; break; }
     }

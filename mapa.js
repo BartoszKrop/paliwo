@@ -6,7 +6,7 @@ import { IK } from "./znaki.js";
 import { stacje, miejsca, dokladnie, najblizsze, kraje, tutaj, pamiec, zapamietaj, VADUZ } from "./stacje.js";
 import { CELE, STARTY } from "./miejsca.js";
 import { t, ile, LOC, J } from "./jezyk.js";
-import { odl, droga, granice, odcinki, stacjeAT, osmTrasa, osmObszar, przy, punkt, krajPunktu, objazdy, ranking, miejscaPlanu, planOszczedny, planPrzezTanie, klucz, zapiszCene, moje, mojaCena, wstawPunkt } from "./droga.js";
+import { odl, droga, granice, odcinki, stacjeAT, osmTrasa, osmObszar, przy, punkt, krajPunktu, objazdy, ranking, miejscaPlanu, planOszczedny, planPrzezTanie, tanieDoPlanu, bezUlgi, klucz, zapiszCene, moje, mojaCena, wstawPunkt } from "./droga.js";
 import { czytajLink, linkGoogle, MAX_PRZEZ, MAX_G } from "./link.js";
 import { daneObszar, daneTrasa, klucze } from "./dane.js";
 import { poziom, ONO, grupuj, rozloz, kandydaci, kosztS } from "./marki.js";
@@ -429,8 +429,9 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
     if (!T || !T.l || !T.odc || T.l.km <= 150 || !["gotowe", "ceny"].includes(T.faza)) return null;
     const a = auto(), k = JSON.stringify([T.id, a, rodzaj, T.faza, !!T.osm, (T.rank || []).map(s => [s.key, s.eur]), kursTeraz("CHF"), !!sr, T.obj.size]);
     if (planPam.k !== k) {
-      const z = przerzedz(wszystkie().filter(s => s.eur > 0).map(s => ({ ...s, ...przyTrasie(s) })), a.l100), m = miejscaPlanu(T.l, T.odc, z, T.osm || [], sr || {}, kursTeraz("CHF"))(rodzaj);
-      const o = { km: T.l.km, bak: a.bak, jest: a.jest, l100: a.l100, zapas: ZAPAS }, r0 = planOszczedny(m, o);
+      const z = przerzedz(wszystkie().filter(s => s.eur > 0).map(zObj).map(s => (s.szac ? s : { ...s, bok: Math.min(s.bok, s.objazd / 2.6) })), a.l100), /* zmierzony objazd mówi więcej niż odległość od linii */
+        m = [...miejscaPlanu(T.l, T.odc, z, T.osm || [], sr || {}, kursTeraz("CHF"))(rodzaj), ...tanieDoPlanu(bezCen().filter(s => s.poz < 0).map(s => ({ ...s, ono: ONO(s) })), k => { const e = sredniaE(k); return e < 99 ? e : 0; })];
+      const o = { km: T.l.km, bak: a.bak, jest: a.jest, l100: a.l100, zapas: ZAPAS }, r0 = bezUlgi(planOszczedny(m, o));
       planPam = { k, r0, r: planPrzezTanie(r0, taniePrzy, o), a };
     }
     return planPam;

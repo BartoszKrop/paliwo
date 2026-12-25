@@ -58,3 +58,11 @@ test("Overpass z błędem w „remark” to awaria, nie brak stacji", async () =
   const f = globalThis.fetch, u = []; globalThis.fetch = async x => { u.push(x); return { ok: true, json: async () => u.length === 1 ? { elements: [], remark: "runtime error: Query timed out" } : { elements: [{ type: "node", id: 1, lat: 47.2, lon: 9.6 }] } }; };
   try { assert.equal((await osmTrasa(L)).length, 1); assert.equal(u.length, 2); } finally { globalThis.fetch = f; }
 });
+
+test("plan sam dociąga do zwykle taniej stacji, a kwoty są z pełnej średniej", async () => {
+  const { tanieDoPlanu, bezUlgi } = await import("../droga.js");
+  const t = tanieDoPlanu([{ n: "ONO", kraj: "CZ", naKm: 495, objazd: 1.2, ono: true }, { n: "Prim", kraj: "CZ", naKm: 480, objazd: 0.2 }, { n: "daleko", kraj: "CZ", naKm: 700, objazd: 9 }], k => (k === "CZ" ? 1.5 : 0));
+  assert.deepEqual(t.map(s => s.n), ["ONO"]);
+  const r = bezUlgi(planOszczedny([{ km: 13, eur: 1.599 }, { km: 438, eur: 1.5, srednia: true }, ...t], { km: 900, bak: 50, jest: 25, l100: 7 }));
+  assert.deepEqual(r.postoje.map(s => s.km), [13, 495]); assert.ok(Math.abs(r.postoje[1].eur - 1.5) < 1e-9 && Math.abs(r.koszt - r.postoje.reduce((a, s) => a + s.koszt, 0)) < 1e-9);
+});

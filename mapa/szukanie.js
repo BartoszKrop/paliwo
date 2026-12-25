@@ -1,6 +1,6 @@
 /* Szukanie miejsca: szukajH(M) i szukanie(M) pole z podpowiedziami, wybierzMiejsce(M), gdzieJestem(M), zLinku(M) wklejony link Google Maps. */
 import { t } from "../jezyk.js";
-import { czytajLink, MAX_PRZEZ } from "../link.js";
+import { czytajLink, rozwinLink, MAX_PRZEZ } from "../link.js";
 import { STARTY, CELE } from "../miejsca.js";
 import { miejsca, dokladnie, tutaj } from "../stacje.js";
 import { esc } from "../ui.js";
@@ -90,7 +90,11 @@ export async function gdzieJestem(M) {
   }
 }
 async function zLinku(M, lk, wazne, blad) {
-  if (lk.blad) return blad(lk.blad === "krotki" ? t("To skrócony link. Wklej go w pasek adresu przeglądarki i skopiuj stamtąd długi adres.")
+  if (lk.url) {
+    lk = await rozwinLink(lk.url).catch(() => lk);
+    if (!wazne()) return;
+  }
+  if (lk.blad) return blad(lk.blad === "krotki" ? t("Nie udało się otworzyć skróconego linku. Spróbuj ponownie albo wklej długi adres z przeglądarki.")
     : t("W tym linku nie ma trasy, którą da się odczytać."));
   try {
     const l = await Promise.all(lk.punkty.map(async p => {

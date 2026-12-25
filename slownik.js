@@ -1,4 +1,4 @@
-/* t() z app.js, ui.js, paragon.js, stacje.js, mountained.js, cloud.js, nazwy z NAZWY (znaki.js).
+/* t() z app.js, ekrany/, ui.js, paragon.js, stacje.js, mountained.js, cloud.js, nazwy z NAZWY (znaki.js).
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {

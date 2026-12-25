@@ -1,9 +1,9 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
+import test from "node:test"; import assert from "node:assert/strict"; import { DO_MAPY, tresc } from "./moduly.mjs";
 import { SLOWNIK_MAPA as S } from "../slownik-mapa.js";
-const T = /\bt\(\s*("(?:[^"\\]|\\.)*")/g, W = /\bt\([^"()]*\? ("(?:[^"\\]|\\.)*") : ("(?:[^"\\]|\\.)*")/g, I = /\b(?:ile|forma)\([^"]*?("(?:[^"\\]|\\.)*")/g;
+const T = /\bt\(\s*("(?:[^"\\]|\\.)*")/g, W = /\bt\([^"()]*\?\s+("(?:[^"\\]|\\.)*")\s+: ("(?:[^"\\]|\\.)*")/g, I = /\b(?:ile|forma)\([^"]*?("(?:[^"\\]|\\.)*")/g;
 const teksty = new Set(), liczby = new Set();
-for (const f of ["mapa.js", "droga.js", "dane.js", "miejsca.js"]) {
-  const s = fs.readFileSync(f, "utf8");
+for (const f of DO_MAPY) {
+  const s = tresc(f);
   for (const m of s.matchAll(T)) teksty.add(JSON.parse(m[1]));
   for (const m of s.matchAll(W)) { teksty.add(JSON.parse(m[1])); teksty.add(JSON.parse(m[2])); }
   for (const m of s.matchAll(I)) liczby.add(JSON.parse(m[1]));
@@ -17,8 +17,10 @@ for (const j of ["en", "de"]) test("słownik mapy: " + j, () => {
   assert.deepEqual(Object.keys(S[j]).filter(k => !teksty.has(k) && !liczby.has(k)), [], "nieużywane");
 });
 test("w kodzie mapy nie ma polskiego tekstu poza t()", () => {
-  const s = fs.readFileSync("mapa.js", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(T, "").replace(W, "").replace(/\bile\([^)]*\)/g, "");
-  assert.deepEqual(s.match(/.{0,30}[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ].{0,30}/g), null);
-  /* i tekst bez polskich liter wpisany wprost w HTML */
-  assert.deepEqual((s.match(/>[^<>{}$`"=;()]*[a-z]{3,}[^<>{}$`"=;()]*<\//g) || []), []);
+  for (const f of DO_MAPY.filter(f => f.startsWith("mapa/"))) {
+    const s = tresc(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(T, "").replace(W, "").replace(/\bile\([^)]*\)/g, "");
+    assert.deepEqual(s.match(/.{0,30}[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ].{0,30}/g), null, f);
+    /* i tekst bez polskich liter wpisany wprost w HTML */
+    assert.deepEqual((s.match(/>[^<>{}$`"=;()]*[a-z]{3,}[^<>{}$`"=;()]*<\//g) || []), [], f);
+  }
 });

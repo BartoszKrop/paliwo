@@ -1,0 +1,367 @@
+/* Okno przejazdu w pobycie: rideForm(t, c); trasa, cena litra i pasażerowie wpisują się same. */
+import { r2, fuelCost, num, SYM } from "../calc.js";
+import { moje } from "../droga.js";
+import { t as _, J } from "../jezyk.js";
+import { CELE } from "../miejsca.js";
+import { ostatniePaliwo, nowsze, jazda } from "../pobyt.js";
+import * as ceny from "../stacje.js";
+import { T, ustawNowych, S, save } from "../stan.js";
+import { today, wn, okno, esc, inp, doZapisu, $, dlg, lb, fmt, cenaL, press } from "../ui.js";
+import { IK } from "../znaki.js";
+import { mapaPaliw } from "./ceny.js";
+import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
+import {
+  sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, rate, kwoty,
+  wybor, skladyKlik
+} from "./pola.js";
+
+/* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. */
+export function rideForm(t, c) {
+  const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
+    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
+    dom = () => (T(t.id) || t).dom || ceny.VADUZ;
+  /* stałe trasy: najczęstsze pierwsze, kilometry z ostatniego razu */
+  [...t.costs].sort(nowsze).filter(jazda)
+    .forEach(x => {
+      const n = x.w.toLowerCase(), y = stale.get(n);
+      const w1 = x.fu.r ? r2(x.fu.km / 2) : x.fu.km;
+      if (y) { y.n++; y.c ||= x.fu.c; y.zn.push({ km: w1, at: x.at }); }
+        else stale.set(n, { w: x.w, km: x.fu.km, r: !!x.fu.r, c: x.fu.c, zn: [{ km: w1, at: x.at }], n: 1 });
+    });
+  const wlasne = [...stale.values()].sort((a, b) => b.n - a.n).slice(0, 6),
+    /* kafelki: własne trasy, potem gotowe cele, których wśród nich nie ma */
+    tr = [...wlasne, ...CELE.filter(m => !wlasne.some(x => x.w.toLowerCase() === m.n.toLowerCase() || (x.c && kmMiedzy(x.c, m) < 1.5)))
+      .map(m => ({ w: m.n, c: { lat: m.lat, lng: m.lng, k: m.kraj }, nowy: true }))],
+    zwykle = by.has("me") && sel.has("me");
+  ustawNowych([]);
+  const g = grupa(t, [...sel, ...by]);
+  const dni = op ? Math.round((Date.parse(today()) - Date.parse(op.dt)) / 864e5) : 0,
+    zapas = c ? { typ: "zapis", cena: fu.p, cu: c.cu } : op ? { typ: "ost", cena: op.fu.p, cu: op.cu } : null;
+  let rt = c ? !!fu.r : true, skadJ = null /* start; null = jeszcze szuka położenia */, nrS = 0, wiecej = false, rodzaj = ceny.pamiec().rodzaj,
+    cel = fu && fu.c ? { n: wn(c.w), lat: fu.c.lat, lng: fu.c.lng, kraj: fu.c.k } : null, cena = zapas,
+    /* wpisane ręcznie w tym oknie; wyczyszczenie pola oddaje je z powrotem automatowi */
+    reczne = { km: false, l: !!c, p: false, cu: false, a: !!c && Math.abs(c.a - fuelCost(fu.km, fu.l, fu.p)) > 0.005, fr: false },
+    szuka = { km: false, p: false }, nr = { km: 0, p: 0, pole: 0 }, zMapy = 0, czeka = false, szczegoly = false;
+  okno({
+    title: c ? _("Edytuj przejazd") : _("Przejazd"),
+    body: `${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
+    <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
+    <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
+      ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
+    <div id="cel"><div class="cele" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div><button type="button" class="lk" id="cwi">${_("Więcej")}</button></div></div>
+    <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu
+      ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${
+      _("Spalanie, l/100 km").replace("100 km", "100\u00a0km")
+      }</label><input class="in" id="fl" inputmode="decimal" placeholder="${_("np. {x}", { x: inp(6.5) })}" value="${fu ? inp(fu.l) : ""}"></div></div>
+    <div class="spal" id="fls"${c ? " hidden" : ""}></div>
+    <div class="kme" id="ke" role="status"></div><button type="button" class="lk" id="kz" hidden></button>
+    <button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>${_("Tam i z powrotem")}</span><i></i></button>
+    <div class="cenad"><div class="cg" id="cg0"><div id="px"></div><div class="cl"><button type="button" class="lk" id="fb" aria-expanded="false" aria-label="${_("Zmień cenę litra")}">${_("Zmień")}</button><button type="button" class="lk" id="fc">${_("Ceny paliw")}</button></div><div id="ps0" role="status"></div></div>
+      <div class="rp" id="rp" role="group" aria-labelledby="rp0"><p id="rp0">${_("Jakie paliwo?")}</p><button type="button" class="btn" data-y="p">${_("Benzyna")}</button><button type="button" class="btn" data-y="d">${_("Diesel")}</button></div></div>
+    <div class="por"><span id="po"></span><button type="button" class="lk" id="oc" hidden>${_("Odśwież cenę")}</button></div>
+    <div class="f" id="fpw" hidden><label for="fp" id="fpl">${_("Cena litra")}</label><input class="in" id="fp" inputmode="decimal" value="${zapas
+      ? inp(zapas.cena) : ""}"></div>
+    <div class="f"><div class="lb" id="lb2">${_("Kto jedzie z Tobą")}</div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}</div>
+    <div class="zwin" id="pz"${zwykle ? ""
+      : " hidden"}><span>${_("Płacisz Ty")}</span><button type="button" class="lk" id="pb" aria-label="${_("Zmień, kto płaci")}">${_("Zmień")}</button></div>
+    <div id="pw"${zwykle ? " hidden"
+      : ""}><div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb",
+      "lb1")}</div><button type="button" class="przel" id="pj" aria-pressed="${sel.has("me")}"><span>${_("Koszt dzielę też na siebie")}</span><i></i></button></div>
+    ${poleDaty(c)}`,
+    foot: stopka(c),
+    submit: () => {
+      pq.dopisz();
+      pb.dopisz();
+      /* „Dodaj” w trakcie szukania: zapisz, gdy tylko przyjdą kilometry i cena */
+      if (szuka.km || szuka.p) { czekaj(true); return null; }
+      const [km, l, p] = polaTrasy(rt), popraw = (el, s) => { sum(); el.focus(); return s; };
+      if (!(km > 0)) return popraw(fk, _("Wpisz kilometry"));
+      if (!(l > 0)) return popraw(fl, _("Wpisz spalanie"));
+      if (!(p > 0)) { szczegoly = true; return popraw(fp, _("Wpisz cenę litra")); }
+      const o = k.wpis(doZapisu(cw.value.trim()) || "Przejazd");
+      if (typeof o === "string") return o;
+      o.by = [...by][0];
+      o.sp = g.ids.filter(x => sel.has(x));
+      if (!o.sp.length) return _("Zaznacz, kto jedzie");
+      o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
+      S.fuel = { l };
+      zapiszKoszt(t, o);
+    }
+  });
+  /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */
+  const [cw, fk, fl, fp, cc, ca] = ["#cw", "#fk", "#fl", "#fp", "#cc", "#ca"].map($), dodaj = dlg.querySelector(".acts .pri"), zyje = () => fk.isConnected && dlg.open;
+
+  const gdzieStart = () => skadJ || (c ? dom() : null);
+  const zKiedy = d => (d < 1 ? _("z dzisiaj") : d === 1 ? _("z wczoraj") : _("sprzed {n} dni", { n: d }));
+  const skad = () => {
+    if (szuka.p) return _("Szukam ceny…");
+    if (!(num(fp.value) > 0)) return cel ? _("Nie udało się pobrać ceny, wpisz ją") : _("Wpisze się po wybraniu celu");
+    if (reczne.p) return cena && cena.typ === "lista" ? cena.skad : _("wpisana ręcznie");
+    if (cena.typ === "zapis") return _("zapisana cena");
+    if (cena.typ === "ost") return _("ostatnia cena, {kiedy}", { kiedy: zKiedy(dni) });
+    if (cena.typ === "moja") {
+      const d = Math.round((Date.parse(today()) - Date.parse(new Date(cena.at - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10))) / 864e5);
+      return cena.skad + ", " + _("Twoja cena {kiedy}", { kiedy: zKiedy(d) });
+    }
+    return cena.typ === "stacja"
+      ? (cena.st.m && cena.st.n.toLowerCase().includes(cena.st.m.toLowerCase()) ? cena.st.n : cena.skad) + ", " + _("dziś") : cena.skad + ", " + _("średnia z tygodnia");
+  };
+  /* jedno zdanie porównania z Liechtensteinem albo, gdy on wygrał, ze stacją przy celu */
+  const porownanie = () => {
+    if (szuka.p || reczne.p || !cena || !cena.inne) return "";
+    const e = x => lb(x, 2, 2), eur = x => e(x) + "\u00a0€";
+    if (cena.kraj === "LI" || cena.kraj === "CH") {
+      const s = cena.inne.find(x => x.typ === "stacja") || cena.inne.find(x => x.kraj !== "LI" && x.kraj !== "CH"), o = s && eur(s.eur - cena.eur);
+      return [cena.cu === "EUR" ? "" : _("czyli {eur}", { eur: eur(cena.eur) }),
+        !s ? "" : s.typ === "stacja" && s.st.m ? _("taniej niż w {gdzie} o {o}", { gdzie: s.st.m, o })
+          : _("taniej niż {co} o {o}", { co: s.skad, o })].filter(Boolean).join(", ");
+    }
+    const x = cena.inne.find(y => y.kraj === "LI") || cena.inne.find(y => y.kraj === "CH"), r = x && x.eur - cena.eur;
+    return x ? `${x.skad} ${e(x.cena)}\u00a0${x.cu}${x.cu === "EUR" ? "" : ", " + _("czyli {eur}", { eur: eur(x.eur) })}: ${
+      r < 0.005 ? _("tyle samo") : _("drożej o {o}", { o: eur(r) })}` : "";
+  };
+  const sum = () => {
+    const a = num(ca.value), cu = cc.value, zl = SYM[cu] || cu, [km, l, p] = polaTrasy(rt), wyl = km > 0 && l > 0 && p > 0 ? fuelCost(km, l, p) : 0;
+    $("#su").textContent = !(km > 0) ? "\u00a0"
+      : [opisTrasy(km, l), a > 0 && sel.size > 1 ? _("po {a}", { a: fmt(Math.round((a / sel.size) * 100), cu) }) : "",
+      reczne.a && wyl && Math.abs(wyl - a) > 0.005 ? _("z trasy {a}", { a: fmt(Math.round(wyl * 100), cu) }) : ""].filter(Boolean).join(", ");
+    $("#px").innerHTML = `${
+      p > 0 ? cenaL(p, _("{cu} za litr", { cu: esc(zl) })).replace("</sup>", `</sup><em>${esc(zl)}</em>`)
+        : `<span class="cena brak" aria-hidden="true">–${J === "en" ? "." : ","}––</span>`}`;
+    $("#ps0").textContent = skad();
+    $("#cg0").hidden = !rodzaj && !(p > 0);
+    $("#fkl").textContent = rt ? _("Km w jedną stronę") : _("Kilometry");
+    $("#po").textContent = porownanie();
+    $("#oc").hidden = !(cel && rodzaj && !szuka.p && (reczne.p || (cena && !["stacja", "kraj", "moja"].includes(cena.typ))));
+    $("#rp").hidden = !!rodzaj;
+    $("#fpl").textContent = _("Cena litra") + ", " + zl;
+    $("#fpw").hidden = !szczegoly;
+    $("#kz").hidden = !(zMapy && reczne.km && num(fk.value) !== zMapy);
+    $("#kz").textContent = _("Z mapy {n} km", { n: inp(zMapy) });
+    $("#cel").hidden = !!cw.value.trim();
+    $("#cwx").hidden = !cw.value;
+    k.pokaz();
+    /* znany kurs nie zajmuje miejsca, jest w wyświetlaczu */
+    if (num($("#cr").value) > 0 && !szczegoly && !reczne.fr) $("#fr").hidden = true;
+  };
+  /* kwota = kilometry × spalanie × cena, chyba że wpisano ją ręcznie */
+  const policz = () => {
+    const [km, l, p] = polaTrasy(rt);
+    if (!reczne.a) ca.value = km > 0 && l > 0 && p > 0 ? inp(fuelCost(km, l, p)) : "";
+    sum();
+  };
+  const czekaj = on => {
+    czeka = on;
+    dodaj.disabled = on;
+    dodaj.textContent = on ? (!gdzieStart() ? _("Szukam położenia…") : szuka.p ? _("Szukam ceny…") : _("Liczę trasę…")) : c ? _("Zapisz") : _("Dodaj");
+  };
+  const gotowe = () => { if (czeka && !szuka.km && !szuka.p) { czekaj(false); if (zyje()) dlg.firstChild.requestSubmit(); } };
+
+  /* cena do pola; inna waluta wybrana ręcznie: przelicz */
+  const naPole = async () => {
+    const my = ++nr.pole;
+    if (reczne.p) return policz();
+    if (!cena) { fp.value = ""; return policz(); }
+    if (!reczne.cu) k.waluta(cena.cu);
+    const z = cena, cu = cc.value, wpisz = v => { fp.value = v > 0 ? inp(Math.round(z.cena * v * 1000) / 1000) : ""; policz(); };
+    if (cu === z.cu) return wpisz(1);
+    wpisz(S.rates[z.cu + cu]);
+    const r = await rate(z.cu, cu, today());
+    if (my === nr.pole && zyje() && !reczne.p) wpisz(r.v);
+  };
+  const szukajCeny = async () => {
+    const my = ++nr.p;
+    if (!cel || !rodzaj || reczne.p) return;
+    const gdzie = cel, co = rodzaj;
+    szuka.p = true;
+    fp.value = "";
+    policz();
+    const st = gdzieStart();
+    if (!st) return; /* ruszy, gdy znany będzie start */
+    const w = await doCzasu(kursCHF().then(v => ceny.cenaDla(gdzie, co, v, st, moje(co))), 8000).catch(() => null);
+    if (my !== nr.p || !zyje()) return;
+    szuka.p = false;
+    /* bez odpowiedzi o stacjach ostatnia prawdziwa cena jest lepsza niż średnia kraju */
+    cena = w && !(w.bezStacji && zapas) ? w : zapas;
+    await naPole();
+    gotowe();
+  };
+  /* kilometry z mapy; ze stałego startu do znanego celu zostają te z ostatniego razu (z Twoją poprawką), o ile to ta sama trasa,
+     a nie przejazd rozpoczęty gdzie indziej */
+  const szukajKm = async () => {
+    const my = ++nr.km;
+    zMapy = 0;
+    $("#ke").textContent = "";
+    if (!cel) return;
+    if (!reczne.km) { szuka.km = true; fk.value = ""; fk.placeholder = _("Liczę…"); policz(); }
+    const st = gdzieStart(), zDomu = st && toSamo(st, dom()), zn = cel.zn || [];
+    if (!st) return;
+    const v = await doCzasu(ceny.trasa(st, cel), 8000).catch(() => 0);
+    if (my !== nr.km || !zyje()) return;
+    szuka.km = false;
+    fk.placeholder = "";
+    zMapy = v;
+    const km = (zDomu && (v ? zn.find(x => x.at > odKiedy() && Math.abs(x.km - v) <= v / 4) : zn[0]) || {}).km || v;
+    if (km && !reczne.km) fk.value = inp(km);
+    if (!km && !reczne.km) $("#ke").textContent = _("Nie udało się policzyć trasy, wpisz kilometry");
+    policz();
+    gotowe();
+  };
+  /* spalanie z ostatniego przejazdu do tego samego celu, inaczej ostatnie w ogóle */
+  const ustalSpalanie = () => {
+    if (reczne.l) return;
+    const w = doZapisu(cw.value.trim()).toLowerCase(),
+      x = w && S.trips.flatMap(y => y.costs.filter(jazda)).sort(nowsze).find(y => (cel && y.fu.c ? kmMiedzy(y.fu.c, cel) < 1.5 : y.w.toLowerCase() === w));
+    fl.value = inp(x ? x.fu.l : op ? op.fu.l : S.fuel.l);
+    $("#fls").textContent = x ? _("Spalanie z ostatniego przejazdu do tego celu") : fl.value ? _("Ostatnie spalanie") : "";
+  };
+  const przerwijKm = () => { nr.km++; szuka.km = false; fk.placeholder = ""; $("#ke").textContent = ""; },
+    przerwijCene = () => { nr.p++; nr.pole++; szuka.p = false; };
+
+  const zmiana = () => { znacz(); press($("#pj"), sel.has("me")); sum(); },
+    k = kwoty(t, c, () => sum(), true),
+    pq = wybor("cq", g, sel, { bezeMnie: true, zmiana }),
+    pb = wybor("cb", g, by, { jeden: true, zmiana: () => sum() }),
+    znacz = skladyKlik(sk, g, sel, zmiana);
+  ca.oninput = () => { reczne.a = !!ca.value.trim(); sum(); };
+  ca.onblur = () => { if (!reczne.a) policz(); };
+  fk.oninput = () => { przerwijKm(); reczne.km = !!fk.value.trim(); policz(); gotowe(); };
+  fl.oninput = () => { reczne.l = !!fl.value.trim(); $("#fls").textContent = ""; policz(); };
+  fl.onblur = () => { if (!reczne.l) { ustalSpalanie(); policz(); } };
+  fp.oninput = () => { przerwijCene(); reczne.p = !!fp.value.trim(); if (reczne.p) cena = null; policz(); gotowe(); };
+  /* puste pole ceny po wyjściu: wróć do ceny automatycznej */
+  fp.onblur = () => { if (!reczne.p && !fp.value.trim() && !szuka.p) { cena = zapas; if (cel && rodzaj && !c) szukajCeny(); else naPole(); } };
+  cc.onchange = () => {
+    reczne.cu = true;
+    k.kursOd();
+    if (!reczne.p && !szuka.p && cena && cena.typ !== "zapis") naPole();
+    else policz();
+  };
+  $("#cr").addEventListener("input", () => (reczne.fr = true));
+  $("#ft").onclick = e => { rt = !rt; press(e.currentTarget, rt); policz(); };
+  $("#kz").onclick = () => { fk.value = inp(zMapy); reczne.km = false; policz(); };
+  $("#rp").onclick = e => {
+    const b = e.target.closest("[data-y]");
+    if (b) { rodzaj = b.dataset.y; ceny.zapamietaj({ rodzaj }); if (cel) szukajCeny(); sum(); if (!(num(fl.value) > 0)) fl.focus(); }
+  };
+  $("#fb").onclick = e => { szczegoly = !szczegoly; e.currentTarget.setAttribute("aria-expanded", szczegoly); sum(); if (szczegoly) { fp.focus(); fp.select(); } };
+  $("#oc").onclick = () => { reczne.p = reczne.cu = false; szukajCeny(); };
+  let znane = "";
+  $("#fc").onclick = () => {
+    znane = JSON.stringify(moje(rodzaj));
+    mapaPaliw({ cel, dom: gdzieStart() || dom(), l100: num(fl.value),
+      uzyj: (p, cu, s, km) => {
+        if (km && !reczne.km) { przerwijKm(); reczne.km = true; fk.value = inp(km); }
+        przerwijCene();
+        reczne.p = reczne.cu = true;
+        cena = { typ: "lista", skad: s };
+        k.waluta(cu);
+        fp.value = inp(p);
+        policz();
+        gotowe();
+      } });
+  };
+  /* na mapie albo liście zmieniono paliwo lub dopisano cenę z pylonu */
+  const poMapie = e => {
+    if (!zyje()) return document.removeEventListener("close", poMapie, true);
+    if (e.target === dlg) return;
+    const r = ceny.pamiec().rodzaj, inne = r !== rodzaj || (znane && znane !== JSON.stringify(moje(r)));
+    rodzaj = r;
+    znane = "";
+    if (inne && !c) szukajCeny();
+    sum();
+  };
+  document.addEventListener("close", poMapie, true);
+  $("#pb").onclick = () => { $("#pz").hidden = true; $("#pw").hidden = false; };
+  $("#pj").onclick = () => { if (!sel.delete("me")) sel.add("me"); zmiana(); };
+  /* każda zmiana w trakcie czekania odwołuje „Dodaj” */
+  dlg.firstChild.addEventListener("input", () => { if (czeka) czekaj(false); }, true);
+  dlg.firstChild.addEventListener("click", e => { if (czeka && !dodaj.contains(e.target)) czekaj(false); }, true);
+
+  const naCel = (m, zn) => {
+    cw.value = m.n;
+    cel = { n: m.n, lat: +m.lat.toFixed(4), lng: +m.lng.toFixed(4), kraj: m.kraj, zn };
+    /* przy edycji start pokazuje się dopiero z nowym celem */
+    if (c && !skadJ) { skadJ = dom(); $("#dom").hidden = false; start.pokaz(); }
+    ustalSpalanie();
+    szukajKm();
+    szukajCeny();
+    sum();
+    $("#ft").focus({ preventScroll: true });
+  };
+  const stopCel = podpowiadaj(cw, $("#cp"), { blisko: () => gdzieStart() || dom(), wybrano: m => naCel(m) });
+  $("#cwx").onclick = () => { cw.value = ""; cw.dispatchEvent(new Event("input", { bubbles: true })); $("#ct button")?.focus({ preventScroll: true }); };
+  cw.addEventListener("input", () => {
+    /* inna nazwa niż wybrany cel: kilometry i cena tamtego celu już nie pasują; przy edycji zapisane wartości zostają */
+    const byl = cel;
+    if (cel && !cw.value.toLowerCase().includes(cel.n.toLowerCase())) {
+      const nowy = !c || cel.lat !== fu.c?.lat || cel.lng !== fu.c?.lng;
+      cel = null;
+      zMapy = 0;
+      if (nowy) {
+        przerwijKm();
+        przerwijCene();
+        if (!reczne.km) fk.value = "";
+        if (!reczne.p) { cena = zapas; naPole(); }
+      }
+    }
+    ustalSpalanie();
+    byl === cel ? sum() : policz();
+  });
+  const kafelki = () => {
+    const ile = wiecej || tr.length < 10 ? tr.length : 8;
+    $("#ct").innerHTML = tr.slice(0, ile).map((x, i) => drogowskaz(`data-r="${i}"`, wn(x.w), x.nowy ? x.c.k : lb(r2(x.km), 2) + " km")).join("");
+    $("#cwi").hidden = ile === tr.length;
+  };
+  kafelki();
+  $("#cwi").onclick = () => { wiecej = true; kafelki(); $("#ct").children[8].focus({ preventScroll: true }); };
+  $("#ct").onclick = e => {
+    const b = e.target.closest("[data-r]"), x = b && tr[b.dataset.r];
+    if (!x) return;
+    stopCel();
+    przerwijKm();
+    przerwijCene();
+    zMapy = 0;
+    if (!x.nowy) { rt = x.r; press($("#ft"), rt); }
+    if (!reczne.p) { cena = zapas; naPole(); }
+    if (x.c) return naCel({ n: wn(x.w), lat: x.c.lat, lng: x.c.lng, kraj: x.c.k }, x.zn);
+    /* stara trasa bez miejsca na mapie: kilometry z ostatniego razu */
+    cel = null;
+    cw.value = wn(x.w);
+    if (!reczne.km) fk.value = inp(x.zn[0].km);
+    ustalSpalanie();
+    policz();
+    $("#ft").focus({ preventScroll: true });
+  };
+  /* nowy start: policz to, co od niego zależy */
+  const naStart = m => { nrS++; skadJ = m; start.pokaz(); if (cel) { szukajKm(); szukajCeny(); } },
+    poloz = async jawnie => {
+      const my = ++nrS;
+      let m, blad = "";
+      skadJ = null;
+      start?.pokaz();
+      if (cel) { szukajKm(); szukajCeny(); }
+      try {
+        const p = await doCzasu(ceny.tutaj(), 8000);
+        m = kmMiedzy(p, dom()) < 1.5 ? dom() : zGps(p);
+      } catch (e) { m = dom(); blad = e.message === "czas" ? _("Nie udało się ustalić położenia") : e.message; }
+      if (my !== nrS || !zyje()) return;
+      naStart(m);
+      if (jawnie) start.blad.textContent = blad;
+    };
+  let start = null;
+  start = startem({
+    dom, teraz: gdzieStart, wybrano: naStart, tutaj: () => poloz(true),
+    ustaw(n) {
+      const x = T(t.id);
+      if (!x || !skadJ) return;
+      skadJ = x.dom = { n, lat: +skadJ.lat.toFixed(4), lng: +skadJ.lng.toFixed(4) };
+      ceny.zapamietaj({ start: { ...ceny.pamiec().start, [t.id]: Date.now() } });
+      save();
+    }
+  });
+  if (!c) ustalSpalanie();
+  sum();
+  if (!c) { kursCHF(); k.pobierz(); poloz(); }
+}

@@ -1,7 +1,17 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-13";
-const FILES = ["./", "app.css", "app.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "miejsca.js", "mapa.js", "mapa.css", "granice.json", "mountained.js", "manifest.webmanifest", "icon.svg", "icon-192.png",
-  "ui.js", "znaki.js", "paragon.js", ...["overpass", "overpass-mono"].flatMap(f => [`fonts/${f}-latin-wght-normal.woff2`, `fonts/${f}-latin-ext-wght-normal.woff2`])];
+const V = "paliwo-14";
+/* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
+const FILES = [
+  "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
+  "app.js", "stan.js", "pobyt.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js",
+  "miejsca.js", "mountained.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "ui.js", "znaki.js", "paragon.js",
+  "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/pola.js",
+  "ekrany/przejazd.js", "ekrany/start.js", "ekrany/widok.js", "ekrany/wydatek.js", "ekrany/wyjazd.js", "ekrany/wyslij.js",
+  "mapa/arkusz.js", "mapa/czynnosci.js", "mapa/format.js", "mapa/karta.js", "mapa/kawalki.js", "mapa/mapa.js", "mapa/okolica.js",
+  "mapa/pamiec.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/trasa.js",
+  "mapa/zbior.js", "mapa/znaki-mapy.js",
+  ...["overpass", "overpass-mono"].flatMap(f => [`fonts/${f}-latin-wght-normal.woff2`, `fonts/${f}-latin-ext-wght-normal.woff2`])
+];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("paliwo-") && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

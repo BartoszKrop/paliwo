@@ -1,0 +1,20 @@
+name: Stacje w Europie
+on:
+  schedule: [{ cron: "40 5,11,17 * * *" }]
+  push: { branches: [main], paths: [tools/stacje.py, .github/workflows/stacje.yml] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: stacje
+jobs:
+  stacje:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth 1 origin dane && git worktree add --detach /tmp/dane FETCH_HEAD && cp -r /tmp/dane/. /tmp/out && rm -f /tmp/out/.git || mkdir -p /tmp/out
+      - run: python3 tools/stacje.py /tmp/out
+      # gałąź „dane” ma zawsze jeden zapis, żeby repozytorium nie puchło
+      - run: |
+          cd /tmp/out && rm -rf .git && git init -q -b dane && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Stacje"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dane

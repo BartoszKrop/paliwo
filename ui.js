@@ -30,20 +30,41 @@ export const tarcza = p => tarczaN(nm(p), p === "me" ? "me" : ppl().findIndex(x 
 
 /* ---------- komunikat ---------- */
 let tm, potem = () => {};
+/* wiadomości z synchronizacji czekają, aż zamkniesz okno i zniknie „Cofnij” */
+const kolejka = [];
+let teraz = null;
+const dalej = () => { if (kolejka.length && wolne() && !$("#toast.on")) toast(...kolejka.shift()); potem(); };
+export function komunikat(...a) { kolejka.push(a); dalej(); }
 export function toast(msg, act, fn) {
-  const el = $("#toast"), hide = () => { el.className = ""; potem(); };
+  const el = $("#toast"), hide = () => { el.className = ""; teraz = null; dalej(); };
   clearTimeout(tm);
+  /* „Przywróć” nie ginie pod nowszą wiadomością */
+  if (teraz && teraz[1] === "Przywróć") kolejka.unshift(teraz);
+  teraz = [msg, act, fn];
   el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button">${esc(act)}</button>` : ""}`;
-  if (act) el.lastChild.onclick = () => { fn(); hide(); };
+  if (act) el.lastChild.onclick = () => { teraz = null; fn(); hide(); };
   el.className = act ? "on act" : "on";
-  tm = setTimeout(hide, act ? 6000 : 3000);
+  tm = setTimeout(hide, act === "Przywróć" ? 12000 : act ? 6000 : 3000);
 }
 /* nic nie przerywa: okno zamknięte i nie ma „Cofnij” na ekranie */
-export const wolne = () => !dlg.open && !$("#toast.act");
+export const wolne = () => !dlg.open && !dlg2.open && !$("#toast.act");
 export const gdyWolne = f => (potem = f);
 
 /* ---------- okno od dołu ---------- */
 export const dlg = $("#dlg");
+/* drugie okno nad pierwszym: wpis pod spodem zostaje nietknięty */
+export const dlg2 = document.createElement("dialog");
+dlg2.id = "dlg2";
+dlg2.setAttribute("aria-labelledby", "dt2");
+$("#toast").before(dlg2);
+export function okno2(title, body) {
+  dlg2.innerHTML = `<div class="tresc"><div class="gora"><h2 id="dt2">${title}</h2><button type="button" class="ib" id="cx2" aria-label="Zamknij">${IK.zamknij}</button></div>${body}</div>`;
+  $("#cx2").onclick = () => dlg2.close();
+  if (!dlg2.open) dlg2.showModal();
+  dlg2.scrollTop = 0;
+}
+dlg2.addEventListener("click", e => { if (e.target === dlg2) dlg2.close(); });
+dlg2.addEventListener("close", () => { if (!dlg2.open) dlg2.innerHTML = ""; dalej(); });
 let dirty = false, skad = null;
 const klucz = e => e && (e.id ? "#" + CSS.escape(e.id) : Object.entries(e.dataset || {}).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`)[0]);
 /* ekran rysuje się od nowa: wróć fokusem na ten sam przycisk */
@@ -75,8 +96,11 @@ export function okno({ title, body, foot = "", submit, back }) {
 dlg.addEventListener("click", e => { if (e.target === dlg && !dirty) dlg.close(); });
 dlg.addEventListener("close", () => {
   if (skad && (document.activeElement === document.body || !document.activeElement)) $("#app").querySelector(skad)?.focus({ preventScroll: true });
-  potem();
+  dalej();
 });
+
+/* cena litra jak na pylonie: trzecia cyfra mała, u góry */
+export const cenaL = (x, sr = "€ za litr") => { const [a, b] = x.toFixed(3).split("."); return `<span class="cena"><span class="sr">${a},${b} ${sr}</span><span aria-hidden="true">${a},${b.slice(0, 2)}<sup>${b[2]}</sup></span></span>`; };
 
 /* ---------- kwoty ---------- */
 /* --n: liczba znaków, z niej CSS dobiera rozmiar, żeby długa kwota się zmieściła */

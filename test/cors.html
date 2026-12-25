@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>Test źródeł</title><pre id="o">czekam</pre><script>
-const T={at:"https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=47.2372&longitude=9.598&fuelType=SUP&includeClosed=true",geo:"https://geocoding-api.open-meteo.com/v1/search?name=Dornbirn&count=3&language=pl&format=json",kurs:"https://api.frankfurter.dev/v1/latest?base=CHF&symbols=EUR",paliwo:"https://njlchhakwujlnazihoxh.supabase.co/auth/v1/health"};
-Promise.all(Object.entries(T).map(([k,u])=>fetch(u,k==="paliwo"?{headers:{apikey:"sb_publishable_hpgqwudCuHB-EBddtS453g_2zuFAJIP"}}:{}).then(async r=>k+": "+r.status+" "+(await r.text()).slice(0,120)).catch(e=>k+": BŁĄD "+e.message))).then(a=>o.textContent=a.join("\n"));
-</script>

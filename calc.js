@@ -1,5 +1,5 @@
 /* Liczenie: czyste funkcje bez DOM. Bilanse w groszach (liczby całkowite), żeby nic nie ginęło na zaokrągleniach. */
-export const CUR = ["PLN", "EUR", "CHF", "CZK", "GBP", "USD", "HUF", "SEK", "NOK", "DKK"];
+export const CUR = ["PLN", "EUR", "CHF", "CZK", "GBP", "USD", "HUF", "SEK", "NOK", "DKK", "ISK", "NZD", "KGS"];
 export const SYM = { PLN: "zł", EUR: "€", CZK: "Kč", GBP: "£", USD: "$", HUF: "Ft" };
 
 /* „1 234,50” → 1234.5; błędny zapis → NaN */
@@ -127,7 +127,7 @@ export function readBackup(txt) {
     str = (x, n) => String(x ?? "").slice(0, n),
     pos = x => typeof x === "number" && isFinite(x) && x > 0;
   if (!d || d.app !== "paliwo" || !Array.isArray(d.ppl) || !Array.isArray(d.trips)) bad();
-  const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24) } : bad())),
+  const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24), ...(p.u ? { u: str(p.u, 40) } : {}) } : bad())),
     known = new Set(["me", ...ppl.map(p => p.id)]);
   const trips = d.trips.map(t => {
     if (!t || !id(t.id) || !CUR.includes(t.cur) || ![t.ppl, t.costs, t.settle].every(Array.isArray)) bad();
@@ -136,11 +136,12 @@ export function readBackup(txt) {
     const inn = p => tp.includes(p);
     return {
       id: t.id, name: str(t.name, 60) || "Wyjazd", cur: t.cur, at: +t.at || 0, ppl: tp,
-      ...(t.mies ? { mies: 1 } : {}), costs: t.costs.map(c => {
+      ...(t.mies ? { mies: 1 } : {}), ...(/^[0-9a-f-]{36}$/.test(t.mt) ? { mt: t.mt, mtb: (Array.isArray(t.mtb) ? t.mtb : []).filter(id) } : {}), costs: t.costs.map(c => {
         if (!c || !id(c.id) || !pos(c.a) || !CUR.includes(c.cu) || !inn(c.by) || !/^\d{4}-\d\d-\d\d$/.test(c.dt)) bad();
         const o = { id: c.id, w: str(c.w, 60), a: c.a, cu: c.cu, dt: c.dt, by: c.by, at: +c.at || 0 };
         if (pos(c.fr)) o.fr = c.fr;
         if (c.fm) o.fm = 1;
+        if (c.ad && c.ad !== "me" && inn(c.ad)) o.ad = c.ad;
         if (c.sh) {
           if (!Object.keys(c.sh).length || !Object.entries(c.sh).every(([p, v]) => inn(p) && pos(v))) bad();
           o.sh = { ...c.sh };

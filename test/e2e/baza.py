@@ -9,7 +9,7 @@ with P() as p:
             x=r.request
             y=c.request.post("http://localhost:8124/"+x.url.split("/")[-1],data=x.post_data)
             r.fulfill(status=y.status,body=y.text(),headers={"access-control-allow-origin":"*","content-type":"application/json"})
-        c.route("**/rest/v1/rpc/*",h); q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.goto(B); return c,q
+        c.route(lambda u:not u.startswith("http://localhost:"),lambda r:r.abort()); c.route("**/rest/v1/rpc/paliwo_*",h); q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.goto(B); return c,q
     def st(q,t): q.wait_for_function("t=>document.querySelector('#st')?.textContent.includes(t)",arg=t,timeout=9000)
     def cost(q,a,w): q.click("#ad"); q.fill("#ca",a); q.fill("#cw",w); q.click("dialog .acts .pri")
     c1,q=phone(); assert "Włącz" in q.inner_text("#st")

@@ -65,7 +65,8 @@ i{font-style:normal}
 .start{padding:calc(var(--gora) + 10px) var(--bok) calc(var(--dol) + 100px)}
 .marka{display:flex;align-items:center;justify-content:space-between;min-height:48px}
 .marka h1{font-size:var(--f30);font-weight:900;letter-spacing:-.02em;padding-top:.15em;line-height:1.1}
-.marka .ib{margin-right:-10px}
+.marka h1{flex:1}
+.marka .ib:last-child{margin-right:-10px}
 .slupki{position:relative;display:grid;gap:16px;padding:14px 0 26px;margin-bottom:4px}
 .slupki::before,.slupki::after{content:"";position:absolute;top:0;bottom:0;width:9px;background:var(--slup);border-radius:2px 2px 0 0}
 .slupki::before{left:17%}.slupki::after{right:17%}
@@ -185,11 +186,13 @@ dialog{position:fixed;inset:auto 0 0;margin:0 auto;border:0;padding:0;width:100%
 dialog[open]{animation:wjazd .22s cubic-bezier(.2,.7,.2,1)}
 @keyframes wjazd{from{transform:translateY(100%)}}
 dialog::backdrop{background:rgb(20 24 26/.6)}
-dialog form{padding:8px var(--bok) 0}
+dialog form,.tresc{padding:8px var(--bok) 0}
+.tresc{padding-bottom:calc(var(--dol) + 16px)}
+#mf{display:none}
 .gora{display:flex;align-items:center;gap:4px;margin-bottom:8px}
 .gora h2{flex:1;min-width:0;font-size:var(--f22);font-weight:800;line-height:1.15;padding-top:.2em;overflow-wrap:anywhere}
 .gora>.ib{align-self:flex-start}
-.gora #cx{margin-right:-10px}.gora #cb0{margin-left:-10px}
+.gora #cx,.gora #cx2{margin-right:-10px}.gora #cb0{margin-left:-10px}
 .kto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .kto .tarcza{margin-top:-.25em;font-size:var(--f17);min-width:2.75rem;height:2rem}
 .kto svg{width:20px;height:20px;margin-top:-.2em}
@@ -305,6 +308,84 @@ dt{font-weight:600}dd{font-size:min(1em,6.2vw);margin-left:auto;font-weight:800;
 #toast span{padding-top:.2em}
 #toast button{color:var(--zolty);font-weight:800;min-height:48px;padding-top:.2em}
 #toast button:focus-visible{outline-color:var(--zolty)}
+
+/* ceny paliw */
+.tresc h3,.nagl{font-size:var(--f17);font-weight:800;margin:22px 0 8px}
+.paliwa{margin-bottom:0}
+.paliwa button{min-height:52px;padding:12px 14px 8px;text-align:center}
+.paliwa b{margin:0}
+.szukaj{flex-wrap:wrap}
+.ln.szukaj>.in{flex:1 1 7rem}
+.szukaj .in{appearance:none;-webkit-appearance:none}
+.szukaj .btn{display:flex;align-items:center;gap:6px;padding:0 12px;font-size:var(--f15)}
+.szukaj .btn svg{flex:none;width:20px;height:20px}
+.szukaj .btn span{padding-top:.2em}
+.szukaj .btn[aria-pressed=true]{background:var(--tablica);color:#fff;box-shadow:none}
+#ps .panel{margin:8px 0 0}
+#pl{margin-top:12px}
+.pusto{padding:12px 0;font-weight:600;color:var(--szary)}
+.pusto .btn{margin-top:10px}
+.bez,.od,.zrodla{font-size:var(--f13);font-weight:600;color:var(--szary)}
+.bez{margin-top:10px}
+.od{margin:-6px 0 8px}
+.zrodla{margin-top:16px}
+/* pylon stacji: ciemny słup, cena duża, najtańsza na żółtym */
+.pylon{position:relative;margin-bottom:20px;border-radius:6px;background:var(--asfalt);color:#fff}
+.pylon::before,.pylon::after{content:"";position:absolute;top:100%;width:9px;height:20px;background:var(--slup)}
+.pylon::before{left:17%}.pylon::after{right:17%}
+.stacja+.stacja{border-top:1.5px solid #4A555B}
+.stacja>button{width:100%;min-height:64px;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.stacja .m{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere;padding-top:.2em;line-height:1.2}
+.stacja b{display:block;font-size:var(--f17);font-weight:700}
+.stacja small{display:block;font-size:var(--f13);font-weight:500;color:#D3D9DC;margin-top:2px}
+.stacja>button:active{background:#3A4347}
+.stacja>button:focus-visible{outline-color:var(--zolty);outline-offset:-4px;box-shadow:none}
+.naj>button,.naj>button:active{background:var(--zolty);color:#14181A}
+.naj small{color:#3A3000}
+.naj>button:focus-visible{outline-color:#14181A}
+.stacja:first-child>button{border-radius:6px 6px 0 0}.stacja:last-child>button[aria-expanded=false]{border-radius:0 0 6px 6px}.stacja:first-child:last-child>button[aria-expanded=false]{border-radius:6px}
+.cena{margin-left:auto;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:var(--f22);line-height:1;padding-top:.2em}
+.cena sup{font-size:.58em;vertical-align:baseline;position:relative;top:-.62em;margin-left:.08em;line-height:0}
+.stacja .cena{font-size:min(2.125rem,10vw);letter-spacing:-.01em}
+.akcje{padding:10px 14px 14px}
+.akcje p{font-weight:600}
+.akcje a.btn,.stopka a.btn{color:var(--asfalt)}
+a.btn{display:block;text-decoration:none}
+.akcje .btn{display:grid;place-items:center;min-height:52px}
+.akcje a.btn:focus-visible,.akcje .pri:focus-visible{outline-color:var(--zolty)}
+/* kraj jak naklejka na samochodzie */
+.naklejka{flex:none;display:inline-grid;place-items:center;width:2.875rem;height:2rem;padding-top:.2em;border-radius:50%;background:#fff;color:#14181A;box-shadow:inset 0 0 0 2px #14181A;font-weight:800;font-size:var(--f15);line-height:1}
+.kraj>.m{flex-basis:4.6rem}
+.kraj .btn{margin-left:0;padding-inline:9px}
+.panel details{border-top:1.5px solid var(--kreska)}
+.obce{gap:2px 8px;color:inherit;text-decoration:none;font-weight:700}
+.cenyl{display:inline-flex;align-items:center;gap:7px}
+.cenyl svg{width:20px;height:20px;margin-top:-.2em}
+.podcena{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
+.podcena>span{font-weight:600;color:var(--szary);padding-top:.2em}
+#fz{border-bottom:0}
+/* Mountained */
+.zmt{display:inline-flex;align-items:center;gap:5px;font-size:var(--f13);font-weight:700;line-height:1}
+.zmt svg{flex:none;width:18px;height:18px}
+.zmt>span:not(.sr){padding-top:.2em}
+.szyld .zmt{margin:6px 0 2px}
+.zmt.sam{margin-left:8px;vertical-align:-.05em}
+#mt{border-top:2px solid var(--kreska);margin-top:18px;padding-bottom:4px}
+.nagl{display:flex;align-items:center;gap:8px;margin-top:16px}
+.nagl svg{width:24px;height:24px;margin-top:-.2em}
+.konto{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:12px}
+.konto b{font-size:var(--f17);overflow-wrap:anywhere;padding-top:.2em}
+.konto .st{padding:.2em 0 0;text-decoration:none}
+.konto .lk{margin-left:auto}
+.polacz{margin-bottom:16px;font-weight:600}
+.polacz p{margin-top:4px}
+.stale{border-top:1.5px solid var(--kreska)}
+.stale>div{padding:9px 0;border-bottom:1.5px solid var(--kreska)}
+.stale dt{color:var(--szary)}
+.stale dd{font-size:var(--f15);font-weight:700;white-space:normal;overflow-wrap:anywhere;text-align:right;min-width:0}
+.ekran .kw{font-size:min(var(--f30),8vw);font-weight:800;white-space:nowrap;padding:.35em 0 .15em;line-height:1.1}
+.znak.maly{width:32px;height:32px;margin-top:-.2em}
+.kto .znak svg{width:100%;height:100%;margin:0}
 
 ::view-transition-group(*){animation-duration:.24s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}

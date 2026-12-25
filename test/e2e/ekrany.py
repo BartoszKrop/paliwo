@@ -1,11 +1,12 @@
 from playwright.sync_api import sync_playwright as P
-import json
+import json,re
 B="http://localhost:8123/"
 with P() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome"); errs=[]
     def telefon(**k):
         c=b.new_context(**{"viewport":{"width":390,"height":844},"device_scale_factor":2,"locale":"pl-PL",**k})
-        c.route("**/rest/v1/rpc/*",lambda r:r.abort())
+        # nic nie wychodzi do prawdziwych baz ani usług; dokładniejsze trasy dodane później mają pierwszeństwo
+        for u in("supabase.co","e-control.at","open-meteo.com","google.com","tcs.ch"): c.route(re.compile(r"^https://([\w.-]+\.)?"+re.escape(u)+"/"),lambda r:r.abort())
         c.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"PLN":4.5}}))
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     c,q=telefon(); q.goto(B)
@@ -93,6 +94,6 @@ with P() as p:
     # klawiatura na ekranie: kwota i „Dodaj” nadal widoczne
     q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
     for s in("#ca","dialog .pri"): r=q.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)
-    exec(open(__file__.replace("ekrany.py","pobyt.py")).read())
+    for plik in("pobyt.py","ceny.py","mountained.py"): exec(open(__file__.replace("ekrany.py",plik)).read())
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu
-    errs=[e for e in errs if "ERR_INTERNET_DISCONNECTED" not in e]; print("errs",errs); assert not errs
+    errs=[e for e in errs if "Failed to load resource" not in e and "ERR_INTERNET_DISCONNECTED" not in e]; print("errs",errs); assert not errs

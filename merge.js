@@ -14,9 +14,9 @@ function list(base, mine, theirs, both = (b, m, t) => (same(m, b) ? t : m)) {
   }
   return out;
 }
-function trip(b, m, t) {
+export function trip(b, m, t) {
   const o = { ...t }, B = b || {};
-  for (const k of ["name", "cur", "at", "mies"]) o[k] = same(m[k], B[k]) ? t[k] : m[k];
+  for (const k of ["name", "cur", "at", "mies", "mt", "mtb"]) o[k] = same(m[k], B[k]) ? t[k] : m[k];
   o.costs = list(B.costs, m.costs, t.costs);
   o.settle = list(B.settle, m.settle, t.settle);
   const ids = a => (a || []).map(id => ({ id })), need = new Set(["me"]);

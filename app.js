@@ -1,8 +1,10 @@
 import { CUR, SYM, num, r2, balances, baseCents, przelewy, miesiace, wMiesiacu, fuelCost, withEach, readBackup, shares } from "./calc.js";
 import * as cloud from "./cloud.js";
+import * as mt from "./mountained.js";
+import * as ceny from "./stacje.js";
 import { KAT, znak, IK } from "./znaki.js";
 import { paragon, tekst } from "./paragon.js";
-import { $, esc, uid, today, fmt, inp, sign, cls, date, spokoj, press, isOn, osoby, nm, tarcza, tarczaN, toast, wolne, gdyWolne, dlg, okno, zFokusem, kwota, dopasuj, przewin } from "./ui.js";
+import { $, esc, uid, today, fmt, inp, sign, cls, date, spokoj, press, isOn, osoby, nm, tarcza, tarczaN, toast, komunikat, wolne, gdyWolne, dlg, dlg2, okno, okno2, cenaL, zFokusem, kwota, dopasuj, przewin } from "./ui.js";
 
 const app = $("#app"), KEY = "paliwo.v1";
 
@@ -10,11 +12,17 @@ const app = $("#app"), KEY = "paliwo.v1";
 let S = { app: "paliwo", ppl: [], trips: [], fuel: {}, rates: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); }
 catch { try { localStorage.setItem(KEY + ".uszkodzone", localStorage.getItem(KEY)); } catch {} }
+let trwale = true; /* czy ostatni stan jest zapisany w telefonie */
+function utrwal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); trwale = true; }
+  catch { trwale = false; toast("Nie udało się zapisać danych w telefonie"); }
+  return trwale;
+}
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch { toast("Nie udało się zapisać danych w telefonie"); }
+  utrwal();
   render();
   cloud.soon();
+  mt.soon();
 }
 const data = () => JSON.parse(JSON.stringify({ app: "paliwo", ppl: S.ppl, trips: S.trips }));
 /* osoby dopisane w otwartym oknie: do wyjazdu trafiają dopiero z zapisanym wpisem */
@@ -108,19 +116,22 @@ function home() {
   const each = Object.entries(withEach(S.trips)),
     ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);
   app.className = "start";
-  app.innerHTML = `<header class="marka"><h1>Paliwo</h1><button class="ib" id="bk" aria-label="Kopia danych">${IK.dane}</button></header>
+  app.innerHTML = `<header class="marka"><h1>Paliwo</h1><button class="ib" id="pal" aria-label="Ceny paliw">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="Kopia danych">${IK.dane}</button></header>
   <div class="slupki">${ts.map(({ t, b, done }) => done
-    ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(t.name)}</span><span class="stan">Rozliczone</span></button>`
-    : `<button class="tablica" data-t="${esc(t.id)}"><span class="lewo"><span class="nazwa">${esc(t.name)}</span>${ekipaS(t)}</span>${b.total || t.settle.length ? `<span class="prawo">${b.bal.me ? `<b>${fmt(Math.abs(b.bal.me), t.cur)}</b><span>${b.bal.me > 0 ? "dostajesz" : "oddajesz"}</span>` : `<span>jesteś na zero</span>`}</span>` : ""}</button>`).join("")
+    ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(t.name)}${t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">Rozliczone</span></button>`
+    : `<button class="tablica" data-t="${esc(t.id)}"><span class="lewo"><span class="nazwa">${esc(t.name)}</span>${t.mt ? znakMt : ""}${ekipaS(t)}</span>${b.total || t.settle.length ? `<span class="prawo">${b.bal.me ? `<b>${fmt(Math.abs(b.bal.me), t.cur)}</b><span>${b.bal.me > 0 ? "dostajesz" : "oddajesz"}</span>` : `<span>jesteś na zero</span>`}</span>` : ""}</button>`).join("")
     || `<button class="tablica dokad" id="nt"><span class="nazwa">Dokąd jedziesz?</span>${IK.strzalka}</button>`}</div>
   ${(S.trips.length > 1 || S.trips.some(t => t.mies)) && each.length ? `<section class="panel"><h2>Z każdym</h2>${each.map(([p, o]) => `<button class="row" data-o="${esc(p)}">${tarcza(p)}<span class="m">${esc(nm(p))}</span><span class="v">${Object.entries(o).map(([cu, v]) => `<span class="${cls(v)}">${sign(v, cu)}</span>`).join("")}</span></button>`).join("")}</section>` : ""}
+  <button class="lk st bad" id="sm" hidden>Mountained: zaloguj się ponownie</button>
   <button class="lk st" id="st"></button>
   ${ts.length ? `<div class="bar"><button class="btn pri" id="nt">Nowy wyjazd</button></div>` : ""}`;
   app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => { inApp = true; location.hash = b.dataset.t; }));
   app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => everyForm(b.dataset.o)));
   $("#nt").onclick = () => tripForm();
-  $("#bk").onclick = $("#st").onclick = backupForm;
+  $("#bk").onclick = $("#st").onclick = $("#sm").onclick = backupForm;
+  $("#pal").onclick = () => pricesForm();
   status();
+  statusMt();
 }
 function status() {
   const el = $("#st"), s = cloud.state;
@@ -161,7 +172,7 @@ function tripView(caly) {
   }).join("");
   app.className = "wyjazd";
   app.innerHTML = `<header class="szyld${done ? " koniec" : ""}${nowy ? " nowy" : ""}"><div class="pas"><button class="ib" id="bk" aria-label="Wszystkie wyjazdy">${IK.wstecz}</button>${total ? `<button class="ib" id="sd" aria-label="Wyślij rozliczenie">${IK.wyslij}</button>` : ""}<button class="ib" id="ed" aria-label="Edytuj wyjazd">${IK.edytuj}</button></div>
-    <h1>${esc(t.name)}</h1>
+    <h1>${esc(t.name)}</h1>${t.mt ? znakMt : ""}
     ${m ? `<div class="mies"><button id="mp" aria-label="Wcześniejszy miesiąc"${poz < ms.length - 1 ? "" : " disabled"}>${IK.strzalka}</button><button id="mm" aria-haspopup="dialog">${miesN(m, true)}</button><button id="mn" aria-label="Późniejszy miesiąc"${poz > 0 ? "" : " disabled"}>${IK.strzalka}</button></div>` : ""}
     ${m && t.ppl.length < 2 ? "" : `<div class="ekipa">${t.ppl.map(p => `<button data-o="${esc(p)}" aria-label="Rozliczenie: ${esc(nm(p))}">${tarcza(p)}</button>`).join("")}</div>`}
     ${total || t.settle.length ? (my ? `<p>${my > 0 ? "Dostajesz" : "Oddajesz"}</p>${kwota("ile", suma)}` : `<p class="zero">${xs.length || missing ? "Jesteś na zero" : m ? "Miesiąc rozliczony" : "Wszyscy rozliczeni"}</p>`) : ""}
@@ -177,7 +188,7 @@ function tripView(caly) {
   <div class="bar">${m ? `<div class="dwa"><button class="btn" id="ad">Wydatek</button><button class="btn pri" id="ar">Dodaj przejazd</button></div>` : `<button class="btn pri" id="ad">Dodaj wydatek</button>`}</div>`;
   if (suma && tenSam && bylo.kwota && bylo.kwota !== suma) przewin($("#ile"), bylo.kwota);
   $("#bk").onclick = goHome;
-  $("#ed").onclick = () => tripForm(caly);
+  $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
   $("#ad").onclick = () => costForm(caly);
   if (m) {
     $("#ar").onclick = () => rideForm(caly);
@@ -187,7 +198,7 @@ function tripView(caly) {
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
   }
   if ($("#sd")) $("#sd").onclick = () => sendForm(t);
-  app.querySelectorAll("[data-c]").forEach(b => (b.onclick = () => { const c = t.costs.find(c => c.id === b.dataset.c); (jazda(c) && !c.sh ? rideForm : costForm)(caly, c); }));
+  app.querySelectorAll("[data-c]").forEach(b => (b.onclick = () => { const c = t.costs.find(c => c.id === b.dataset.c); (c.ad ? foreignCost : jazda(c) && !c.sh && !caly.mt ? rideForm : costForm)(caly, c); }));
   app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
   app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
   app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
@@ -414,13 +425,17 @@ function tripForm(t) {
   if (t) $("#dl").onclick = e => {
     const b = e.currentTarget;
     if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Na pewno?"; return; }
-    dlg.close();
-    const i = S.trips.findIndex(x => x.id === t.id);
-    t = S.trips.splice(i, 1)[0];
-    save();
-    goHome();
-    toast("Wyjazd usunięty", "Cofnij", () => { if (!T(t.id)) { S.trips.splice(i, 0, t); save(); } });
+    usunWyjazd(t);
   };
+}
+function usunWyjazd(t) {
+  dlg.close();
+  const i = S.trips.findIndex(x => x.id === t.id);
+  t = S.trips.splice(i, 1)[0];
+  if (t.mt) mt.ukryj(t.mt);
+  save();
+  goHome();
+  toast(t.mt ? "Usunięty stąd, w Mountained został" : "Wyjazd usunięty", "Cofnij", () => { if (!T(t.id)) { S.trips.splice(i, 0, t); save(); } });
 }
 
 /* kurs EBC z dnia wydatku; bez sieci ostatni znany */
@@ -436,6 +451,245 @@ async function rate(cu, base, dt) {
   return { v: S.rates[k], old: true };
 }
 
+/* ---------- ceny paliw: drugie okno, wpis pod spodem zostaje nietknięty ---------- */
+const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "B", LU: "L", SE: "S", ES: "E" },
+  naklejka = k => `<span class="naklejka" aria-hidden="true">${esc(NAKLEJKA[k] || k)}</span>`,
+  swiezeStacje = new Map();
+/* uzyj(cena w EUR): tylko gdy okno otwarto z wpisu */
+function pricesForm(uzyj) {
+  let { rodzaj, miejsce } = ceny.pamiec(), kraje = null, seq = 0, szuka = 0, tm;
+  okno2("Ceny paliw", `<div class="rodzaj paliwa" id="pr" role="group" aria-label="Paliwo"><button type="button" data-y="p" aria-pressed="false"><b>Benzyna</b></button><button type="button" data-y="d" aria-pressed="false"><b>Diesel</b></button></div>
+    <div id="pc"><h3>Stacje w Austrii</h3>
+    <div class="ln szukaj"><input class="in" id="pm" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Miejscowość" aria-label="Miejscowość" value="${esc(miejsce && !miejsce.tu ? miejsce.n : "")}"><button type="button" class="btn" id="pt" aria-pressed="${!!(miejsce && miejsce.tu)}">${IK.tutaj}<span>Blisko mnie</span></button></div>
+    <div id="ps"></div><div class="err" id="pe" role="alert"></div><div id="pl" aria-live="polite"></div>
+    <h3>Średnie w krajach</h3><div id="pk"></div>
+    <a class="row obce" href="https://benzin.tcs.ch" target="_blank" rel="noopener noreferrer">${naklejka("CH")}${naklejka("FL")}<span class="m">Ceny w Szwajcarii</span>${IK.strzalka}</a></div>
+    <p class="zrodla">Źródła: E-Control, Komisja Europejska, Open-Meteo</p>`);
+  const ps = $("#ps"), pe = $("#pe"), pl = $("#pl"), pk = $("#pk"), pm = $("#pm"), wez = x => { uzyj(x); dlg2.close(); };
+  const pylon = l => {
+    const z = l.filter(s => s.cena), bez = l.length - z.length, blisko = Math.min(...l.map(s => s.km ?? 0)), naj = z.find(s => s.otwarte) || z[0];
+    if (!l.length || blisko > 40) return `<p class="pusto">W pobliżu nie ma austriackich stacji</p>`;
+    if (!z.length) return `<p class="pusto">Żadna stacja w pobliżu nie podała ceny</p>`;
+    return `<div class="pylon">${z.map((s, i) => `<div class="stacja${s === naj ? " naj" : ""}"><button type="button" data-i="${i}" aria-expanded="false"><span class="m"><b>${esc(s.n)}</b><small>${[esc(s.m), s.km == null ? "" : s.km.toLocaleString("pl-PL", { maximumFractionDigits: 1 }) + "\u00a0km", s.otwarte ? "otwarte" : "zamknięte"].filter(Boolean).join(", ")}</small></span>${cenaL(s.cena)}</button>
+      <div class="akcje" hidden><p>${esc([s.adres, s.m].filter(Boolean).join(", "))}</p><div class="acts"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${+s.lat},${+s.lng}" target="_blank" rel="noopener noreferrer">Nawiguj</a>${uzyj ? `<button type="button" class="btn pri" data-u="${+s.cena}">Użyj ceny</button>` : ""}</div></div></div>`).join("")}</div>${bez ? `<p class="bez">+${bez} bez ceny</p>` : ""}`;
+  };
+  const wczytaj = async () => {
+    if (!miejsce || !rodzaj) return void (pl.innerHTML = "");
+    const my = ++seq, k = [miejsce.lat, miejsce.lng, rodzaj].join();
+    let x = swiezeStacje.get(k);
+    if (!x || Date.now() - x.kiedy > 6e5) {
+      pl.innerHTML = `<p class="pusto">Szukam stacji…</p>`;
+      try { swiezeStacje.set(k, (x = await ceny.stacje(miejsce.lat, miejsce.lng, rodzaj))); }
+      catch (e) {
+        if (my !== seq || !pl.isConnected) return;
+        pl.innerHTML = `<div class="pusto"><p>${esc(e.message)}</p><button type="button" class="btn maly" id="pj2">Spróbuj ponownie</button></div>`;
+        $("#pj2").onclick = wczytaj;
+        return;
+      }
+    }
+    if (my === seq && pl.isConnected) pl.innerHTML = pylon(x.l);
+  };
+  const srednie = () => {
+    if (!kraje || !rodzaj) return;
+    const w = k => { const x = kraje[k][rodzaj], n = ceny.KRAJE[k] || k; return `<div class="row kraj">${naklejka(k)}<span class="m">${esc(n)}</span>${cenaL(x)}${uzyj ? `<button type="button" class="btn maly" data-u="${+x}" aria-label="Użyj ceny: ${esc(n)}">Użyj</button>` : ""}</div>`; },
+      mam = Object.keys(kraje).filter(k => /^[A-Z]{2}$/.test(k) && kraje[k] && kraje[k][rodzaj] > 0), gl = ["AT", "DE", "CZ", "PL"].filter(k => mam.includes(k)), inne = mam.filter(k => !gl.includes(k)),
+      od = mam.map(k => kraje[k].od).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort().pop();
+    pk.innerHTML = `${od ? `<p class="od">€ za litr, tydzień od ${esc(date(od, { day: "numeric", month: "long" }))}</p>` : ""}<div class="panel">${gl.map(w).join("")}${inne.length ? `<details><summary>Inne kraje</summary>${inne.map(w).join("")}</details>` : ""}</div>`;
+  };
+  const wybierz = m => {
+    miejsce = m;
+    ceny.zapamietaj({ miejsce });
+    szuka++;
+    ps.innerHTML = pe.textContent = "";
+    pm.value = m.tu ? "" : m.n;
+    press($("#pt"), m.tu);
+    wczytaj();
+  };
+  const paliwo = () => {
+    $("#pr").querySelectorAll("button").forEach(b => press(b, b.dataset.y === rodzaj));
+    $("#pc").hidden = !rodzaj;
+    srednie();
+    wczytaj();
+  };
+  $("#pr").onclick = e => { const b = e.target.closest("[data-y]"); if (b) { rodzaj = b.dataset.y; ceny.zapamietaj({ rodzaj }); paliwo(); } };
+  /* miejscowość tylko z listy podpowiedzi */
+  const podpowiedz = async () => {
+    const q = pm.value.trim(), my = ++szuka;
+    if (q.length < 2) return void (ps.innerHTML = "");
+    try {
+      const l = await ceny.miejsca(q);
+      if (my !== szuka || !ps.isConnected) return;
+      ps.innerHTML = l.length ? `<div class="panel">${l.map((m, i) => `<button type="button" class="row" data-j="${i}"><span class="m">${esc(m.n)}<small>${esc([m.region, ceny.KRAJE[m.kraj] || m.kraj].filter(Boolean).join(", "))}</small></span></button>`).join("")}</div>` : `<p class="pusto">Nie ma takiej miejscowości</p>`;
+      ps.querySelectorAll("[data-j]").forEach(b => (b.onclick = () => { const m = l[b.dataset.j]; wybierz({ n: m.n, lat: m.lat, lng: m.lng }); }));
+    } catch { if (my === szuka && ps.isConnected) { ps.innerHTML = ""; pe.textContent = "Nie udało się wyszukać miejscowości"; } }
+  };
+  pm.oninput = () => { pe.textContent = ""; clearTimeout(tm); tm = setTimeout(podpowiedz, 300); };
+  pm.onfocus = () => pm.select();
+  pm.onkeydown = e => { if (e.key === "Enter") { clearTimeout(tm); podpowiedz(); } };
+  $("#pt").onclick = async e => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    pe.textContent = "";
+    /* zaokrąglone do ok. 100 m */
+    try { const m = await ceny.tutaj(); if (b.isConnected) wybierz({ tu: true, lat: +m.lat.toFixed(3), lng: +m.lng.toFixed(3) }); }
+    catch (er) { pe.textContent = er.message; }
+    b.disabled = false;
+  };
+  dlg2.querySelector(".tresc").onclick = e => {
+    const u = e.target.closest("[data-u]"), s = e.target.closest("[data-i]");
+    if (u && uzyj) return wez(+u.dataset.u);
+    if (!s) return;
+    const on = s.getAttribute("aria-expanded") !== "true";
+    pl.querySelectorAll("[data-i]").forEach(b => { b.setAttribute("aria-expanded", b === s && on); b.nextElementSibling.hidden = !(b === s && on); });
+  };
+  paliwo();
+  ceny.kraje().then(k => { kraje = k; if (pk.isConnected) srednie(); }, () => { if (pk.isConnected) pk.innerHTML = `<p class="pusto">Nie udało się pobrać cen</p>`; });
+}
+/* cena z listy do otwartego wpisu; zdarzenia uruchamiają zwykłe przeliczenie i znacznik niezapisanych zmian */
+const wpiszCene = x => {
+  const cc = $("#cc"), fp = $("#fp");
+  if (cc.value !== "EUR") { cc.value = "EUR"; cc.dispatchEvent(new Event("change", { bubbles: true })); }
+  fp.value = inp(x);
+  fp.dispatchEvent(new Event("input", { bubbles: true }));
+};
+const linkCen = `<button type="button" class="lk cenyl" id="fc">${IK.dystrybutor}<span>Ceny paliw</span></button>`;
+
+/* ---------- Mountained ---------- */
+const znakMt = `<span class="zmt">${IK.gory}<span>Mountained</span></span>`;
+/* wyjazd z Mountained: nazwa, osoby i waluta tylko do odczytu */
+function linkedForm(t) {
+  const st = "Usuń tylko stąd, w Mountained zostanie";
+  okno({
+    title: "Edytuj wyjazd",
+    body: `<div class="polacz">${znakMt}<p>Nazwę i osoby zmienisz w Mountained</p></div>
+    <dl class="stale"><div><dt>Nazwa</dt><dd>${esc(t.name)}</dd></div><div><dt>Osoby</dt><dd>${esc(t.ppl.map(nm).join(", "))}</dd></div><div><dt>Waluta</dt><dd>${t.cur}</dd></div></dl>`,
+    foot: `<button type="button" class="btn bad" id="dl">Usuń</button><button type="button" class="btn" id="ol">Odłącz</button>`
+  });
+  $("#dl").onclick = e => {
+    const b = e.currentTarget;
+    if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = st; return; }
+    usunWyjazd(t);
+  };
+  $("#ol").onclick = () => {
+    const x = T(t.id), byl = { mt: x.mt, mtb: x.mtb }, ad = new Map(x.costs.map(c => [c.id, c.ad]));
+    mt.ukryj(x.mt);
+    odepnij(x);
+    dlg.close();
+    save();
+    toast("Odłączono od Mountained", "Cofnij", () => {
+      const y = T(t.id);
+      if (!y || y.mt || S.trips.some(z => z.mt === byl.mt)) return;
+      Object.assign(y, byl);
+      y.costs.forEach(c => { if (ad.get(c.id)) c.ad = ad.get(c.id); });
+      save();
+    });
+  };
+}
+const odepnij = t => { delete t.mt; delete t.mtb; t.costs.forEach(c => delete c.ad); };
+/* cudzy wydatek: zmienia go tylko ten, kto go dodał */
+function foreignCost(t, c) {
+  const who = kogo(c), v = baseCents(t, c), cz = shares({ ...t, costs: [c], settle: [] }, "me").items[0];
+  okno({
+    title: `<span class="kto"><span class="znak maly">${znakK(c)}</span><span>${esc(c.w)}</span></span>`,
+    body: `<div class="ekran"><div class="ln"><b class="kw">${fmt(Math.round(c.a * 100), c.cu)}</b></div>${c.cu !== t.cur ? `<div class="pod">${v == null ? "brak kursu" : "= " + fmt(v, t.cur)}</div>` : ""}</div>
+    <div class="polacz">${znakMt}<p>Dodane przez: ${esc(nm(c.ad))}</p></div>
+    <dl class="stale"><div><dt>Kto zapłacił</dt><dd>${esc(nm(c.by))}</dd></div><div><dt>Na kogo</dt><dd>${c.sh ? who.map(p => `${esc(nm(p))} ${fmt(Math.round(c.sh[p] * 100), c.cu)}`).join("<br>") : esc(who.map(nm).join(", "))}</dd></div>${cz ? `<div><dt>Twój udział</dt><dd>${fmt(cz.v, t.cur)}</dd></div>` : ""}${c.fu ? `<div><dt>Trasa</dt><dd>${opisTrasy(c.fu.km, c.fu.l)}</dd></div>` : ""}<div><dt>Data</dt><dd>${esc(dzien(c.dt))}</dd></div></dl>`
+  });
+}
+const STAN_MT = { ok: "Połączone", wait: "Czeka na wysłanie", login: "Zaloguj się ponownie" };
+function statusMt() {
+  const k = mt.konto(), el = $("#ms"), sm = $("#sm");
+  if (sm) sm.hidden = !(k && k.stan === "login");
+  if (!$("#mt")) return;
+  /* formularza nie rysuj od nowa pod palcami */
+  if ($("#mt").dataset.stan !== (k && k.stan !== "login" ? "konto" : "login")) return czescMt();
+  if (el && k) { el.textContent = (k.stan === "wait" && mt.blad) || STAN_MT[k.stan]; el.className = "st " + (k.stan === "wait" && mt.blad ? "bad" : k.stan === "login" ? "bad" : k.stan); }
+}
+/* część okna danych; pola należą do osobnego formularza #mf, żeby Enter logował, a nie zapisywał plik */
+function czescMt() {
+  const box = $("#mt"), k = mt.konto(), jest = k && k.stan !== "login", blad = e => { if (box.isConnected) $("#er").textContent = e.message; };
+  box.dataset.stan = jest ? "konto" : "login";
+  $("#mf")?.remove();
+  if (!jest) {
+    dlg.append(Object.assign(document.createElement("form"), { id: "mf", noValidate: true }));
+    box.innerHTML = `<h3 class="nagl">${IK.gory}<span>Mountained</span></h3>${k ? `<div class="konto"><b>${esc(k.nick)}</b><span class="st bad" id="ms"></span><button type="button" class="lk" id="mw">Wyloguj</button></div>` : ""}
+    <div class="f"><label for="me">E-mail</label><input class="in" id="me" form="mf" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="120"></div>
+    <div class="f"><label for="mh">Hasło</label><div class="ln"><input class="in" id="mh" form="mf" type="password" autocomplete="current-password" maxlength="200"><button class="btn" id="ml" form="mf">Zaloguj</button></div></div>
+    <button type="button" class="lk" id="mg">Zaloguj przez Google</button>`;
+    $("#mf").onsubmit = async e => {
+      e.preventDefault();
+      const m = $("#me"), h = $("#mh"), b = $("#ml");
+      $("#er").textContent = "";
+      if (!m.value.trim() || !h.value) return void ($("#er").textContent = "Wpisz e-mail i hasło");
+      b.disabled = true;
+      try { await mt.zaloguj(m.value, h.value); h.value = ""; if (box.isConnected) czescMt(); }
+      catch (er) { blad(er); }
+      b.disabled = false;
+    };
+    $("#mg").onclick = mt.google;
+  } else {
+    box.innerHTML = `<h3 class="nagl">${IK.gory}<span>Mountained</span></h3><div class="konto"><b>${esc(k.nick)}</b><span id="ms"></span><button type="button" class="lk" id="mw">Wyloguj</button></div>
+    <div class="lb">Wyjazdy z Mountained</div><div id="mi"><p class="pusto">Wczytuję…</p></div>`;
+    listaMt();
+  }
+  if ($("#mw")) $("#mw").onclick = () => { mt.wyloguj(); czescMt(); };
+  statusMt();
+}
+async function listaMt() {
+  const box = $("#mi");
+  try {
+    const l = await mt.lista();
+    if (!box.isConnected) return;
+    box.innerHTML = l.length ? `<div class="panel">${l.map((x, i) => `<div class="para"><div class="row"><span class="m">${esc(x.name)}<small>${[/^\d{4}-\d\d-\d\d/.test(x.od) ? esc(date(x.od.slice(0, 10), { day: "numeric", month: "short", year: "numeric" })) : "", liczba(x.osoby, "osoba", "osoby", "osób")].filter(Boolean).join(", ")}</small></span>${x.polaczony ? `<span class="v plus"><small>połączony</small></span>` : ""}</div>${x.polaczony ? "" : `<button type="button" class="btn maly" data-l="${i}" aria-label="Połącz: ${esc(x.name)}">Połącz</button>`}</div>`).join("")}</div>` : `<p class="pusto">Brak wspólnych wyjazdów</p>`;
+    box.querySelectorAll("[data-l]").forEach(b => (b.onclick = async () => {
+      const id = l[b.dataset.l].mt;
+      b.disabled = true;
+      $("#er").textContent = "";
+      await mt.polacz(id);
+      if (!box.isConnected) return;
+      if (!S.trips.some(t => t.mt === id)) $("#er").textContent = mt.blad || "Nie udało się połączyć";
+      listaMt();
+    }));
+  } catch (e) { if (box.isConnected) box.innerHTML = `<p class="pusto">${esc(e.message)}</p>`; }
+}
+/* to, czego potrzebuje mountained.js */
+const appMt = {
+  wyjazdy: () => S.trips,
+  osoby: () => S.ppl,
+  osoba(nick) {
+    let p = S.ppl.find(x => x.u === nick);
+    if (!p && (p = S.ppl.find(x => !x.u && x.n.toLowerCase() === nick.toLowerCase()))) p.u = nick;
+    if (!p) { const id = mt.idOsoby(nick); S.ppl.push((p = { id: S.ppl.some(x => x.id === id) ? uid() : id, n: nick.slice(0, 24), u: nick })); }
+    return p.id;
+  },
+  /* najpierw pamięć telefonu; bez niej nic nie uznajemy za wspólne */
+  wstaw(t, znikly) {
+    const stare = S.trips;
+    S.trips = stare.some(x => x.mt === t.mt) ? stare.map(x => (x.mt === t.mt ? t : x)) : [...stare, t];
+    if (!utrwal()) { S.trips = stare; throw new Error("Brak miejsca w telefonie"); }
+    render();
+    cloud.soon();
+    if (znikly.length) komunikat("Usunięte w Mountained: " + znikly.map(c => c.w).join(", "), "Przywróć", () => {
+      const x = S.trips.find(y => y.mt === t.mt);
+      if (!x) return;
+      znikly.forEach(({ ad, ...c }) => x.costs.push({ ...c, id: uid(), at: Date.now() }));
+      save();
+    });
+  },
+  odlacz(id) {
+    const t = T(id);
+    if (!t) return;
+    odepnij(t);
+    utrwal();
+    render();
+    cloud.soon();
+    komunikat(t.name + " nie jest już w Mountained, zostaje tutaj");
+  },
+  /* niezapisane w telefonie nie może trafić do Mountained: po odświeżeniu wyglądałoby na skasowane tutaj */
+  busyUI: () => !trwale || (dlg.open && !dlg.querySelector("#kd")),
+  onState: statusMt
+};
+
 /* ---------- wspólne części okna wydatku i przejazdu ---------- */
 const ekran = (c, cu, pod = "") => `<div class="ekran"><div class="ln"><input id="ca" inputmode="decimal" placeholder="0" aria-label="Kwota" value="${c ? inp(c.a) : ""}"><select id="cc" aria-label="Waluta">${opts(CUR, cu)}</select></div>${pod}<div class="pod" id="cv"></div></div>
     <div class="f" id="fr"><label for="cr">Kurs</label><input class="in" id="cr" inputmode="decimal" value="${c && c.fr ? inp(c.fr) : ""}"></div>`,
@@ -446,7 +700,8 @@ const ekran = (c, cu, pod = "") => `<div class="ekran"><div class="ln"><input id
 
 /* kwota, waluta, kurs, data; odRazu = pokaż ostatni znany kurs, zanim nowy dojdzie z sieci */
 function kwoty(t, c, sum, odRazu) {
-  let man = !!(c && c.fm), old = false, seq = 0;
+  /* Mountained nie zna znacznika ręcznego kursu, więc zapisanego kursu nie ruszaj */
+  let man = !!(c && (c.fm || (t.mt && c.fr))), old = false, seq = 0;
   const k = {
     pokaz() {
       const a = num($("#ca").value), cu = $("#cc").value, fr = num($("#cr").value), obca = cu !== t.cur;
@@ -512,7 +767,7 @@ function zapiszKoszt(t, o) {
 function grupa(t, zawsze) {
   const ids = t.mies ? kolejno(t) : [...t.ppl];
   const g = {
-    ids, cale: false, pola: [],
+    ids, cale: false, pola: [], stala: !!t.mt,
     widac(extra) {
       if (!t.mies || g.cale || ids.length < 10) return ids;
       const top = ids.slice(0, 8);
@@ -543,7 +798,7 @@ function wybor(id, g, sel, { jeden, bezeMnie, zmiana }) {
   };
   const pokazPole = on => { nowa.hidden = !on; el.querySelector("[data-n]").setAttribute("aria-expanded", on); if (on) pole.focus(); };
   const f = () => {
-    el.innerHTML = kto().map(p => kafel(p, sel.has(p))).join("") + `<button type="button" class="kaf dopisz" data-n aria-expanded="${!nowa.hidden}"><span class="tarcza" aria-hidden="true">+</span><span>Osoba</span></button>`;
+    el.innerHTML = kto().map(p => kafel(p, sel.has(p))).join("") + (g.stala ? "" : `<button type="button" class="kaf dopisz" data-n aria-expanded="${!nowa.hidden}"><span class="tarcza" aria-hidden="true">+</span><span>Osoba</span></button>`);
     $(`#${id}w`).hidden = g.widac([...sel]).length === g.ids.length;
     podp();
   };
@@ -598,7 +853,7 @@ function costForm(t, c) {
     body: `${ekran(c, cu0)}
     <div class="znaki" id="cs">${KAT.map(k => `<button type="button" class="zn" data-k="${esc(k.n)}" aria-pressed="false"><span class="znak">${znak(k.n)}</span><span>${esc(k.n)}</span></button>`).join("")}</div>
     <div class="f"><label for="cw">Nazwa</label><input class="in" id="cw" maxlength="60" value="${c ? esc(c.w) : t.mies ? "Zakupy" : "Paliwo"}"></div>
-    <div id="fw"><button type="button" class="lk" id="fb">Policz z trasy</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">Kilometry</label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">l/100 km</label><input class="in" id="fl" inputmode="decimal" value="${inp(fu ? fu.l : op ? op.fu.l : S.fuel.l)}"></div><div><label for="fp">Cena litra</label><input class="in" id="fp" inputmode="decimal" value="${fu ? inp(fu.p) : op && op.cu === cu0 ? inp(op.fu.p) : ""}"></div></div><button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>Tam i z powrotem</span><i></i></button><div class="sum" id="fs"></div></div></div>
+    <div id="fw"><button type="button" class="lk" id="fb">Policz z trasy</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">Kilometry</label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">l/100 km</label><input class="in" id="fl" inputmode="decimal" value="${inp(fu ? fu.l : op ? op.fu.l : S.fuel.l)}"></div><div><label for="fp">Cena litra</label><input class="in" id="fp" inputmode="decimal" value="${fu ? inp(fu.p) : op && op.cu === cu0 ? inp(op.fu.p) : ""}"></div></div><button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>Tam i z powrotem</span><i></i></button><div class="sum" id="fs"></div>${linkCen}</div></div>
     <div class="f"><div class="lb" id="lb1">Kto zapłacił</div>${poleOsob("cb", "lb1")}</div>
     <div class="f"><div class="spl"><div class="lb" id="lb2">Na kogo</div><button type="button" class="lk" id="cm"></button></div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}
       <div id="cz"></div><button type="button" class="lk" id="cn">+ Osoba</button><div class="sum" id="su"></div></div>
@@ -645,7 +900,8 @@ function costForm(t, c) {
     $("#ff").hidden = !fuel;
     $("#fb").hidden = fuel;
     $("#cq").hidden = am;
-    $("#cz").hidden = $("#cn").hidden = !am;
+    $("#cz").hidden = !am;
+    $("#cn").hidden = !am || g.stala;
     if ($("#cg")) $("#cg").hidden = am;
     $("#cm").textContent = am ? "Po równo" : "Po kwotach";
     $("#cs").querySelectorAll("button").forEach(b => press(b, b.dataset.k === $("#cw").value.trim()));
@@ -667,6 +923,7 @@ function costForm(t, c) {
   g.pola.push(rzedy);
   rzedy();
   ["#fk", "#fl", "#fp"].forEach(x => ($(x).oninput = route));
+  $("#fc").onclick = () => pricesForm(wpiszCene);
   $("#cz").oninput = e => { kw[e.target.dataset.a] = e.target.value; sum(); };
   $("#cw").oninput = ui;
   $("#fb").onclick = () => { fuel = true; ui(); $("#fk").focus(); };
@@ -688,6 +945,8 @@ function rideForm(t, c) {
   const tr = [...stale.values()].sort((a, b) => b.n - a.n).slice(0, 6), zwykle = by.has("me") && sel.has("me");
   nowi = [];
   const g = grupa(t, [...sel, ...by]);
+  /* cena przepisana ze starego wpisu; znika po zmianie ceny */
+  const dni = !c && op ? Math.round((Date.parse(today()) - Date.parse(op.dt)) / 864e5) : 0;
   let rt = c ? !!fu.r : true;
   okno({
     title: c ? "Edytuj przejazd" : "Przejazd",
@@ -698,6 +957,7 @@ function rideForm(t, c) {
     <div class="f"><div class="lb" id="lb2">Kto jedzie z Tobą</div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}</div>
     <div class="zwin" id="fz"><span></span><button type="button" class="lk" id="fb" aria-label="Zmień spalanie i cenę">Zmień</button></div>
     <div class="cel rowno" id="fd"><div><label for="fl">l/100 km</label><input class="in" id="fl" inputmode="decimal" value="${inp(zn ? zn.l : S.fuel.l)}"></div><div><label for="fp" id="fpl">Cena litra</label><input class="in" id="fp" inputmode="decimal" value="${zn ? inp(zn.p) : ""}"></div></div>
+    <div class="podcena">${linkCen}<span id="fw2">${dni > 10 ? `cena sprzed ${dni} dni` : ""}</span></div>
     <div class="zwin" id="pz"${zwykle ? "" : " hidden"}><span>Płacisz Ty</span><button type="button" class="lk" id="pb" aria-label="Zmień, kto płaci">Zmień</button></div>
     <div id="pw"${zwykle ? " hidden" : ""}><div class="f"><div class="lb" id="lb1">Kto zapłacił</div>${poleOsob("cb", "lb1")}</div><button type="button" class="przel" id="pj" aria-pressed="${sel.has("me")}"><span>Koszt dzielę też na siebie</span><i></i></button></div>
     ${poleDaty(c)}`,
@@ -743,6 +1003,8 @@ function rideForm(t, c) {
   $("#fd").hidden = !!zn;
   $("#fz").hidden = !zn;
   ["#fk", "#fl", "#fp"].forEach(x => ($(x).oninput = route));
+  $("#fc").onclick = () => pricesForm(wpiszCene);
+  $("#fp").addEventListener("input", () => ($("#fw2").textContent = ""));
   $("#cw").oninput = sum;
   $("#ft").onclick = e => { rt = !rt; press(e.currentTarget, rt); route(); };
   $("#fb").onclick = () => { rozwin(); $("#fp").focus(); $("#fp").select(); };
@@ -785,7 +1047,7 @@ function backupForm() {
     title: "Kopia danych",
     body: `${on
       ? `<div class="f"><label for="kd">Kod do bazy</label><div class="ln"><input class="in" id="kd" type="password" readonly value="${esc(on)}"><button type="button" class="btn" id="ks">Pokaż</button></div></div><div id="vs"><button type="button" class="lk" id="vb">Starsze wersje</button></div>`
-      : `<div class="f"><label for="kd">Twój kod do bazy (min. 8 znaków)</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">Połącz</button></div></div>`}<input type="file" id="fi" accept=".json,application/json" hidden>`,
+      : `<div class="f"><label for="kd">Twój kod do bazy (min. 8 znaków)</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">Połącz</button></div></div>`}<input type="file" id="fi" accept=".json,application/json" hidden><section id="mt"></section>`,
     foot: `<button type="button" class="btn" id="im">Wczytaj plik</button><button class="btn">Zapisz plik</button>`,
     submit: () => {
       const el = document.activeElement;
@@ -793,13 +1055,15 @@ function backupForm() {
       zapisz(new Blob([JSON.stringify(data())], { type: "application/json" }), `paliwo-${today()}.json`);
     }
   });
+  czescMt();
   const bring = (d, msg, whole) => {
     const old = JSON.stringify(S);
     d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });
+    mt.zapomnij(); /* braki w starszej kopii to nie skasowania */
     S.trips = whole ? d.trips : [...S.trips.filter(t => !d.trips.some(x => x.id === t.id)), ...d.trips];
     dlg.close();
     save();
-    toast(msg, "Cofnij", () => { S = JSON.parse(old); save(); });
+    toast(msg, "Cofnij", () => { mt.zapomnij(); S = JSON.parse(old); save(); });
   };
   if (on) {
     $("#ks").onclick = () => { const k = $("#kd"), h = k.type === "password"; k.type = h ? "text" : "password"; $("#ks").textContent = h ? "Ukryj" : "Pokaż"; };
@@ -843,17 +1107,29 @@ function backupForm() {
   };
 }
 
-addEventListener("hashchange", () => { if (dlg.open) dlg.close(); przejdz(); });
+addEventListener("hashchange", () => { if (dlg2.open) dlg2.close(); if (dlg.open) dlg.close(); przejdz(); });
 /* druga otwarta karta: nie nadpisuj jej zmian */
-addEventListener("storage", e => { if (e.key === KEY && e.newValue) { S = JSON.parse(e.newValue); if (dlg.open) dlg.close(); render(); } });
+addEventListener("storage", e => { if (e.key === KEY && e.newValue) { S = JSON.parse(e.newValue); if (dlg2.open) dlg2.close(); if (dlg.open) dlg.close(); render(); } });
+mt.init(appMt);
+/* powrót z Google czyści adres od razu, zanim render() szuka w nim wyjazdu; reszta w tle */
+const wrocil = mt.powrot();
 render();
+wrocil.then(x => x && komunikat("Połączono z Mountained"), e => komunikat(e.message));
 cloud.init({
   get: data,
-  put: d => { S.ppl = d.ppl; S.trips = d.trips; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} render(); },
+  put: d => {
+    /* usunięte albo odłączone na innym telefonie nie może tu wrócić z Mountained */
+    S.trips.forEach(t => { if (t.mt && !d.trips.some(x => x.mt === t.mt)) mt.ukryj(t.mt); });
+    S.ppl = d.ppl;
+    S.trips = d.trips;
+    utrwal();
+    render();
+    mt.soon();
+  },
   busyUI: () => dlg.open && !dlg.querySelector("#kd"),
   onState: status
 });
-dlg.addEventListener("close", () => { if (!dlg.open) nowi = []; cloud.soon(); });
+dlg.addEventListener("close", () => { if (!dlg.open) nowi = []; cloud.soon(); mt.soon(); });
 /* nowa wersja przejęła stronę: jedno odświeżenie, ale nie w trakcie pisania i nie zanim zniknie „Cofnij” */
 if ("serviceWorker" in navigator) {
   const sw = navigator.serviceWorker;

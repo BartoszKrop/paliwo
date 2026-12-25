@@ -177,14 +177,66 @@
 .m-auto label{display:block;font-weight:700;margin-bottom:6px;line-height:1.25}
 .m-ile{display:flex!important;justify-content:space-between;gap:12px}
 .m-ile output{font-size:var(--f22);font-weight:800;font-variant-numeric:tabular-nums}
-#m-jest{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer}
-#m-jest::-webkit-slider-runnable-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
-#m-jest::-moz-range-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
-#m-jest::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:40px;margin-top:-10px;border-radius:5px;background:var(--czerwony);box-shadow:0 0 0 3px var(--tlo)}
-#m-jest::-moz-range-thumb{width:16px;height:40px;border:0;border-radius:5px;background:var(--czerwony);box-shadow:0 0 0 3px var(--tlo)}
+.m-suwak{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+.m-suwak::-webkit-slider-runnable-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
+.m-suwak::-moz-range-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
+.m-suwak::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:40px;margin-top:-10px;border-radius:5px;background:var(--czerwony);box-shadow:0 0 0 3px var(--tlo)}
+.m-suwak::-moz-range-thumb{width:16px;height:40px;border:0;border-radius:5px;background:var(--czerwony);box-shadow:0 0 0 3px var(--tlo)}
 .m-skala{display:flex;justify-content:space-between;font-size:var(--f13);font-weight:600;color:var(--szary);padding-bottom:14px}
 .m-por{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-weight:600}
 .m-por>span:last-child{min-width:0;padding-top:.15em}
+
+/* własny wybór tankowania: ptaszek na niebieskim w planie i na mapie, lista opcji, suwak */
+.m-droga .v{display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
+.m-droga .v .lk{position:static;min-height:34px;font-size:var(--f15)}
+.m-droga .v .lk::after{content:"";position:absolute;inset:0 -7px 0 0;border-radius:8px}
+.m-droga .v .lk:focus-visible{outline:0;box-shadow:none}
+.m-droga .v .lk:focus-visible::after{outline:3px solid var(--tablica);outline-offset:-3px}
+.m-droga li:has(.lk:active){background:linear-gradient(90deg,transparent 68px,rgb(34 40 43/.08) 68px)}
+.m-droga .wyb>.ib{position:absolute;z-index:1;top:3px;right:-8px;color:var(--szary)}
+.m-droga .wyb>.v{align-self:flex-end}
+.m-droga .wyb .m-tw{margin-right:36px}
+.m-droga .m-nie{color:var(--czerwony)!important;font-weight:700!important;font-size:var(--f15)!important}
+.m-tw{display:inline-flex;align-items:center;gap:5px;margin:0 0 5px;padding:.3em .55em .16em .4em;border-radius:5px;background:var(--tablica);color:#fff;font-size:var(--f13);font-weight:800;line-height:1.1}
+.m-ptak{flex:none;width:14px;height:14px;margin-top:-.15em}
+.m-postoj.wybor{z-index:4}.m-znak.wyb.pusta{z-index:5}
+.m-postoj.wybor::before{content:"";position:absolute;inset:-4px}
+.m-postoj.wybor>span{position:relative;display:flex;align-items:center;gap:5px;padding:4px 4px 4px 7px;border-radius:9px;background:var(--tablica);color:#fff;box-shadow:0 0 0 2px #fff}
+.m-postoj.wybor .m-ptak{width:18px;height:18px;margin:0}
+.m-postoj.wybor .naklejka{box-shadow:inset 0 0 0 2px #14181A}
+.m-roz{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-weight:600}
+.m-roz p{padding-top:.2em}
+.m-dodajt{display:flex;align-items:center;justify-content:center;gap:8px}
+.m-dodajt svg{flex:none;width:20px;height:20px}.m-dodajt span{padding-top:.1em}
+.m-krotka{margin:0 0 8px}.m-krotka+*{margin-top:0}
+.m-opcje>div{display:flex;align-items:stretch}
+.m-opcje>div>button:first-child{flex:1;width:auto;min-width:0;padding-right:6px}
+.m-opcje>div>.ib{flex:none;display:grid;width:44px;height:auto;min-height:44px;padding:0;border-radius:0}
+.m-opcje .ib svg{width:20px;height:20px}
+.m-opcje .naj .ib,.m-opcje .naj .ib:active{background:var(--zolty);color:#14181A;border-radius:0 6px 0 0}
+.m-opcje .naj>button:first-child{border-radius:6px 0 0 0}
+.pylon.m-opcje{margin-bottom:34px}
+.panel.m-opcje{padding:0 0 0 14px}
+.m-opc+.m-opc{border-top:1.5px solid var(--kreska)}
+.m-opc>button:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:60px;padding:8px 0}
+.m-opc>button:first-child:active b{color:var(--tablica)}
+.m-opc .m{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere;padding-top:.2em;line-height:1.2}
+.m-opc b{display:block;font-size:var(--f17);font-weight:700}
+.m-opc small{display:block;font-size:var(--f13);font-weight:500;color:var(--szary);line-height:1.35;margin-top:2px}
+.m-opc .ib{color:var(--szary)}
+.m-slowo{font-size:var(--f15);font-weight:600;color:var(--szary);padding-top:.2em}
+.m-slowo.tanio{color:var(--asfalt);font-weight:800}
+.m-pod1,.m-teraz{display:block;font-size:var(--f13);font-weight:800;line-height:1.3;margin-bottom:2px}
+.m-znak.znana.inna{color:#fff}.m-znak.znana.inna span{background:var(--asfalt)}
+.m-gdzie{display:block}
+.m-gdzie b{display:block;font-size:var(--f30);font-weight:800;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.m-gdzie span{display:block;font-weight:600;font-size:var(--f17);line-height:1.3}
+.m-gdzie .malo{color:var(--czerwony);font-weight:700}
+.m-krok{display:flex;align-items:center;gap:4px;margin:8px -10px 0}
+.m-krok .m-suwak{flex:1;min-width:0}
+.m-krok .ib:first-child svg{transform:rotate(180deg)}
+.m-krok+.m-skala{gap:16px;padding:2px 0 14px}
+.m-krok+.m-skala span{min-width:0;overflow-wrap:anywhere}
 
 /* stacja */
 .m-cena{border-radius:6px;padding:16px 16px 13px;background:var(--asfalt);color:#fff}

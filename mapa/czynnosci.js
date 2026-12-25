@@ -12,6 +12,7 @@ import { kurs, kursTeraz, MIEDZY, KOMORKI, P, zapisz } from "./pamiec.js";
 import { okienko, leci, szeroko } from "./podklad.js";
 import { zdejmijWybor, otworzPunkty, zmienPunkty, przesun } from "./punkty.js";
 import { zyje, auto } from "./stan.js";
+import { klikT, suwaj, zListy } from "./tankowanie.js";
 import { otworzSzukanie, gdzieJestem, wybierzMiejsce } from "./szukanie.js";
 import { jedz, policzRanking } from "./trasa.js";
 import { pokazane, wszystkie, opisz } from "./zbior.js";
@@ -19,7 +20,8 @@ import { pokazane, wszystkie, opisz } from "./zbior.js";
 export function otworz(M, key) {
   const s = (M.tryb === "trasa" && M.T ? pokazane(M) : wszystkie(M)).find(x => x.key === key);
   if (!s) return;
-  if (M.widok === "lista") { M.pamSkrol = M.tresc.scrollTop; M.powrot = M.tresc.contains(document.activeElement) ? key : null; }
+  if (M.widok === "lista") { M.pamSkrol = M.tresc.scrollTop; M.powrot = M.tresc.contains(document.activeElement) ? key : null; M.wroc = ""; }
+  else if (M.widok !== "stacja") { M.wroc = M.widok; if (M.tank) M.tank.skrol = M.tresc.scrollTop; }
   M.widok = "stacja"; M.wybrana = s; M.dopas = true; M.wpis = false;
   kurs(s.cu || WAL[s.kraj]).then(() => zyje(M) && M.wybrana?.key === key && odswiez(M));
   odswiez(M);
@@ -29,6 +31,7 @@ export function otworz(M, key) {
 }
 export function doListy(M) {
   if (M.widok === "szukaj" && !M.cel && M.tryb === "trasa") M.tryb = "okolica";
+  if (zListy(M)) return;
   M.widok = "lista"; M.wybrana = null;
   odswiez(M);
   const p = M.powrot && M.tresc.querySelector(`[data-s="${CSS.escape(M.powrot)}"]`);
@@ -50,7 +53,7 @@ export function znow(M, co) {
 }
 function zPaliwem(M, r) {
   M.rodzaj = r; zapamietaj({ rodzaj: r });
-  if (M.widok === "stacja") { M.widok = "lista"; M.wybrana = null; }
+  if (["stacja", "opcje", "suwak"].includes(M.widok)) { M.widok = "lista"; M.wybrana = null; }
   if (M.tryb === "trasa") { if (M.cel) jedz(M); else return otworzSzukanie(M, "cel"); }
   odswiez(M);
   if (M.tryb === "okolica") dopytaj(M);
@@ -101,6 +104,7 @@ export function podepnijCzynnosci(M) {
   M.tresc.onclick = async e => {
     const b = e.target.closest("button"); if (!b) return;
     const x = b.dataset;
+    if (klikT(M, x)) return;
     if (x.s) otworz(M, x.s);
     else if (x.usun) {
       const i = +x.usun;
@@ -163,6 +167,7 @@ export function podepnijCzynnosci(M) {
         i.setAttribute("aria-valuetext", t("{n} litrów", { n: i.value }));
         sel("#m-jest-o").textContent = i.value + " l";
       }
+      if (i.id === "m-gdzie") suwaj(M, +i.value);
       if (i.id === "m-cena") sel("#m-cb").textContent = "";
     });
   M.tresc.addEventListener("change", e => {

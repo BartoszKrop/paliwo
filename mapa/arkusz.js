@@ -9,6 +9,7 @@ import { wym, szeroko, ruch } from "./podklad.js";
 import { punktyH } from "./punkty.js";
 import { zyje } from "./stan.js";
 import { szukajH, szukanie } from "./szukanie.js";
+import { opcjeH, suwakH } from "./tankowanie.js";
 import { wTrasie } from "./trasa.js";
 import { pokazane } from "./zbior.js";
 import { rysuj } from "./znaki-mapy.js";
@@ -18,7 +19,8 @@ const paliwoH = () => ({ nag: `<div class="m-ty"><h2 id="m-h" tabindex="-1">${t(
 export function rysujListe(M) {
   if (!zyje(M)) return;
   const w = !M.rodzaj ? paliwoH()
-    : M.widok === "stacja" ? stacjaH(M) : M.widok === "szukaj" ? szukajH(M) : M.widok === "punkty" ? punktyH(M) : M.tryb === "trasa" ? wTrasie(M) : okolica(M);
+    : M.widok === "stacja" ? stacjaH(M) : M.widok === "szukaj" ? szukajH(M) : M.widok === "punkty" ? punktyH(M)
+    : M.widok === "opcje" ? opcjeH(M) : M.widok === "suwak" ? suwakH(M) : M.tryb === "trasa" ? wTrasie(M) : okolica(M);
   /* nic nie skacze, gdy nic się nie zmieniło; w polach z kursorem lista czeka */
   const pisze = M.tresc.contains(document.activeElement) && document.activeElement.matches("input,select") && M.ostatni.widok === M.widok;
   if (w.nag !== M.ostatni.nag) zFokusem(M.nag, () => (M.nag.innerHTML = M.ostatni.nag = w.nag));
@@ -34,7 +36,7 @@ export function rysujListe(M) {
       document.activeElement.value = poz2[1];
       try { document.activeElement.setSelectionRange(poz2[0], poz2[0]); } catch {}
     }
-    M.tresc.scrollTop = M.ostatni.widok === M.widok ? sk : M.widok === "lista" ? M.pamSkrol : 0;
+    M.tresc.scrollTop = M.ostatni.widok === M.widok ? sk : M.widok === "lista" ? M.pamSkrol : M.widok === "opcje" ? M.tank.skrol : 0;
     if (M.widok === "szukaj") { M.gotowe = w.l; szukanie(M); }
   }
   M.ostatni.widok = M.widok; M.ostatni.st = M.wybrana?.key;
@@ -79,7 +81,7 @@ export const wys = (M, p) => {
   return Math.max(h * (h < 700 ? 0.42 : 0.47), Math.min(zwin, h * 0.6));
 };
 export function ustaw(M) {
-  const p = M.widok === "szukaj" ? "pelny" : M.widok === "stacja" || M.widok === "punkty" || !M.rodzaj ? "tresc" : M.poz;
+  const p = M.widok === "szukaj" ? "pelny" : M.widok === "stacja" || M.widok === "punkty" || M.widok === "suwak" || !M.rodzaj ? "tresc" : M.poz;
   if (M.ark.classList.contains("ciagnie")) return; /* palec trzyma arkusz: odpowiedź z sieci mu go nie wyrywa */
   M.celH = Math.round(wys(M, p));
   M.ark.style.setProperty("--h", M.celH + "px");

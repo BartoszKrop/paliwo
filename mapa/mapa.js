@@ -63,7 +63,8 @@ function podepnijOkno(M) {
   M.d.addEventListener("cancel", e => { if (e.target !== M.d) return; if (M.widok !== "lista" && M.rodzaj) { e.preventDefault(); doListy(M); } });
   M.d.addEventListener("close", () => {
     M.seq++; clearTimeout(M.tm);
-    if (M.przez.length) MIEDZY.sesja = { skad: M.skad, cel: M.cel, przez: M.przez }; else if (M.zSesji) MIEDZY.sesja = null;
+    if (M.przez.length || M.wybraneT.length) MIEDZY.sesja = { skad: M.skad, cel: M.cel, przez: M.przez, wybraneT: M.wybraneT, wybraneDla: M.wybraneDla };
+    else if (M.zSesji) MIEDZY.sesja = null;
     removeEventListener("popstate", wstecz); removeEventListener("online", siec); removeEventListener("offline", siec); removeEventListener("resize", rozmiar);
     try { M.map?.remove(); } catch {}
     M.map = null; M.d.remove();

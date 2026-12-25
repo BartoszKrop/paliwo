@@ -40,6 +40,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 ## Dane i usługi
 - `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu.
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
+- Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
 - `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.
 - Ceny konkretnych stacji: AT na żywo (E-Control, tylko najtańsze), FR, IT, SI, HR (ES, gdy źródło odpowiada) z gałęzi `dane`. Reszta bez cen: ocena z `marki.js`.

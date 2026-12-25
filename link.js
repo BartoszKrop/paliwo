@@ -61,7 +61,7 @@ export function czytajLink(tekst) {
   if (!m) return null;
   let u;
   try { u = new URL(/^https?:/i.test(m[0]) ? m[0] : "https://" + m[0]); } catch { return null; }
-  if (u.hostname === "maps.app.goo.gl" || (u.hostname === "goo.gl" && u.pathname.startsWith("/maps"))) return { blad: "krotki" };
+  if (u.hostname === "maps.app.goo.gl" || (u.hostname === "goo.gl" && u.pathname.startsWith("/maps"))) return { blad: "krotki", url: "https://" + u.hostname + u.pathname };
   if (!HOST.test(u.hostname) || !(u.pathname.startsWith("/maps") || u.hostname.startsWith("maps."))) return null;
   const q = u.searchParams, zle = { blad: "trasa" };
   let l, bezCiagu = false;
@@ -90,6 +90,15 @@ export function czytajLink(tekst) {
   return { punkty: [l[0], ...sr.filter(x => zost.has(x)), l.at(-1)].map(({ ciag, ...x }) => x), za: sr.length - zost.size, bezCiagu };
 }
 
+/* skrócony link rozwija funkcja paliwo-link w Supabase (tools/paliwo-link): przeglądarka nie widzi celu przekierowania */
+const ROZWIN = "https://njlchhakwujlnazihoxh.supabase.co/functions/v1/paliwo-link";
+export async function rozwinLink(url) {
+  const r = await fetch(ROZWIN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }), signal: AbortSignal.timeout(15000) });
+  if (r.status === 404) return { blad: "trasa" };
+  if (!r.ok) throw new Error("rozwin");
+  const lk = czytajLink((await r.json()).url);
+  return !lk || lk.blad ? { blad: "trasa" } : lk;
+}
 /* Link do nawigacji. stacje i przez: [{ n, lat, lng, km }] z kilometrem trasy. Gdy punktów jest więcej niż MAX_G, zostają najpierw stacje,
    potem punkty Przez za kilometrem `od` (najbliższe pierwsze), na końcu te przed nim. bezStartu: rusza z aktualnego położenia. */
 export function linkGoogle({ skad, cel, przez = [], stacje = [], od = 0, bezStartu = false }) {

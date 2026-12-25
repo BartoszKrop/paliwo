@@ -20,7 +20,7 @@ test("punkty przeciągnięte: za właściwym przystankiem, przystanki z danych",
   assert.equal(czytajLink(u + "!4m99!1d9!2d47").punkty.length, 2);
 });
 test("skrócone, obce i zepsute linki", () => {
-  assert.deepEqual(czytajLink("https://maps.app.goo.gl/abc"), { blad: "krotki" }); assert.deepEqual(czytajLink("https://goo.gl/maps/abc"), { blad: "krotki" });
+  assert.deepEqual(czytajLink("https://maps.app.goo.gl/abc?g_st=ic"), { blad: "krotki", url: "https://maps.app.goo.gl/abc" }); assert.deepEqual(czytajLink("https://goo.gl/maps/abc"), { blad: "krotki", url: "https://goo.gl/maps/abc" });
   for (const x of ["Feldkirch", "", null, "https://google.com.evil.io/maps/dir/A/B", "https://evil.io/www.google.com/maps/dir/A/B", "https://www.google.com/search?q=a"]) assert.equal(czytajLink(x), null, x);
   for (const x of ["place/Chur", "dir/Chur", "dir/A/91.5,200/B", "dir/A/%E0%A4%A/B", "dir/?api=1&origin=A"]) assert.deepEqual(czytajLink("https://www.google.com/maps/" + x), { blad: "trasa" }, x);
   const r = czytajLink("https://www.google.com/maps/dir/" + "ABCDEFGHI".split("").join("/")); assert.equal(r.punkty.length, 7); assert.equal(r.za, 2); assert.equal(r.punkty.at(-1).n, "I");
@@ -59,4 +59,14 @@ test("rozwinięty link z telefonu: saddr, daddr i geocode", () => {
   const u = (s, d, gc) => "https://www.google.com/maps?" + new URLSearchParams({ geocode: gc, daddr: d, ...(s && { saddr: s }), dirflg: "d", ftid: "0x1:0x2;0x3:0x4" });
   assert.deepEqual(czytajLink(u("Vaduz", "6450 Sölden, Austria", g(47.141, 9.521) + ";" + g(46.9655, 11.0076))).punkty, [{ n: "Vaduz", lat: 47.141, lng: 9.521 }, { n: "6450 Sölden, Austria", lat: 46.9655, lng: 11.0076 }]);
   assert.deepEqual(czytajLink(u("", "Chur to:Laax", "zepsute;x")).punkty, [{ tu: true }, { n: "Chur" }, { n: "Laax" }]);
+});
+
+test("skrócony link: rozwinięty przez serwer, brak trasy i awaria", async () => {
+  const { rozwinLink } = await import("../link.js"), f = globalThis.fetch, odp = (status, x) => { globalThis.fetch = async () => ({ ok: status === 200, status, json: async () => x }); };
+  try {
+    odp(200, { url: "https://www.google.com/maps/dir/Vaduz/Chur" }); assert.equal((await rozwinLink("x")).punkty.length, 2);
+    odp(200, { url: "https://www.google.com/maps/place/Chur" }); assert.deepEqual(await rozwinLink("x"), { blad: "trasa" });
+    odp(200, { url: "https://maps.app.goo.gl/petla" }); assert.deepEqual(await rozwinLink("x"), { blad: "trasa" });
+    odp(404, {}); assert.deepEqual(await rozwinLink("x"), { blad: "trasa" }); odp(502, {}); await assert.rejects(rozwinLink("x"));
+  } finally { globalThis.fetch = f; }
 });

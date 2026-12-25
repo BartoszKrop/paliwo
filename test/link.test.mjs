@@ -53,3 +53,10 @@ test("trasa przez punkty jednym zapytaniem, zapasowy serwer dostaje te same", as
   const [r, u] = await zFetch(() => { if (!n++) throw 0; return { routes: [{ distance: 3e5, duration: 7200, legs: [{ distance: 1e5 }, { distance: 2e5 }], geometry: { coordinates: [[9, 47], [10, 47], [12, 47]] } }] }; }, () => droga(V, p("", 47, 12), [P[0]]));
   assert.deepEqual([r.km, r.min], [300, 120]); assert.equal(u.length, 2); assert.equal(wsp(u[0]).length, 3); assert.deepEqual(wsp(u[0]), wsp(u[1])); assert.ok(Math.abs(r.wezly[1] - 100) < 1);
 });
+
+test("rozwinięty link z telefonu: saddr, daddr i geocode", () => {
+  const g = (lat, lng) => { const b = Buffer.alloc(12); b[0] = 0x15; b.writeInt32LE(lat * 1e6, 1); b[5] = 0x1d; b.writeInt32LE(lng * 1e6, 6); b[10] = 0x29; return b.toString("base64"); };
+  const u = (s, d, gc) => "https://www.google.com/maps?" + new URLSearchParams({ geocode: gc, daddr: d, ...(s && { saddr: s }), dirflg: "d", ftid: "0x1:0x2;0x3:0x4" });
+  assert.deepEqual(czytajLink(u("Vaduz", "6450 Sölden, Austria", g(47.141, 9.521) + ";" + g(46.9655, 11.0076))).punkty, [{ n: "Vaduz", lat: 47.141, lng: 9.521 }, { n: "6450 Sölden, Austria", lat: 46.9655, lng: 11.0076 }]);
+  assert.deepEqual(czytajLink(u("", "Chur to:Laax", "zepsute;x")).punkty, [{ tu: true }, { n: "Chur" }, { n: "Laax" }]);
+});

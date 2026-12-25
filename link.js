@@ -44,6 +44,17 @@ function zDanych(s, ile) {
   if (d) szukaj(d);
   return wynik;
 }
+/* „geocode” z linku wysłanego telefonem: dla każdego miejsca base64 z polami 2 i 3 (szerokość i długość razy milion, 4 bajty) */
+function zGeocode(s) {
+  return s.split(";").map(x => {
+    try {
+      const b = Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "")), c => c.charCodeAt(0));
+      if (b[0] !== 0x15 || b[5] !== 0x1d) return null;
+      const d = new DataView(b.buffer), lat = d.getInt32(1, true) / 1e6, lng = d.getInt32(6, true) / 1e6;
+      return wZakresie(lat, lng) ? { lat, lng } : null;
+    } catch { return null; }
+  });
+}
 /* null = to nie link Google Maps; { blad: "krotki" | "trasa" }; { punkty: [{ n, lat?, lng? } albo { tu }], za: ile nie zmieściło się w limicie, bezCiagu: true, gdy punktów przeciągniętych nie dało się odczytać } */
 export function czytajLink(tekst) {
   const m = String(tekst ?? "").slice(0, 8000).match(/(?:https?:\/\/|\b(?:www\.|maps\.)?google\.|\bmaps\.app\.goo\.gl|\bgoo\.gl\/maps)\S*/i);
@@ -56,6 +67,10 @@ export function czytajLink(tekst) {
   let l, bezCiagu = false;
   if (q.get("destination")) {
     l = [q.get("origin") ? miejsce(q.get("origin")) : { tu: true }, ...(q.get("waypoints") || "").split("|").filter(x => x.trim()).map(x => miejsce(x.replace(/^via:/, ""))), miejsce(q.get("destination"))];
+  } else if (q.get("daddr")) {
+    /* tak wygląda rozwinięty link „Udostępnij” z telefonu; dalsze cele są w daddr po „to:” */
+    const m = [...(q.get("saddr") ? [miejsce(q.get("saddr"))] : [{ tu: true }]), ...q.get("daddr").split(/ to: ?/).map(miejsce)], g = zGeocode(q.get("geocode") || "");
+    l = m.map((p, i) => (g.length === m.length && g[i] && p && !p.tu && p.lat == null ? { ...p, ...g[i] } : p));
   } else {
     const cz = u.pathname.split("/"), i = cz.indexOf("dir");
     if (i < 0) return zle;

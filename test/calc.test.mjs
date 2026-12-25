@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { num, alloc, balances, transfers, fuelCost, withEach, readBackup } from "../calc.js";
+import { num, alloc, balances, transfers, fuelCost, withEach, readBackup, shares } from "../calc.js";
 const T = (o = {}) => ({ id: "t1", name: "x", cur: "PLN", at: 1, ppl: ["me", "a", "b"], costs: [], settle: [], ...o });
 const C = (o = {}) => ({ id: "c1", w: "Paliwo", a: 100, cu: "PLN", dt: "2026-12-25", by: "me", at: 1, sp: ["me", "a", "b"], ...o });
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -56,4 +56,12 @@ test("kopia: poprawna wraca, uszkodzona nie", () => {
   assert.equal(balances(readBackup(JSON.stringify(d)).trips[0]).bal.me, 6666);
   for (const x of ["", "{}", JSON.stringify({ ...d, trips: [T({ costs: [C({ by: "z" })] })] }), JSON.stringify({ ...d, trips: [T({ costs: [C({ id: '"><img>' })] })] })])
     assert.throws(() => readBackup(x));
+});
+test("rozliczenie osoby zgadza się z bilansem", () => {
+  const t = T({ costs: [C(), C({ by: "a", a: 77.77, sp: ["a", "b"] }), C({ cu: "CHF", fr: 4.7835, a: 12.5 })], settle: [{ id: "s", from: "b", to: "me", a: 5, at: 1 }] });
+  for (const p of t.ppl) {
+    const r = shares(t, p);
+    assert.equal(r.paid - r.items.reduce((a, x) => a + x.v, 0) + r.given, r.bal);
+    assert.equal(r.bal, balances(t).bal[p]);
+  }
 });

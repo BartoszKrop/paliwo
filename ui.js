@@ -1,0 +1,111 @@
+/* Wspólne części ekranów: teksty, tarcze, okno od dołu, komunikat, licznik kwoty. */
+import { SYM } from "./calc.js";
+import { IK } from "./znaki.js";
+
+export const $ = s => document.querySelector(s),
+  esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"),
+  uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); },
+  fmt = (cents, cu) => (cents / 100).toLocaleString("pl-PL", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0" + (SYM[cu] || cu),
+  inp = x => (x == null ? "" : String(x).replace(".", ",")),
+  /* półpauza zamiast „−”: Overpass nie ma znaku minus */
+  sign = (v, cu) => (v > 0 ? "+" : v < 0 ? "–" : "") + fmt(Math.abs(v), cu),
+  cls = v => (v > 0 ? "plus" : v < 0 ? "minus" : ""),
+  date = (d, o = { day: "numeric", month: "short" }) => new Date(d + "T12:00:00").toLocaleDateString("pl-PL", o),
+  spokoj = () => matchMedia("(prefers-reduced-motion:reduce)").matches,
+  press = (b, on) => b.setAttribute("aria-pressed", !!on),
+  isOn = b => b.getAttribute("aria-pressed") === "true";
+
+/* ---------- osoby: tarcza jak numer drogi ---------- */
+const KOL = [["#CC1220", "#fff"], ["#00703C", "#fff"], ["#FFC800", "#14181A"], ["#7A4419", "#fff"], ["#E8590C", "#14181A"], ["#5B3A8E", "#fff"], ["#007A87", "#fff"]];
+let ppl = () => [];
+export const osoby = f => (ppl = f);
+export const nm = p => (p === "me" ? "Ty" : (ppl().find(x => x.id === p) || {}).n || "?");
+/* imię i miejsce na liście: dla osób, których jeszcze nie zapisano */
+export const tarczaN = (n, i) => {
+  const [t, k] = i === "me" ? ["#fff", "#14181A"] : KOL[Math.max(i, 0) % KOL.length];
+  return `<span class="tarcza" style="--t:${t};--k:${k}" aria-hidden="true">${esc([...n.trim()].slice(0, 2).join("").toUpperCase())}</span>`;
+};
+export const tarcza = p => tarczaN(nm(p), p === "me" ? "me" : ppl().findIndex(x => x.id === p));
+
+/* ---------- komunikat ---------- */
+let tm, potem = () => {};
+export function toast(msg, act, fn) {
+  const el = $("#toast"), hide = () => { el.className = ""; potem(); };
+  clearTimeout(tm);
+  el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button">${esc(act)}</button>` : ""}`;
+  if (act) el.lastChild.onclick = () => { fn(); hide(); };
+  el.className = act ? "on act" : "on";
+  tm = setTimeout(hide, act ? 6000 : 3000);
+}
+/* nic nie przerywa: okno zamknięte i nie ma „Cofnij” na ekranie */
+export const wolne = () => !dlg.open && !$("#toast.act");
+export const gdyWolne = f => (potem = f);
+
+/* ---------- okno od dołu ---------- */
+export const dlg = $("#dlg");
+let dirty = false, skad = null;
+const klucz = e => e && (e.id ? "#" + CSS.escape(e.id) : Object.entries(e.dataset || {}).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`)[0]);
+/* ekran rysuje się od nowa: wróć fokusem na ten sam przycisk */
+export function zFokusem(app, f) {
+  const k = app.contains(document.activeElement) && klucz(document.activeElement);
+  f();
+  if (k) app.querySelector(k)?.focus({ preventScroll: true });
+}
+/* title i body to gotowy HTML; submit: tekst błędu, null = zostań, nic = zamknij; bez submit okno tylko pokazuje */
+export function okno({ title, body, foot = "", submit, back }) {
+  if (!dlg.open) skad = klucz(document.activeElement);
+  dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora">${back ? `<button type="button" class="ib" id="cb0" aria-label="Wstecz">${IK.wstecz}</button>` : ""}<h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="Zamknij">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
+  $("#cx").onclick = () => dlg.close();
+  if (back) $("#cb0").onclick = back;
+  const f = dlg.firstChild;
+  f.onsubmit = e => {
+    e.preventDefault();
+    const er = submit?.();
+    if (er) $("#er").textContent = er;
+    else if (submit && er !== null) dlg.close();
+  };
+  dirty = false;
+  const zmiana = () => { dirty = !!submit; $("#er").textContent = ""; };
+  f.oninput = zmiana;
+  f.addEventListener("click", e => { if (e.target.closest("[aria-pressed]")) zmiana(); });
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+dlg.addEventListener("click", e => { if (e.target === dlg && !dirty) dlg.close(); });
+dlg.addEventListener("close", () => {
+  if (skad && (document.activeElement === document.body || !document.activeElement)) $("#app").querySelector(skad)?.focus({ preventScroll: true });
+  potem();
+});
+
+/* ---------- kwoty ---------- */
+/* --n: liczba znaków, z niej CSS dobiera rozmiar, żeby długa kwota się zmieściła */
+export const kwota = (id, txt) => `<div class="kwota" id="${id}" style="--n:${txt.length}"><span>${esc(txt)}</span></div>`;
+export const dopasuj = i => i.style.setProperty("--n", Math.max(i.value.length, 3));
+
+/* cyfry przewijają się jak licznik dystrybutora, wyrównane od prawej */
+export function przewin(el, od) {
+  const txt = el.firstChild, na = txt.textContent, cyf = s => [...s].filter(x => /\d/.test(x)).map(Number);
+  if (spokoj() || od === na || !el.animate) return;
+  const st = cyf(od), n = cyf(na).length;
+  let k = 0;
+  const rol = document.createElement("span");
+  rol.className = "rol";
+  rol.setAttribute("aria-hidden", "true");
+  const ruch = [];
+  for (const z of na) {
+    const c = document.createElement("span");
+    rol.append(c);
+    if (!/\d/.test(z)) { c.textContent = z === " " ? "\u00a0" : z; continue; }
+    const a = st[st.length - n + k] ?? 0, b = +z, ile = (b - a + 10) % 10 + (k === n - 1 ? 10 : 0);
+    k++;
+    c.className = "cyfra";
+    c.innerHTML = `<span>${Array.from({ length: ile + 1 }, (_, i) => `<i>${(a + i) % 10}</i>`).join("")}</span>`;
+    ruch.push([c.firstChild, ile]);
+  }
+  el.append(rol);
+  el.classList.add("leci");
+  Promise.all(ruch.map(([s, ile], i) => s.animate([{ transform: "none" }, { transform: `translateY(${(-100 * ile) / (ile + 1)}%)` }],
+    { duration: 520 + i * 60, easing: "cubic-bezier(.3,.1,.2,1)", fill: "forwards" }).finished))
+    .catch(() => {}).then(() => { rol.remove(); el.classList.remove("leci"); });
+}

@@ -125,3 +125,19 @@ export function readBackup(txt) {
   });
   return { ppl, trips };
 }
+
+/* rozliczenie jednej osoby: jej udział w każdym wydatku; bal = paid − suma udziałów + given */
+export function shares(t, p) {
+  const items = [];
+  let paid = 0, given = 0;
+  for (const c of t.costs) {
+    const v = baseCents(t, c), who = c.sh ? Object.keys(c.sh) : c.sp;
+    if (v == null || !who.length) continue;
+    if (c.by === p) paid += v;
+    const i = who.indexOf(p);
+    if (i >= 0) items.push({ c, v: alloc(v, who.map(q => (c.sh ? c.sh[q] : 1)))[i] });
+  }
+  for (const s of t.settle) given += Math.round(s.a * 100) * ((s.from === p) - (s.to === p));
+  const bal = balances(t).bal;
+  return { items, paid, given, bal: bal[p], xs: transfers(bal).filter(x => x.from === p || x.to === p) };
+}

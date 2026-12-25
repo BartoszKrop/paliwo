@@ -275,6 +275,7 @@ export async function paragon(t, nm, p) {
   }
   y += 22;
   srodek("Stan na " + dzien(Date.now(), 1), 400, 19, 28, BLADY);
+  srodek("mountained.pl", 400, 17, 26, BLADY);
   y += 26;
 
   /* papier z ząbkami po oderwaniu */

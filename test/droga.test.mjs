@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { linia, przy, punkt, odcinki, probki, plan, ranking, krajPunktu, miejscaPlanu, czytajOsm } from "../droga.js";
+import { linia, przy, punkt, odcinki, probki, plan, ranking, krajPunktu, miejscaPlanu, czytajOsm, planOszczedny, uprosc, osmTrasa } from "../droga.js";
 import { CELE, STARTY } from "../miejsca.js";
 const gr = JSON.parse(fs.readFileSync("granice.json"));
 test("gotowe miejsca leżą w swoich krajach", () => { for (const m of [...CELE, ...STARTY]) assert.equal(krajPunktu(gr, [m.lng, m.lat]), m.kraj, m.n); });
@@ -38,3 +38,23 @@ test("kraj bez cen stacji dostaje średnią, kraj z cenami nie", () => {
   assert.ok(m.filter(x => x.kraj === "LI").every(x => x.srednia && x.n === "BP")); assert.equal(m.filter(x => x.kraj === "AT").length, 1);
 });
 test("OSM: punkty i budynki, śmieci odpadają", () => assert.equal(czytajOsm({ elements: [{ type: "node", id: 1, lat: 1, lon: 2, tags: { brand: "BP" } }, { type: "way", id: 2, center: { lat: 1, lon: 2 } }, { type: "way", id: 3 }] }).length, 2));
+
+test("plan oszczędny: bez postojów dla groszy, ale nadal da się dojechać", () => {
+  const st = [0, 30, 60, 90, 120].map((km, i) => ({ km, eur: 1.7 - i * 0.005 })), o = { km: 400, bak: 50, jest: 6, l100: 7, zapas: 5 };
+  assert.equal(plan(st, o).postoje.length, 5); const r = planOszczedny(st, o); assert.equal(r.postoje.length, 1); assert.ok(r.koszt - plan(st, o).koszt < 8);
+  assert.equal(planOszczedny([{ km: 0, eur: 1.92 }, { km: 100, eur: 1.6 }], { km: 900, bak: 60, jest: 6, l100: 6 }).postoje.length, 2);
+  assert.equal(planOszczedny([{ km: 0, eur: 1 }], { km: 2000, bak: 40, jest: 40, l100: 7 }), null);
+});
+test("własna cena zastępuje średnią tylko w okolicy", () => {
+  const l = linia([[14, 50], [14, 53]], 334, 200), m = miejscaPlanu(l, [{ kraj: "PL", od: 0, do: 334 }], [{ n: "Moja", kraj: "PL", naKm: 10, bok: 0.2, eur: 1.4, moja: true }], [], { PL: { p: 1.3 } }, 1)("p");
+  assert.equal(m.filter(x => x.moja).length, 1); assert.ok(m.filter(x => x.srednia).length >= 6 && m.filter(x => x.srednia).every(x => x.km > 30));
+});
+test("uproszczona linia trzyma się drogi i ma limit punktów", () => {
+  const pts = Array.from({ length: 900 }, (_, i) => [10 + i / 300, 47 + Math.sin(i / 40) / 20]), u = uprosc(pts, 160), l = { pts: u, cum: u.map((_, i) => i) };
+  assert.ok(u.length <= 160 && u[0] === pts[0] && u.at(-1) === pts.at(-1)); assert.ok(Math.max(...pts.map(p => przy(l, p[0], p[1]).bok)) < 0.2);
+  assert.equal(uprosc(pts.slice(0, 2)).length, 2);
+});
+test("Overpass z błędem w „remark” to awaria, nie brak stacji", async () => {
+  const f = globalThis.fetch, u = []; globalThis.fetch = async x => { u.push(x); return { ok: true, json: async () => u.length === 1 ? { elements: [], remark: "runtime error: Query timed out" } : { elements: [{ type: "node", id: 1, lat: 47.2, lon: 9.6 }] } }; };
+  try { assert.equal((await osmTrasa(L)).length, 1); assert.equal(u.length, 2); } finally { globalThis.fetch = f; }
+});

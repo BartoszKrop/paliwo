@@ -47,7 +47,7 @@ export function toast(msg, act, fn) {
   tm = setTimeout(hide, act === "Przywróć" ? 12000 : act ? 6000 : 3000);
 }
 /* nic nie przerywa: okno zamknięte i nie ma „Cofnij” na ekranie */
-export const wolne = () => !dlg.open && !dlg2.open && !$("#toast.act");
+export const wolne = () => !$("dialog[open]") && !$("#toast.act");
 export const gdyWolne = f => (potem = f);
 
 /* ---------- okno od dołu ---------- */
@@ -65,6 +65,8 @@ export function okno2(title, body) {
 }
 dlg2.addEventListener("click", e => { if (e.target === dlg2) dlg2.close(); });
 dlg2.addEventListener("close", () => { if (!dlg2.open) dlg2.innerHTML = ""; dalej(); });
+/* mapa paliw to osobne okno: po nim też mogą ruszyć czekające wiadomości */
+document.addEventListener("close", e => { if (e.target !== dlg && e.target !== dlg2) dalej(); }, true);
 let dirty = false, skad = null;
 const klucz = e => e && (e.id ? "#" + CSS.escape(e.id) : Object.entries(e.dataset || {}).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`)[0]);
 /* ekran rysuje się od nowa: wróć fokusem na ten sam przycisk */
@@ -74,11 +76,10 @@ export function zFokusem(app, f) {
   if (k) app.querySelector(k)?.focus({ preventScroll: true });
 }
 /* title i body to gotowy HTML; submit: tekst błędu, null = zostań, nic = zamknij; bez submit okno tylko pokazuje */
-export function okno({ title, body, foot = "", submit, back }) {
+export function okno({ title, body, foot = "", submit }) {
   if (!dlg.open) skad = klucz(document.activeElement);
-  dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora">${back ? `<button type="button" class="ib" id="cb0" aria-label="Wstecz">${IK.wstecz}</button>` : ""}<h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="Zamknij">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
+  dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora"><h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="Zamknij">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
   $("#cx").onclick = () => dlg.close();
-  if (back) $("#cb0").onclick = back;
   const f = dlg.firstChild;
   f.onsubmit = e => {
     e.preventDefault();

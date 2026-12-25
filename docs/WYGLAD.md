@@ -45,3 +45,21 @@ Krótko, po polsku, zdania zwykłą literą. Bez zdań tłumaczących oczywisto�
 
 ## Nie ruszać
 Format danych i klucze `localStorage` (`paliwo.v1`, `paliwo.baza`), `calc.js`, `merge.js`, `cloud.js`, `docs/supabase.sql`. Dane nie mogą zniknąć: wszystkie obecne zabezpieczenia w `app.js` zostają (kopia przed zamianą, „Cofnij”, brak zamykania brudnego okna stuknięciem obok, `esc()` na każdym tekście użytkownika, ręczny kurs `fm`, zmiana imienia, plik kopii, starsze wersje).
+
+# Pobyt rozliczany co miesiąc
+
+Właściciel mieszka pół roku za granicą, ma auto i co kilka dni jeździ z innymi ludźmi (np. do Austrii na zakupy). Raz w miesiącu rozlicza paliwo. Wpis przejazdu ma zająć 3 stuknięcia na parkingu.
+
+**Dane (gotowe w `calc.js`, `merge.js`):** wyjazd z `mies: 1` to pobyt. Przejazd to zwykły wydatek z `fu: {km, l, p, r}` (`km` = łącznie, `r: 1` = wpisano w jedną stronę i podwojono). Spłata w pobycie ma `m: "RRRR-MM"` = miesiąc, za który jest. `wMiesiacu(t, m)` daje pobyt zawężony do miesiąca, na którym działa całe liczenie; `miesiace(t, teraz)` listę; `przelewy(t)` zastępuje `transfers(balances(t).bal)` WSZĘDZIE (rozliczony = `!przelewy(t).length` i brak wydatków bez kursu).
+
+**Nowy / edytuj wyjazd:** przełącznik „Rozliczaj co miesiąc” (włączany i wyłączany także później). W pobycie można nie podać żadnej osoby.
+
+**Ekran pobytu:** tablica jak przy wyjeździe, pod nazwą pas z miesiącem i strzałkami (‹ Luty 2027 ›; stuknięcie w nazwę otwiera okno z tablicami wszystkich miesięcy: kwota albo „koniec” ze skosem), tarcze tych, którzy jeździli w tym miesiącu, kwota za miesiąc, niżej „Łącznie 45 km” nie, tylko liczba przejazdów i kilometry („6 przejazdów, 312 km”). Domyślnie bieżący miesiąc; wybrany nie zmienia się sam po dodaniu wpisu z innego miesiąca, tylko przeskakuje na miesiąc wpisu. Gdy inne miesiące mają długi z użytkownikiem: pod przelewami panel „Zaległe” z wierszami miesiąc, kwota (stuknięcie przechodzi do miesiąca). Droga: wydatki tego miesiąca. „Oddane” zapisuje spłatę z `m` tego miesiąca. „Wyślij” wysyła paragon miesiąca (nazwa z miesiącem). Miesiąc rozliczony: skos jak przy końcu wyjazdu, ale tylko gdy miał wydatki.
+
+**Dodawanie w pobycie:** dolny pas ma dwa przyciski: żółty „Dodaj przejazd” i biały „Wydatek”.
+Okno „Przejazd”: na górze wyświetlacz z wyliczoną kwotą (nadal do ręcznej zmiany), pod nim **„Stałe trasy”**: wcześniejsze przejazdy z tego pobytu (nazwa i km, najczęstsze pierwsze, do 6, stuknięcie wypełnia nazwę, km i „Tam i z powrotem”), potem „Dokąd”, kilometry, „Tam i z powrotem” (domyślnie włączone), spalanie i cena litra z ostatniego przejazdu (zwinięte do jednego wiersza „7,2 l/100 km, 1,82 € za litr” z „Zmień”, gdy już znane), „Kto jedzie”. Płaci domyślnie „Ty” (zwinięte: „Płacisz Ty”, „Zmień”). Edycja przejazdu otwiera to samo okno.
+Znak przejazdu na drodze: `znak("Przejazd")` (auto), gdy wydatek ma `fu` i nazwę inną niż Paliwo; podpis „48 km, jadą: Ty, Ola, Kuba”.
+
+**Wybór osób (wszędzie):** na końcu kafelek „+ Osoba”: pole imienia od razu w oknie, podpowiedzi znanych osób spoza wyjazdu, Enter dodaje i zaznacza bez utraty reszty wpisu. Osoba trafia do wyjazdu dopiero przy zapisie wpisu. W pobycie: domyślnie zaznaczone tylko „Ty”; osoby ułożone od ostatnio jeżdżących, najpierw 7, reszta pod „Pokaż wszystkich”; nad nimi do 3 ostatnich składów („Ola, Kuba”) jednym stuknięciem.
+
+**Osoba (z pobytu i ze startu):** w pobycie rozbicie na miesiące z kwotami; „Oddane za wszystko” zapisuje po jednej spłacie na każdy otwarty miesiąc z tą osobą (z „Cofnij”). „Wyślij” obejmuje wybrany miesiąc.

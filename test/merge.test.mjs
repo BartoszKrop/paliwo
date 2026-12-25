@@ -22,3 +22,8 @@ test("kolejność kluczy bez znaczenia; osoba potrzebna w wydatku nie znika", ()
   const b = st([], { ppl: ["me", "a"] }), r = merge(b, st([c("c1")]), st([], { ppl: ["me"] }));
   readBackup(JSON.stringify(r));
 });
+test("tryb miesięczny włączony tutaj nie ginie przy scalaniu", () => {
+  const b = st([c("c1")]);
+  assert.equal(merge(b, st([c("c1")], { mies: 1 }), st([c("c1"), c("c2")])).trips[0].mies, 1);
+  assert.equal(merge(st([], { mies: 1 }), st([]), st([], { mies: 1 })).trips[0].mies, undefined);
+});

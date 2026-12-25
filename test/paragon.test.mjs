@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { tekst, paragon } from "../paragon.js";
+import { wMiesiacu } from "../calc.js";
 import { KAT, IK, znak } from "../znaki.js";
 
 const N = { me: "ja", o: "Ola", k: "Kuba", z: "Zosia" }, nm = p => N[p],
@@ -30,8 +31,8 @@ Kuba → ja: 90,25 zł`);
 test("tekst dla osoby: udziały, zapłacone, oddane, tylko jej przelewy", () => {
   const s = bezNbsp(tekst(T({ settle: [{ from: "k", to: "me", a: 50, at: 1 }] }), nm, "k"));
   assert.match(s, /^Zillertal\nRozliczenie: Kuba\n/);
-  assert.match(s, /Paliwo: 150,25 zł \(z 300,50 zł, płacę ja\)/);
-  assert.match(s, /Winieta: 60 zł \(z 40 CHF = 180 zł, płaci Ola\)/);
+  assert.match(s, /Paliwo: 150,25 zł \(z 300,50 zł; płacę ja\)/);
+  assert.match(s, /Winieta: 60 zł \(z 40 CHF = 180 zł; płaci Ola\)/);
   assert.match(s, /Razem: 210,25 zł/);
   assert.match(s, /Już oddane: 50 zł/);
   assert.match(s, /Kuba → Ola: 120 zł\nKuba → ja: 40,25 zł$/);
@@ -59,11 +60,81 @@ test("nierówny podział i nowe wiersze w nazwie", () => {
   assert.match(s, /Kuba → ja: 45/);
 });
 
+/* pobyt: luty z trzema przejazdami i zakupami, marzec z jednym */
+const J = (w, dt, km, sp, x = {}) => ({ w, dt, a: Math.round(km * 7.2 * 1.82) / 100, cu: "EUR", by: "me", sp, fu: { km, l: 7.2, p: 1.82, r: 1 }, ...x }),
+  P = (x = {}) => ({
+    name: "Liechtenstein", cur: "EUR", mies: 1, ppl: ["me", "o", "k", "z"], settle: [],
+    costs: [J("Feldkirch", "2027-02-03", 48, ["me", "o", "k"]), J("Dornbirn", "2027-02-10", 100, ["me", "o"]), J("Lidl", "2027-02-20", 30, ["me"]), J("Bregencja", "2027-03-02", 90, ["me", "o"])], ...x
+  });
+
+test("miesiąc pobytu: nazwa miesiąca, trasa, zawsze imiona jadących", () => {
+  assert.equal(bezNbsp(tekst(wMiesiacu(P(), "2027-02"), nm)), `Liechtenstein
+Luty 2027
+
+Wydatki (płacę ja):
+• 3 lut, Feldkirch: 6,29 € (48 km × 7,2 l/100 km × 1,82 €; jadą: ja, Ola, Kuba)
+• 10 lut, Dornbirn: 13,10 € (100 km × 7,2 l/100 km × 1,82 €; jadą: ja, Ola)
+• 20 lut, Lidl: 3,93 € (30 km × 7,2 l/100 km × 1,82 €; jadę ja)
+Razem: 23,32 € (3 przejazdy, 178 km)
+
+Kto komu oddaje za luty 2027:
+Ola → ja: 8,65 €
+Kuba → ja: 2,09 €`);
+});
+
+test("miesiąc dla pasażera: jego przejazdy, kilometry, jedna kwota", () => {
+  const t = P();
+  t.costs.push({ w: "Kawa", a: 5, cu: "EUR", dt: "2027-02-10", by: "me", sp: ["me", "o"] });
+  assert.equal(bezNbsp(tekst(wMiesiacu(t, "2027-02"), nm, "o")), `Liechtenstein
+Luty 2027
+Rozliczenie: Ola
+
+Przejazdy (płacę ja):
+• 3 lut, Feldkirch: 2,10 € (48 km × 7,2 l/100 km × 1,82 € = 6,29 €; jadą: ja, Ola, Kuba)
+• 10 lut, Dornbirn: 6,55 € (100 km × 7,2 l/100 km × 1,82 € = 13,10 €; jadą: ja, Ola)
+
+Inne wydatki (płacę ja):
+• 10 lut, Kawa: 2,50 € (z 5 €; udział: ja, Ola)
+
+Razem: 11,15 € (2 przejazdy, 148 km)
+
+Do oddania za luty 2027:
+Ola → ja: 11,15 €`);
+});
+
+test("miesiąc rozliczony, choć następny jeszcze nie", () => {
+  const t = P({ settle: [{ from: "o", to: "me", a: 8.65, at: Date.UTC(2027, 2, 4), m: "2027-02" }, { from: "k", to: "me", a: 2.09, at: Date.UTC(2027, 2, 4), m: "2027-02" }] });
+  assert.match(tekst(wMiesiacu(t, "2027-02"), nm), /Wszyscy rozliczeni$/);
+  assert.match(tekst(wMiesiacu(t, "2027-02"), nm, "o"), /Już oddane: 8,65\u00a0€\n\nWszystko rozliczone$/);
+  assert.match(tekst(wMiesiacu(t, "2027-03"), nm, "o"), /za marzec 2027:\nOla → ja: 5,89\u00a0€$/);
+});
+
+test("pobyt: długi wprost, dwóch kierowców, kwota zmieniona ręcznie", () => {
+  const t = P({ costs: [J("Feldkirch", "2027-02-03", 48, ["me", "o"], { a: 8 }), J("Chur", "2027-02-04", 50, ["o", "k"], { by: "o", a: 6.55 })] }),
+    s = bezNbsp(tekst(wMiesiacu(t, "2027-02"), nm));
+  assert.match(s, /Feldkirch: 8 € \(48 km; płacę ja; jadą: ja, Ola\)/);
+  assert.match(s, /Chur: 6,55 € \(50 km × .*; płaci Ola; jadą: Ola, Kuba\)/);
+  assert.match(s, /Ola → ja: 4 €\nKuba → Ola: 3,27 €$/);
+  assert.match(bezNbsp(tekst(wMiesiacu(t, "2027-02"), nm, "o")), /Feldkirch: 4 € \(48 km, razem 8 €; płacę ja/);
+});
+
+test("zwykły wyjazd: paliwo z trasy", () => {
+  const s = bezNbsp(tekst(T({ costs: [J("Paliwo", "2027-02-12", 1000, ["me", "o", "k"], { cu: "PLN", fr: undefined })] }), nm));
+  assert.match(s, /Paliwo: 131,04 zł \(1000 km × 7,2 l\/100 km × 1,82 zł; płacę ja\)/);
+});
+
 test("paragon wczytuje się bez DOM", () => assert.equal(typeof paragon, "function"));
 
 test("znak: osiem kategorii w ustalonej kolejności, każda inna", () => {
   assert.deepEqual(KAT.map(k => k.n), ["Paliwo", "Winieta", "Autostrada", "Parking", "Jedzenie", "Nocleg", "Karnet", "Zakupy"]);
   assert.equal(new Set([...KAT.map(k => znak(k.n)), znak("Prezent")]).size, 9);
+});
+
+test("znak: przejazd to auto, poza listą kategorii", () => {
+  const a = znak("Przejazd");
+  for (const s of ["trasa do Feldkirch", "Dojazd na narty", "Podwózka"]) assert.equal(znak(s), a, s);
+  for (const s of [...KAT.map(k => k.n), "Prezent"]) assert.notEqual(znak(s), a, s);
+  assert.equal(znak("Przejazd autostradą"), znak("Autostrada"));
 });
 
 test("znak: słowa z życia", () => {

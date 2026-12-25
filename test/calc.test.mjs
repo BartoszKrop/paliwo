@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { num, alloc, balances, transfers, fuelCost, withEach, readBackup, shares } from "../calc.js";
+import { num, alloc, balances, transfers, fuelCost, withEach, readBackup, shares, direct, przelewy, miesiace, wMiesiacu } from "../calc.js";
 const T = (o = {}) => ({ id: "t1", name: "x", cur: "PLN", at: 1, ppl: ["me", "a", "b"], costs: [], settle: [], ...o });
 const C = (o = {}) => ({ id: "c1", w: "Paliwo", a: 100, cu: "PLN", dt: "2026-12-25", by: "me", at: 1, sp: ["me", "a", "b"], ...o });
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -64,4 +64,33 @@ test("rozliczenie osoby zgadza się z bilansem", () => {
     assert.equal(r.paid - r.items.reduce((a, x) => a + x.v, 0) + r.given, r.bal);
     assert.equal(r.bal, balances(t).bal[p]);
   }
+});
+test("pobyt: długi wprost między tymi, którzy razem jechali", () => {
+  // Ola oddaje mnie, ja oddaję „b”; nikt nie płaci obcej osobie
+  const t = T({ mies: 1, costs: [C({ a: 60, sp: ["me", "a"] }), C({ a: 40, by: "b", sp: ["me", "b"] })] });
+  assert.deepEqual(direct(t), [{ from: "a", to: "me", v: 3000 }, { from: "me", to: "b", v: 2000 }]);
+  assert.equal(przelewy({ ...t, mies: 0 }).length, 2);
+  t.settle = [{ id: "s", from: "a", to: "me", a: 30, at: 1 }];
+  assert.deepEqual(direct(t), [{ from: "me", to: "b", v: 2000 }]);
+});
+test("pobyt: miesiące osobno, a razem ta sama suma", () => {
+  const D = ["2027-02-03", "2027-02-28", "2027-03-01", "2027-04-10"], ppl = ["me", "a", "b", "c"];
+  for (let k = 0; k < 200; k++) {
+    const costs = [], settle = [];
+    for (let i = 0; i < 10; i++) costs.push(C({ dt: D[i % 4], a: Math.ceil(Math.random() * 9e3) / 100, by: ppl[(Math.random() * 4) | 0], sp: ppl.filter(() => Math.random() < 0.6).concat("me").filter((x, j, a) => a.indexOf(x) === j) }));
+    settle.push({ id: "s", from: "a", to: "me", a: 5, at: Date.UTC(2027, 2, 15), m: "2027-02" });
+    const t = T({ mies: 1, ppl, costs, settle }), sum = {};
+    assert.deepEqual(miesiace(t, "2027-04"), ["2027-04", "2027-03", "2027-02"]);
+    for (const m of miesiace(t)) for (const x of direct(wMiesiacu(t, m))) { const q = x.from < x.to; const key = q ? x.from + x.to : x.to + x.from; sum[key] = (sum[key] || 0) + (q ? x.v : -x.v); }
+    const all = {};
+    for (const x of direct(t)) all[x.from < x.to ? x.from + x.to : x.to + x.from] = x.from < x.to ? x.v : -x.v;
+    for (const key of new Set([...Object.keys(sum), ...Object.keys(all)])) assert.equal(sum[key] || 0, all[key] || 0);
+    const me = direct(t).reduce((q, x) => q + (x.to === "me" ? x.v : x.from === "me" ? -x.v : 0), 0);
+    assert.equal(me, balances(t).bal.me);
+  }
+});
+test("kopia zachowuje pobyt, miesiąc spłaty i trasę w obie strony", () => {
+  const d = { app: "paliwo", ppl: [{ id: "a", n: "Ola" }, { id: "b", n: "Kuba" }], trips: [T({ mies: 1, costs: [C({ fu: { km: 48, l: 7, p: 1.8, r: 1 } })], settle: [{ id: "s", from: "a", to: "me", a: 5, at: 1, m: "2027-02" }] })] };
+  const t = readBackup(JSON.stringify(d)).trips[0];
+  assert.equal(t.mies, 1); assert.equal(t.settle[0].m, "2027-02"); assert.equal(t.costs[0].fu.r, 1);
 });

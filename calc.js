@@ -70,13 +70,44 @@ export function transfers(bal) {
   return out;
 }
 
+/* długi wprost: każdy oddaje temu, kto za niego zapłacił (znoszą się tylko w parze). Dla pobytu, gdzie ludzie się zmieniają i mogą się nie znać. */
+export function direct(t) {
+  const net = new Map(), add = (from, to, v) => {
+    const k = from < to ? from + " " + to : to + " " + from;
+    net.set(k, (net.get(k) || 0) + (from < to ? v : -v));
+  };
+  for (const c of t.costs) {
+    const v = baseCents(t, c), who = c.sh ? Object.keys(c.sh) : c.sp;
+    if (v == null || !who.length) continue;
+    alloc(v, who.map(p => (c.sh ? c.sh[p] : 1))).forEach((x, i) => who[i] !== c.by && add(who[i], c.by, x));
+  }
+  for (const s of t.settle) add(s.from, s.to, -Math.round(s.a * 100));
+  return [...net].filter(x => x[1]).map(([k, v]) => {
+    const [a, b] = k.split(" ");
+    return v > 0 ? { from: a, to: b, v } : { from: b, to: a, v: -v };
+  }).sort((a, b) => b.v - a.v);
+}
+/* kto komu ile: pobyt (mies) wprost, zwykły wyjazd jak najmniejszą liczbą przelewów */
+export const przelewy = t => (t.mies ? direct(t) : transfers(balances(t).bal));
+
+/* miesiące pobytu, "RRRR-MM" */
+export const miesiacSplaty = s => { const d = new Date(s.at); return s.m || d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+export const miesiace = (t, teraz) => [...new Set([teraz, ...t.costs.map(c => c.dt.slice(0, 7)), ...t.settle.map(miesiacSplaty)].filter(Boolean))].sort().reverse();
+/* pobyt zawężony do miesiąca: zwykły „wyjazd”, na którym działa całe liczenie; ppl = tylko ci, którzy wtedy jeździli */
+export function wMiesiacu(t, m) {
+  const costs = t.costs.filter(c => c.dt.slice(0, 7) === m), settle = t.settle.filter(s => miesiacSplaty(s) === m), on = new Set(["me"]);
+  costs.forEach(c => [c.by, ...(c.sh ? Object.keys(c.sh) : c.sp)].forEach(p => on.add(p)));
+  settle.forEach(s => on.add(s.from).add(s.to));
+  return { ...t, m, costs, settle, ppl: t.ppl.filter(p => on.has(p)) };
+}
+
 export const fuelCost = (km, l100, price) => r2((km * l100 * price) / 100);
 
 /* suma z każdą osobą ze wszystkich wyjazdów, osobno w każdej walucie: { osoba: { PLN: grosze } } */
 export function withEach(trips, me = "me") {
   const out = {};
   for (const t of trips)
-    for (const x of transfers(balances(t).bal)) {
+    for (const x of przelewy(t)) {
       const p = x.from === me ? x.to : x.to === me ? x.from : null;
       if (!p) continue;
       const o = (out[p] ||= {});
@@ -105,7 +136,7 @@ export function readBackup(txt) {
     const inn = p => tp.includes(p);
     return {
       id: t.id, name: str(t.name, 60) || "Wyjazd", cur: t.cur, at: +t.at || 0, ppl: tp,
-      costs: t.costs.map(c => {
+      ...(t.mies ? { mies: 1 } : {}), costs: t.costs.map(c => {
         if (!c || !id(c.id) || !pos(c.a) || !CUR.includes(c.cu) || !inn(c.by) || !/^\d{4}-\d\d-\d\d$/.test(c.dt)) bad();
         const o = { id: c.id, w: str(c.w, 60), a: c.a, cu: c.cu, dt: c.dt, by: c.by, at: +c.at || 0 };
         if (pos(c.fr)) o.fr = c.fr;
@@ -117,10 +148,10 @@ export function readBackup(txt) {
           if (!Array.isArray(c.sp) || !c.sp.length || !c.sp.every(inn)) bad();
           o.sp = [...new Set(c.sp)];
         }
-        if (c.fu && [c.fu.km, c.fu.l, c.fu.p].every(pos)) o.fu = { km: c.fu.km, l: c.fu.l, p: c.fu.p };
+        if (c.fu && [c.fu.km, c.fu.l, c.fu.p].every(pos)) o.fu = { km: c.fu.km, l: c.fu.l, p: c.fu.p, ...(c.fu.r ? { r: 1 } : {}) };
         return o;
       }),
-      settle: t.settle.map(s => (s && id(s.id) && inn(s.from) && inn(s.to) && pos(s.a) ? { id: s.id, from: s.from, to: s.to, a: s.a, at: +s.at || 0 } : bad()))
+      settle: t.settle.map(s => (s && id(s.id) && inn(s.from) && inn(s.to) && pos(s.a) ? { id: s.id, from: s.from, to: s.to, a: s.a, at: +s.at || 0, ...(/^\d{4}-\d\d$/.test(s.m) ? { m: s.m } : {}) } : bad()))
     };
   });
   return { ppl, trips };
@@ -139,5 +170,5 @@ export function shares(t, p) {
   }
   for (const s of t.settle) given += Math.round(s.a * 100) * ((s.from === p) - (s.to === p));
   const bal = balances(t).bal;
-  return { items, paid, given, bal: bal[p], xs: transfers(bal).filter(x => x.from === p || x.to === p) };
+  return { items, paid, given, bal: bal[p], xs: przelewy(t).filter(x => x.from === p || x.to === p) };
 }

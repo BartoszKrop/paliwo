@@ -30,6 +30,10 @@ const Z = {
     kolo(18.2, 16.3, 2.6) + linia("M16.9 21.4l.3 1.4h6.7l2.2 5.4", 3.7) + linia("M19.8 32 29.8 29.8c1-.2 1.7-.8 1.9-1.7", 1.7), 1),
   zakupy: tabl(
     linia("M7.9 10.4h3.4l3.6 14.8h13.6", 2.2) + bryla("M12.4 12.6h19.4l-2.7 9.8H14.8z") + kolo(16.8, 29.2, 2.3) + kolo(26.8, 29.2, 2.3), 1),
+  auto: tabl(
+    bryla("M13.6 8.6h12.8a2.4 2.4 0 0 1 2.3 1.7l2.2 7a3.6 3.6 0 0 1 1.8 3.1V28.6H7.3V20.4a3.6 3.6 0 0 1 1.8-3.1l2.2-7a2.4 2.4 0 0 1 2.3-1.7zM14.3 11.4 12.5 17.2h15L25.7 11.4zM16.6 21.6v1.8h6.8v-1.8z") +
+    kolo(11.9, 22.5, 1.8, W) + kolo(28.1, 22.5, 1.8, W) + bryla("M8.4 28h4.8v2.4a1.2 1.2 0 0 1-1.2 1.2H9.6a1.2 1.2 0 0 1-1.2-1.2zM26.8 28h4.8v2.4a1.2 1.2 0 0 1-1.2 1.2H28a1.2 1.2 0 0 1-1.2-1.2z") +
+    linia("M7.8 15.2h1.2M31 15.2h1.2", 2), 1),
   inne: tabl(
     kolo(16, 16.2, 8) + kolo(23.6, 23.4, 9.6, W) + kolo(23.6, 23.4, 8.2) + `<circle cx="23.6" cy="23.4" r="5.9" fill="none" stroke="${W}" stroke-width="1.1"/>` + bryla("M22.7 20h2.2v6.8h-2.2v-4.6l-1.3.6v-1.9z", W), 1)
 };
@@ -43,12 +47,13 @@ export const KAT = [
 const SLOWA = {
   paliwo: "paliw tankow zatankow benzyn diesel ropa= ropy= rope= lpg= gaz= e10= pb95 pb98 on= stacj orlen shell= bp= circle= ladowani ladowark adblue fuel",
   winieta: "winiet vignet",
-  autostrada: "autostrad bramk przejazd viatoll etoll mauto= myto= myta= maut= toll tunel ekspresow asfinag drogow a1= a2= a4=",
+  autostrada: "autostrad bramk viatoll etoll mauto= myto= myta= maut= toll tunel ekspresow asfinag drogow a1= a2= a4=",
   parking: "parking parkow parkomat postoj garaz",
   jedzenie: "jedzen obiad kolacj sniadan lunch pizz burger kebab restaurac knajp bar= barze= kaw= kawa= kawy= kawe= kawk kawiarn piwo= piwa= piwk napoj herbat przekask zapiekank hotdog hot= mcd= mcdonald kfc= lody= schronisk zarcie jadlo= deser",
   nocleg: "nocleg hotel hostel motel apartament airbnb booking kwater pensjonat domek domku domki pokoj= pokoje= kemping camping spanie= mieszkani",
   karnet: "karnet skipass ski narty= nart= narciar wyciag gondol kolejk snowboard stok= stoku= lawin",
-  zakupy: "zakup sklep spozywcz biedronk lidl= zabk spar= billa= hofer= migros= coop= aldi= kaufland rewe= edeka= market supermarket drogeri aptek"
+  zakupy: "zakup sklep spozywcz biedronk lidl= zabk spar= billa= hofer= migros= coop= aldi= kaufland rewe= edeka= market supermarket drogeri aptek",
+  auto: "przejazd tras dojazd podwozk podwiez samochod auto= auta="
 };
 const REG = Object.entries(SLOWA).map(([id, s]) =>
   [id, new RegExp(`(?:^|[^a-z0-9])(?:${s.split(" ").map(w => (w.endsWith("=") ? w.slice(0, -1) + "(?![a-z0-9])" : w)).join("|")})`)]);
@@ -60,7 +65,8 @@ export function znak(nazwa) {
   let id = "inne", min = Infinity;
   for (const [k, r] of REG) {
     const i = s.search(r);
-    if (i >= 0 && i < min) { min = i; id = k; }
+    /* „przejazd autostradą” to nadal opłata za autostradę */
+    if (i >= 0 && i < min && !(k === "auto" && id === "autostrada")) { min = i; id = k; }
   }
   return Z[id];
 }

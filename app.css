@@ -76,6 +76,11 @@ i{font-style:normal}
 .dokad{min-height:min(46dvh,340px);align-content:flex-end;align-items:flex-end;padding:30px 26px 24px}
 .dokad .nazwa{flex:1 1 9rem;font-size:min(var(--f56),calc((var(--sz) - 80px)/5.2));font-weight:800;line-height:1;letter-spacing:-.025em}
 .dokad svg{flex:none;width:64px;height:64px;margin:0 -14px -4px 0}
+.mala{padding:15px 20px 12px}
+.mala .nazwa{font-size:var(--f22)}
+.mala .lewo{gap:0;font-weight:600}
+dialog .slupki{padding:12px 0 24px;margin:0}
+.tarcza.wiecej{--t:transparent;--k:#fff}
 .panel{background:var(--bialy);border-radius:6px;padding:4px 14px;margin-bottom:14px}
 .start .panel h2{font-size:var(--f17);font-weight:800;padding:12px 0 4px}
 .st{align-self:center;font-size:var(--f13);font-weight:600;color:var(--szary);text-decoration:none;padding-inline:12px}
@@ -135,13 +140,30 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:7px;height:7px;margin:-6px 0 0 10px;border:solid;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 
+.szyld .trasy{font-weight:600;margin-top:2px}
+/* miesiąc pobytu: biała tabliczka pod nazwą */
+.mies{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;margin:10px 0 6px;border-radius:7px;background:var(--bialy);color:var(--tablica);overflow:hidden}
+.mies button{min-height:44px;display:grid;place-items:center;border-radius:7px}
+.mies button:active{background:var(--kreska)}
+.mies button:focus-visible{outline-offset:-4px;outline-color:var(--zolty);box-shadow:inset 0 0 0 4px var(--asfalt)}
+.mies svg{width:24px;height:24px}
+#mp svg{transform:scaleX(-1)}
+.mies button:disabled{color:var(--slup);cursor:default}
+#mm{font-weight:800;font-size:var(--f17);padding-top:.2em;line-height:1.1;text-align:center}
+.koniec .mies{background:var(--asfalt);color:#fff}
+.koniec .mies button:active{background:#3A4347}
+.koniec .mies button:disabled{color:#7C888E}
+.szyld.koniec:has(.mies)::after{top:calc(var(--gora) + 150px)}
+.dwa{display:flex;flex-wrap:wrap;gap:8px;max-width:532px;margin:0 auto}
+.dwa .btn{flex:1 1 6.5rem;min-height:56px;padding-inline:8px}.dwa .pri{flex:1.7 1 10rem}
+
 /* droga */
 .trasa{flex:1;display:flex;flex-direction:column}
 .hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;padding:22px var(--bok) 12px;font-size:var(--f22);line-height:1.2}
 .hd h2{font-weight:800}
 .hd b{margin-left:auto;font-size:min(var(--f22),8vw);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .uwaga{color:var(--czerwony);font-weight:700;padding:0 var(--bok) 12px}
-.droga{position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 112px)}
+.droga{position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
 .droga::before{content:"";position:absolute;left:var(--bok);top:0;bottom:0;width:56px;background:repeating-linear-gradient(#fff 0 18px,transparent 18px 34px) 50% 6px/4px 100% no-repeat,var(--asfalt)}
 .dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:64px;grid-template-columns:56px minmax(0,1fr);font-size:var(--f17);font-weight:800}
 .dzien>span:last-child{padding-top:.2em}
@@ -186,7 +208,7 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 .ekran input{flex:1 1 0;min-width:0;height:4.25rem;padding:.2em 0 0;border:0;background:none;outline:0;box-shadow:none;color:#fff;font-weight:800;font-size:min(var(--f56),calc((var(--sz) - 160px)/(var(--n,3)*.64)));line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums;caret-color:var(--zolty)}
 .ekran input::placeholder{color:#8B979D;opacity:1}
 .ekran:focus-within{box-shadow:0 0 0 2px var(--tlo),0 0 0 4px var(--asfalt)}
-.ekran select,.wal{flex:none;width:88px;height:48px;padding:.2em 28px 0 12px;border:0;border-radius:6px;font-weight:800;font-size:var(--f22)}
+.ekran select,.wal{flex:none;width:88px;height:48px;padding:.2em 28px 0 12px;border:0;border-radius:6px;font-weight:800;font-size:min(var(--f22),24px)}
 .ekran select{color:#fff;background-color:#3A4347;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E");background-position:right 9px center;background-size:12px 8px}
 .ekran select:focus-visible{outline-color:var(--zolty);outline-offset:0;box-shadow:none}
 .ekran option{color:var(--asfalt);background:#fff}
@@ -211,8 +233,38 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:4px 10px 4px 6px;border-radius:8px;font-weight:700;box-shadow:inset 0 0 0 2px var(--slup);color:var(--szary)}
 .chip.jest{background:var(--bialy);color:var(--asfalt);box-shadow:inset 0 0 0 2px var(--tablica)}
 .chip>span:not(.tarcza){padding-top:.2em;min-width:0;overflow-wrap:anywhere;line-height:1.15}
+.chip small{font-size:var(--f13);font-weight:600;color:var(--szary);white-space:nowrap}
+.chip:not(.jest,.dod){background:var(--bialy);color:var(--asfalt);padding-inline:12px}
+.chip:not(.jest,.dod)[aria-pressed=true]{background:var(--tablica);color:#fff;box-shadow:inset 0 0 0 2px var(--tablica),inset 0 0 0 3.5px #fff}
+.chip[aria-pressed=true] small{color:#fff}
 .chip svg{flex:none;width:16px;height:16px}
-#ts .chip::after{content:"+";font-size:var(--f22);line-height:1;padding-top:.1em;color:var(--tablica)}
+#ts .chip::after,.dod::after{content:"+";font-size:var(--f22);line-height:1;padding-top:.1em;color:var(--tablica)}
+/* „+ Osoba” */
+.dopisz .tarcza{background:none;color:var(--tablica);font-size:var(--f30)}
+.dopisz .tarcza::after{border-style:dashed}
+.kaf.dopisz{color:var(--tablica);font-weight:700}
+.nowa{padding-top:10px}
+#cz~#cn{margin-top:4px;text-decoration:none}
+.sklady{margin:0 0 8px!important}
+/* przejazd */
+.cel{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px;margin-bottom:4px;align-items:end}
+.cel.rowno{grid-template-columns:1fr 1fr;margin-bottom:18px}
+.cel label{display:block;font-weight:700;margin-bottom:6px;line-height:1.25;overflow-wrap:anywhere}
+.cel~.f{margin-top:12px}
+.zwin{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;min-height:48px;border-top:1.5px solid var(--kreska);font-weight:600}
+.zwin span{padding-top:.2em;min-width:0}
+.za{font-weight:600;font-size:var(--f17);margin-bottom:8px}
+/* rodzaj wyjazdu: dwa znaki, świeci wybrany */
+.rodzaj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:8px;margin-bottom:18px}
+.rodzaj button{position:relative;min-height:76px;padding:14px 14px 10px;border-radius:12px;background:var(--bialy);color:var(--szary);line-height:1.2;font-weight:600;font-size:var(--f13)}
+.rodzaj button::before{content:"";position:absolute;inset:3px;border:2.5px solid;border-radius:9px;pointer-events:none}
+.rodzaj b{display:block;font-size:var(--f17);font-weight:800;margin-bottom:2px}
+.rodzaj [aria-pressed=true]{background:var(--tablica);color:#fff}
+/* miesiące osoby: wybrany ma pasek z boku */
+.okresy .row small{margin:0}
+.okresy .row[aria-pressed=true]{padding-left:13px;box-shadow:inset 5px 0 var(--tablica)}
+.okresy .row[aria-pressed=true]:focus-visible{outline-offset:-3px}
+.okresy .row[aria-pressed=true] .m{color:var(--tablica)}
 .spl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .spl .lb{margin:0;padding-top:.2em}
 .am{display:flex;align-items:center;gap:10px;margin-top:6px}

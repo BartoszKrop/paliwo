@@ -2,6 +2,7 @@
 
 Prosta aplikacja do dzielenia kosztów wyjazdu. Dane są w telefonie (`localStorage`), więc działa bez zasięgu, a po wpisaniu kodu zapisują się też w Supabase (projekt Eventura, tabele `paliwo_*`) z historią wersji.
 
+- pobyt rozliczany co miesiąc: szybkie przejazdy, stałe trasy, składy osób, zaległe miesiące
 - wyjazdy z osobami, wydatki po równo, dla wybranych osób albo po kwotach
 - paliwo z trasy: kilometry × spalanie × cena litra
 - waluty z kursem EBC z dnia wydatku (frankfurter.dev), kurs można wpisać ręcznie

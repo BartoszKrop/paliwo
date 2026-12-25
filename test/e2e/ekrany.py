@@ -32,8 +32,8 @@ with P() as p:
     q.click("#ad"); q.click("#fb"); q.fill("#fk","600"); q.fill("#fl","7,2"); q.fill("#fp","6,45"); assert q.input_value("#ca")=="278,64"
     q.click("#ft"); assert q.get_attribute("#ft","aria-pressed")=="true" and q.input_value("#ca")=="557,28" and "1200 km" in q.inner_text("#fs")
     q.click("#ft"); assert q.input_value("#ca")=="278,64"; q.click("#ft"); q.click("dialog .pri")
-    assert dane()["trips"][0]["costs"][0]["fu"]=={"km":1200,"l":7.2,"p":6.45} and dane()["fuel"]=={"l":7.2}
-    q.click("[data-c]"); assert q.input_value("#fk")=="1200" and q.get_attribute("#ft","aria-pressed")=="false" and q.input_value("#ca")=="557,28"; q.click("#cx")
+    assert dane()["trips"][0]["costs"][0]["fu"]=={"km":1200,"l":7.2,"p":6.45,"r":1} and dane()["fuel"]=={"l":7.2}
+    q.click("[data-c]"); assert q.input_value("#fk")=="600" and q.get_attribute("#ft","aria-pressed")=="true" and "1200 km" in q.inner_text("#fs") and q.input_value("#ca")=="557,28"; q.click("#cx")
     cost("60","Karnet","CHF",by="Ola",off=["Kuba"])
     q.click("#ad"); assert q.input_value("#cc")=="CHF"; q.select_option("#cc","PLN"); q.fill("#ca","100"); q.click("#cs >> text=Jedzenie"); assert q.input_value("#cw")=="Jedzenie" and not q.is_visible("#fb"); q.click("#cm")
     q.fill("#cz .am:nth-child(1) input","40"); q.click("dialog .pri"); assert "sumują" in q.inner_text("#er")
@@ -93,5 +93,6 @@ with P() as p:
     # klawiatura na ekranie: kwota i „Dodaj” nadal widoczne
     q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
     for s in("#ca","dialog .pri"): r=q.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)
+    exec(open(__file__.replace("ekrany.py","pobyt.py")).read())
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu
     errs=[e for e in errs if "ERR_INTERNET_DISCONNECTED" not in e]; print("errs",errs); assert not errs

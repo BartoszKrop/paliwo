@@ -6,7 +6,7 @@ with P() as p:
     def telefon(**k):
         c=b.new_context(**{"viewport":{"width":390,"height":844},"device_scale_factor":2,"locale":"pl-PL",**k})
         # nic nie wychodzi do prawdziwych baz ani usług; dokładniejsze trasy dodane później mają pierwszeństwo
-        for u in("supabase.co","e-control.at","open-meteo.com","google.com","tcs.ch"): c.route(re.compile(r"^https://([\w.-]+\.)?"+re.escape(u)+"/"),lambda r:r.abort())
+        for u in("supabase.co","e-control.at","open-meteo.com","komoot.io","project-osrm.org","openstreetmap.de","openvan.camp","google.com","tcs.ch"): c.route(re.compile(r"^https://([\w.-]+\.)?"+re.escape(u)+"/"),lambda r:r.abort())
         c.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"PLN":4.5}}))
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     c,q=telefon(); q.goto(B)

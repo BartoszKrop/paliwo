@@ -1,4 +1,4 @@
-/* Ceny paliw. Stacje: tylko Austria (E-Control, bez klucza). Kraje: tygodniowe średnie UE z ceny.json (tools/ceny.py). Szwajcaria i Liechtenstein nie mają otwartych danych. */
+/* Ceny paliw. Stacje: tylko Austria (E-Control, bez klucza). Kraje: tygodniowe średnie UE z ceny.json (tools/ceny.py). Liechtenstein i Szwajcaria: tygodniowe średnie OpenVan.camp (w CHF), też w ceny.json. */
 const KEY = "paliwo.ceny";
 let M = {};
 try { M = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -13,7 +13,7 @@ async function get(u, o) {
   finally { clearTimeout(t); }
 }
 const txt = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-export const KRAJE = { AT: "Austria", DE: "Niemcy", CZ: "Czechy", PL: "Polska", SK: "Słowacja", IT: "Włochy", SI: "Słowenia", HU: "Węgry", HR: "Chorwacja", FR: "Francja", NL: "Holandia", BE: "Belgia", LU: "Luksemburg", DK: "Dania", SE: "Szwecja", ES: "Hiszpania" };
+export const KRAJE = { AT: "Austria", DE: "Niemcy", CZ: "Czechy", PL: "Polska", SK: "Słowacja", IT: "Włochy", SI: "Słowenia", HU: "Węgry", HR: "Chorwacja", FR: "Francja", NL: "Holandia", BE: "Belgia", LU: "Luksemburg", DK: "Dania", SE: "Szwecja", ES: "Hiszpania", LI: "Liechtenstein", CH: "Szwajcaria" };
 
 /* stacje w Austrii najbliżej punktu; API podaje ceny tylko najtańszych, reszta ma cena: null. rodzaj: "p" benzyna, "d" diesel */
 export function czytajStacje(a) {
@@ -30,18 +30,73 @@ export async function stacje(lat, lng, rodzaj) {
   const l = czytajStacje(await get(`https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&fuelType=${rodzaj === "d" ? "DIE" : "SUP"}&includeClosed=true`));
   return { kiedy: Date.now(), l };
 }
-export async function miejsca(q) {
-  const j = await get(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.trim().slice(0, 60))}&count=6&language=pl&format=json`);
-  return (j.results || []).map(r => ({ n: txt(r.name, 40), kraj: r.country_code, region: txt(r.admin1, 40), lat: r.latitude, lng: r.longitude }));
+/* podpowiedzi miejsc: miejscowości po polsku (Open-Meteo), adresy i sklepy (Photon, OpenStreetMap); blisko = { lat, lng } */
+export function czytajMiejsca(om, ph) {
+  const out = [], juz = new Set(), add = m => { const k = m.n.toLowerCase() + Math.round(m.lat * 50) + "," + Math.round(m.lng * 50); if (m.n && isFinite(m.lat) && isFinite(m.lng) && !juz.has(k)) { juz.add(k); out.push(m); } };
+  const M = ((om && om.results) || []).map(r => ({ n: txt(r.name, 40), kraj: txt(r.country_code, 2).toUpperCase(), region: txt(r.admin1, 40), lat: +r.latitude, lng: +r.longitude }));
+  const P = ((ph && ph.features) || []).filter(f => f && f.geometry && f.properties).map(({ geometry: g, properties: p }) => {
+    const ulica = [p.street, p.housenumber].filter(Boolean).join(" ");
+    return { n: txt(p.name || ulica, 40), kraj: txt(p.countrycode, 2).toUpperCase(), region: txt([p.name && ulica, p.city || p.county || p.state].filter((x, i, a) => x && x !== p.name && a.indexOf(x) === i).join(", "), 60), lat: +g.coordinates[1], lng: +g.coordinates[0] };
+  });
+  M.slice(0, 3).forEach(add); P.slice(0, 5).forEach(add); M.slice(3).forEach(add);
+  return out.slice(0, 7);
+}
+export async function miejsca(q, blisko) {
+  const s = encodeURIComponent(q.trim().slice(0, 60)), nic = () => null;
+  const [om, ph] = await Promise.all([
+    get(`https://geocoding-api.open-meteo.com/v1/search?name=${s}&count=6&language=pl&format=json`).catch(nic),
+    get(`https://photon.komoot.io/api/?q=${s}&limit=5${blisko ? `&lat=${(+blisko.lat).toFixed(3)}&lon=${(+blisko.lng).toFixed(3)}` : ""}`).catch(nic)
+  ]);
+  if (!om && !ph) throw new Error("Nie udało się wyszukać miejsca");
+  return czytajMiejsca(om, ph);
+}
+/* kilometry autem w jedną stronę (OpenStreetMap); wynik zostaje w telefonie */
+export const VADUZ = { n: "Vaduz", lat: 47.141, lng: 9.5209 };
+export async function trasa(a, b) {
+  const p = x => (+x.lng).toFixed(4) + "," + (+x.lat).toFixed(4), k = p(a) + ";" + p(b);
+  M.trasy ||= {};
+  if (M.trasy[k]) return M.trasy[k];
+  for (const u of ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"]) {
+    try {
+      const m = (await get(u + k + "?overview=false")).routes[0].distance;
+      if (!(m > 0)) continue;
+      const v = Math.max(0.1, Math.round(m / 100) / 10), ks = Object.keys(M.trasy);
+      if (ks.length > 80) delete M.trasy[ks[0]];
+      M.trasy[k] = v; keep();
+      return v;
+    } catch {}
+  }
+  throw new Error("Nie udało się policzyć trasy");
+}
+/* którą cenę wziąć: stacja z ceną najbliżej celu (do 15 km), inaczej średnia kraju celu; Liechtenstein i Szwajcaria tylko, gdy taniej.
+   kurs = ile EUR za 1 CHF. Zwraca { cena, cu, eur, skad, typ: "stacja"|"kraj", inne: [{ kraj, cena, cu, eur }] } albo null */
+export function wybierz(l, sr, cel, rodzaj, kurs) {
+  const opc = [], kraj = k => {
+    const x = sr && sr[k], c = x && x[rodzaj];
+    if (!c) return null;
+    const cu = x.cu || "EUR", eur = cu === "EUR" ? c : cu === "CHF" && kurs > 0 ? c * kurs : null;
+    return eur ? { typ: "kraj", kraj: k, skad: KRAJE[k], cena: c, cu, eur } : null;
+  };
+  const st = (l || []).filter(s => s.cena && s.km != null && s.km <= 15).sort((a, b) => a.km - b.km)[0];
+  if (st) opc.push({ typ: "stacja", kraj: "AT", skad: st.n + (st.m ? ", " + st.m : ""), cena: st.cena, cu: "EUR", eur: st.cena, st });
+  else if (cel && cel.kraj !== "LI" && cel.kraj !== "CH" && kraj(cel.kraj)) opc.push(kraj(cel.kraj));
+  const po = ["LI", "CH"].map(kraj).filter(Boolean), naj = [...opc, ...po].sort((a, b) => a.eur - b.eur)[0];
+  return naj ? { ...naj, inne: [...opc, ...po].filter(x => x !== naj) } : null;
+}
+export async function cenaDla(cel, rodzaj, kurs) {
+  const nic = () => null, [s, sr] = await Promise.all([stacje(cel.lat, cel.lng, rodzaj).catch(nic), kraje().catch(nic)]);
+  const w = wybierz(s && s.l, sr, cel, rodzaj, kurs);
+  if (!w) throw new Error("Nie udało się pobrać ceny");
+  return s ? w : { ...w, bezStacji: true }; /* lista stacji nie przyszła: to tylko średnia, być może z pamięci */
 }
 export const tutaj = () => new Promise((ok, zle) => navigator.geolocation
   ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), e => zle(new Error(e.code === 1 ? "Brak zgody na lokalizację" : "Nie udało się ustalić położenia")), { timeout: 12000, maximumAge: 300000 })
   : zle(new Error("Ten telefon nie podaje położenia")));
-/* { AT: { od: "2026-12-14", p, d } }; bez sieci ostatnio pobrane */
+/* { AT: { od: "2026-12-14", p, d }, LI: { od, p, d, cu: "CHF" } }; bez cu to EUR; bez sieci ostatnio pobrane */
 export async function kraje() {
   try { const j = await get("ceny.json", { cache: "no-store" }); if (j && j.kraje) { M.kraje = j.kraje; keep(); } } catch (e) { if (!M.kraje) throw e; }
   return M.kraje;
 }
-/* ostatnio wybrane miejsce i rodzaj paliwa */
-export const pamiec = () => ({ rodzaj: M.rodzaj || "", miejsce: M.miejsce || null });
+/* ostatnio wybrane miejsce i rodzaj paliwa; start = kiedy zmieniono start pobytu */
+export const pamiec = () => ({ rodzaj: M.rodzaj || "", miejsce: M.miejsce || null, start: M.start || {} });
 export function zapamietaj(o) { Object.assign(M, o); keep(); }

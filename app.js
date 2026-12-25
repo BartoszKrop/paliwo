@@ -185,7 +185,7 @@ function tripView(caly) {
     ${t.settle.length ? `<details id="d2"><summary>Oddane (${t.settle.length})</summary>${[...t.settle].reverse().map(s => `<div class="para"><div class="row"><span class="m kier"><span class="sr">${esc(nm(s.from))}, ${esc(nm(s.to))}</span>${tarcza(s.from)}${IK.strzalka}${tarcza(s.to)}<small>${new Date(s.at).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}</small></span><span class="v">${fmt(Math.round(s.a * 100), t.cur)}</span></div><button class="btn maly" data-un="${esc(s.id)}">Cofnij</button></div>`).join("")}</details>` : ""}
   </section>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? "Wydatki" : "Brak wydatków"}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${missing ? `<p class="uwaga">Bez kursu: ${missing}. Nie wliczone do sumy.</p>` : ""}<div class="droga">${costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
-  <div class="bar">${m ? `<div class="dwa"><button class="btn" id="ad">Wydatek</button><button class="btn pri" id="ar">Dodaj przejazd</button></div>` : `<button class="btn pri" id="ad">Dodaj wydatek</button>`}</div>`;
+  <div class="bar">${m ? `<div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>Przejazd</span></button><button class="btn pri" id="ad">${IK.wozek}<span>Wydatek</span></button></div>` : `<button class="btn pri" id="ad">Dodaj wydatek</button>`}</div>`;
   if (suma && tenSam && bylo.kwota && bylo.kwota !== suma) przewin($("#ile"), bylo.kwota);
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
@@ -353,14 +353,14 @@ function zapisz(blob, nazwa) {
 }
 
 function tripForm(t) {
-  let ren = null, mies = !!(t && t.mies);
+  let ren = null, mies = !!(t && t.mies), dom = null;
   const names = (t ? t.ppl.filter(p => p !== "me") : []).map(p => ({ n: nm(p), id: p, lock: used(t, p) }));
   okno({
     title: t ? "Edytuj wyjazd" : "Nowy wyjazd",
     body: `<div class="rodzaj" id="tk" role="group" aria-label="Rodzaj">${[["Krótki wyjazd", "rozliczany na końcu"], ["Pobyt", "rozliczany co miesiąc"]].map(([n, o], i) => `<button type="button" data-y="${i}" aria-pressed="${mies === !!i}"><b>${n}</b><span>${o}</span></button>`).join("")}</div>
     <div class="f"><label for="tn">Nazwa</label><input class="in" id="tn" maxlength="60" value="${esc(t ? t.name : "")}" placeholder="np. Zillertal"></div>
     <div class="f"><label for="tp" id="tq"></label><div class="ln"><input class="in" id="tp" maxlength="24" placeholder="Imię" enterkeyhint="done"><button type="button" class="btn" id="ta">Dodaj</button></div><div class="chips" id="tl"></div><div class="chips" id="ts"></div></div>
-    <div class="f"><label for="tc">Waluta rozliczenia</label><select class="in" id="tc" ${t && (t.costs.length || t.settle.length) ? "disabled" : ""}>${opts(CUR, t ? t.cur : "PLN")}</select></div>`,
+    <div class="f"><label for="tc">Waluta rozliczenia</label><select class="in" id="tc" ${t && (t.costs.length || t.settle.length) ? "disabled" : ""}>${opts(CUR, t ? t.cur : "PLN")}</select></div>${t ? `<div id="dom">${poleStartu(t.dom || ceny.VADUZ)}</div>` : ""}`,
     foot: `${t ? '<button type="button" class="btn bad" id="dl">Usuń</button>' : ""}<button class="btn pri">${t ? "Zapisz" : "Utwórz"}</button>`,
     submit: () => {
       if ($("#tp").value.trim() && !add()) return "Ta osoba już jest";
@@ -371,6 +371,7 @@ function tripForm(t) {
         t = Object.assign(T(t.id) || t, { name, ppl, cur: $("#tc").value });
         if (mies) t.mies = 1;
         else delete t.mies;
+        if (dom) { t.dom = dom; ceny.zapamietaj({ start: { ...ceny.pamiec().start, [t.id]: Date.now() } }); }
       } else {
         t = { id: uid(), name, cur: $("#tc").value, at: Date.now(), ppl, ...(mies ? { mies: 1 } : {}), costs: [], settle: [] };
         S.trips.push(t);
@@ -416,7 +417,9 @@ function tripForm(t) {
     [...$("#tk").children].forEach((b, i) => press(b, mies === !!i));
     $("#tq").textContent = mies ? "Osoby (można dodać później)" : "Kto jedzie poza Tobą";
     $("#tn").placeholder = mies ? "np. Vaduz" : "np. Zillertal";
+    if (t) $("#dom").hidden = !mies;
   };
+  if (t) startem(() => t.dom || ceny.VADUZ, d => (dom = d));
   $("#tk").onclick = e => { const b = e.target.closest("[data-y]"); if (b) { mies = b.dataset.y === "1"; opis(); } };
   opis();
   $("#ta").onclick = () => { add(); $("#tp").focus(); };
@@ -452,26 +455,28 @@ async function rate(cu, base, dt) {
 }
 
 /* ---------- ceny paliw: drugie okno, wpis pod spodem zostaje nietknięty ---------- */
-const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "B", LU: "L", SE: "S", ES: "E" },
+const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "B", LU: "L", SE: "S", ES: "E", LI: "FL" },
   naklejka = k => `<span class="naklejka" aria-hidden="true">${esc(NAKLEJKA[k] || k)}</span>`,
+  zew = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`,
   swiezeStacje = new Map();
-/* uzyj(cena w EUR): tylko gdy okno otwarto z wpisu */
-function pricesForm(uzyj) {
-  let { rodzaj, miejsce } = ceny.pamiec(), kraje = null, seq = 0, szuka = 0, tm;
+/* uzyj(cena, waluta, skąd): tylko gdy okno otwarto z wpisu; cel = miejsce wybrane w przejeździe */
+function pricesForm(uzyj, cel) {
+  let { rodzaj, miejsce } = ceny.pamiec(), kraje = null, kurs = null, seq = 0;
+  if (cel) miejsce = { n: cel.n, lat: cel.lat, lng: cel.lng };
   okno2("Ceny paliw", `<div class="rodzaj paliwa" id="pr" role="group" aria-label="Paliwo"><button type="button" data-y="p" aria-pressed="false"><b>Benzyna</b></button><button type="button" data-y="d" aria-pressed="false"><b>Diesel</b></button></div>
     <div id="pc"><h3>Stacje w Austrii</h3>
     <div class="ln szukaj"><input class="in" id="pm" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Miejscowość" aria-label="Miejscowość" value="${esc(miejsce && !miejsce.tu ? miejsce.n : "")}"><button type="button" class="btn" id="pt" aria-pressed="${!!(miejsce && miejsce.tu)}">${IK.tutaj}<span>Blisko mnie</span></button></div>
     <div id="ps"></div><div class="err" id="pe" role="alert"></div><div id="pl" aria-live="polite"></div>
     <h3>Średnie w krajach</h3><div id="pk"></div>
-    <a class="row obce" href="https://benzin.tcs.ch" target="_blank" rel="noopener noreferrer">${naklejka("CH")}${naklejka("FL")}<span class="m">Ceny w Szwajcarii</span>${IK.strzalka}</a></div>
-    <p class="zrodla">Źródła: E-Control, Komisja Europejska, Open-Meteo</p>`);
-  const ps = $("#ps"), pe = $("#pe"), pl = $("#pl"), pk = $("#pk"), pm = $("#pm"), wez = x => { uzyj(x); dlg2.close(); };
+    <a class="row obce" href="https://benzin.tcs.ch" target="_blank" rel="noopener noreferrer">${naklejka("CH")}<span class="m">Stacje w Szwajcarii</span>${IK.strzalka}</a></div>
+    <p class="zrodla">Źródła: E-Control, Komisja Europejska, ${zew("https://openvan.camp/", "OpenVan.camp")} (CC BY 4.0), Open-Meteo, ${zew("https://www.openstreetmap.org/copyright", "OpenStreetMap")}</p>`);
+  const ps = $("#ps"), pe = $("#pe"), pl = $("#pl"), pk = $("#pk"), pm = $("#pm"), wez = d => { uzyj(+d.u, d.cu, d.n); dlg2.close(); };
   const pylon = l => {
     const z = l.filter(s => s.cena), bez = l.length - z.length, blisko = Math.min(...l.map(s => s.km ?? 0)), naj = z.find(s => s.otwarte) || z[0];
     if (!l.length || blisko > 40) return `<p class="pusto">W pobliżu nie ma austriackich stacji</p>`;
     if (!z.length) return `<p class="pusto">Żadna stacja w pobliżu nie podała ceny</p>`;
     return `<div class="pylon">${z.map((s, i) => `<div class="stacja${s === naj ? " naj" : ""}"><button type="button" data-i="${i}" aria-expanded="false"><span class="m"><b>${esc(s.n)}</b><small>${[esc(s.m), s.km == null ? "" : s.km.toLocaleString("pl-PL", { maximumFractionDigits: 1 }) + "\u00a0km", s.otwarte ? "otwarte" : "zamknięte"].filter(Boolean).join(", ")}</small></span>${cenaL(s.cena)}</button>
-      <div class="akcje" hidden><p>${esc([s.adres, s.m].filter(Boolean).join(", "))}</p><div class="acts"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${+s.lat},${+s.lng}" target="_blank" rel="noopener noreferrer">Nawiguj</a>${uzyj ? `<button type="button" class="btn pri" data-u="${+s.cena}">Użyj ceny</button>` : ""}</div></div></div>`).join("")}</div>${bez ? `<p class="bez">+${bez} bez ceny</p>` : ""}`;
+      <div class="akcje" hidden><p>${esc([s.adres, s.m].filter(Boolean).join(", "))}</p><div class="acts"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${+s.lat},${+s.lng}" target="_blank" rel="noopener noreferrer">Nawiguj</a>${uzyj ? `<button type="button" class="btn pri" data-u="${+s.cena}" data-cu="EUR" data-n="${esc(s.n + (s.m && !s.n.toLowerCase().includes(s.m.toLowerCase()) ? ", " + s.m : "") + ", dziś")}">Użyj ceny</button>` : ""}</div></div></div>`).join("")}</div>${bez ? `<p class="bez">+${bez} bez ceny</p>` : ""}`;
   };
   const wczytaj = async () => {
     if (!miejsce || !rodzaj) return void (pl.innerHTML = "");
@@ -491,16 +496,16 @@ function pricesForm(uzyj) {
   };
   const srednie = () => {
     if (!kraje || !rodzaj) return;
-    const w = k => { const x = kraje[k][rodzaj], n = ceny.KRAJE[k] || k; return `<div class="row kraj">${naklejka(k)}<span class="m">${esc(n)}</span>${cenaL(x)}${uzyj ? `<button type="button" class="btn maly" data-u="${+x}" aria-label="Użyj ceny: ${esc(n)}">Użyj</button>` : ""}</div>`; },
-      mam = Object.keys(kraje).filter(k => /^[A-Z]{2}$/.test(k) && kraje[k] && kraje[k][rodzaj] > 0), gl = ["AT", "DE", "CZ", "PL"].filter(k => mam.includes(k)), inne = mam.filter(k => !gl.includes(k)),
-      od = mam.map(k => kraje[k].od).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort().pop();
+    const w = k => { const x = kraje[k][rodzaj], cu = kraje[k].cu || "EUR", n = ceny.KRAJE[k] || k; return `<div class="row kraj">${naklejka(k)}<span class="m">${esc(n)}${cu === "EUR" ? "" : `<small>w ${esc(cu)}${kurs ? `, czyli ${(x * kurs).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : ""}</small>`}</span>${cenaL(x, (cu === "EUR" ? "€" : esc(cu)) + " za litr")}${uzyj ? `<button type="button" class="btn maly" data-u="${+x}" data-cu="${esc(cu)}" data-n="${esc(n)}, średnia z tygodnia" aria-label="Użyj ceny: ${esc(n)}">Użyj</button>` : ""}</div>`; },
+      mam = Object.keys(kraje).filter(k => /^[A-Z]{2}$/.test(k) && kraje[k] && kraje[k][rodzaj] > 0 && [undefined, "EUR", "CHF"].includes(kraje[k].cu)), gl = ["AT", "LI", "CH", "DE", "CZ", "PL"].filter(k => mam.includes(k)), inne = mam.filter(k => !gl.includes(k)),
+      od = mam.filter(k => !kraje[k].cu).map(k => kraje[k].od).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort().pop();
     pk.innerHTML = `${od ? `<p class="od">€ za litr, tydzień od ${esc(date(od, { day: "numeric", month: "long" }))}</p>` : ""}<div class="panel">${gl.map(w).join("")}${inne.length ? `<details><summary>Inne kraje</summary>${inne.map(w).join("")}</details>` : ""}</div>`;
   };
   const wybierz = m => {
     miejsce = m;
     ceny.zapamietaj({ miejsce });
-    szuka++;
-    ps.innerHTML = pe.textContent = "";
+    stop();
+    pe.textContent = "";
     pm.value = m.tu ? "" : m.n;
     press($("#pt"), m.tu);
     wczytaj();
@@ -513,19 +518,8 @@ function pricesForm(uzyj) {
   };
   $("#pr").onclick = e => { const b = e.target.closest("[data-y]"); if (b) { rodzaj = b.dataset.y; ceny.zapamietaj({ rodzaj }); paliwo(); } };
   /* miejscowość tylko z listy podpowiedzi */
-  const podpowiedz = async () => {
-    const q = pm.value.trim(), my = ++szuka;
-    if (q.length < 2) return void (ps.innerHTML = "");
-    try {
-      const l = await ceny.miejsca(q);
-      if (my !== szuka || !ps.isConnected) return;
-      ps.innerHTML = l.length ? `<div class="panel">${l.map((m, i) => `<button type="button" class="row" data-j="${i}"><span class="m">${esc(m.n)}<small>${esc([m.region, ceny.KRAJE[m.kraj] || m.kraj].filter(Boolean).join(", "))}</small></span></button>`).join("")}</div>` : `<p class="pusto">Nie ma takiej miejscowości</p>`;
-      ps.querySelectorAll("[data-j]").forEach(b => (b.onclick = () => { const m = l[b.dataset.j]; wybierz({ n: m.n, lat: m.lat, lng: m.lng }); }));
-    } catch { if (my === szuka && ps.isConnected) { ps.innerHTML = ""; pe.textContent = "Nie udało się wyszukać miejscowości"; } }
-  };
-  pm.oninput = () => { pe.textContent = ""; clearTimeout(tm); tm = setTimeout(podpowiedz, 300); };
+  const stop = podpowiadaj(pm, ps, { od: 2, brak: "Nie ma takiej miejscowości", blad: x => (pe.textContent = x), wybrano: m => wybierz({ n: m.n, lat: m.lat, lng: m.lng }) });
   pm.onfocus = () => pm.select();
-  pm.onkeydown = e => { if (e.key === "Enter") { clearTimeout(tm); podpowiedz(); } };
   $("#pt").onclick = async e => {
     const b = e.currentTarget;
     b.disabled = true;
@@ -537,18 +531,19 @@ function pricesForm(uzyj) {
   };
   dlg2.querySelector(".tresc").onclick = e => {
     const u = e.target.closest("[data-u]"), s = e.target.closest("[data-i]");
-    if (u && uzyj) return wez(+u.dataset.u);
+    if (u && uzyj) return wez(u.dataset);
     if (!s) return;
     const on = s.getAttribute("aria-expanded") !== "true";
     pl.querySelectorAll("[data-i]").forEach(b => { b.setAttribute("aria-expanded", b === s && on); b.nextElementSibling.hidden = !(b === s && on); });
   };
   paliwo();
+  kursCHF().then(v => { kurs = v; if (pk.isConnected) srednie(); });
   ceny.kraje().then(k => { kraje = k; if (pk.isConnected) srednie(); }, () => { if (pk.isConnected) pk.innerHTML = `<p class="pusto">Nie udało się pobrać cen</p>`; });
 }
 /* cena z listy do otwartego wpisu; zdarzenia uruchamiają zwykłe przeliczenie i znacznik niezapisanych zmian */
-const wpiszCene = x => {
+const wpiszCene = (x, cu) => {
   const cc = $("#cc"), fp = $("#fp");
-  if (cc.value !== "EUR") { cc.value = "EUR"; cc.dispatchEvent(new Event("change", { bubbles: true })); }
+  if (cc.value !== cu) { cc.value = cu; cc.dispatchEvent(new Event("change", { bubbles: true })); }
   fp.value = inp(x);
   fp.dispatchEvent(new Event("input", { bubbles: true }));
 };
@@ -724,6 +719,9 @@ function kwoty(t, c, sum, odRazu) {
       if (r.v) { el.value = inp(r.v); old = !!r.old; }
       sum();
     },
+    /* waluta zmieniona: kurs od nowa */
+    kursOd() { man = false; seq++; $("#cr").value = ""; k.pobierz(); },
+    waluta(cu) { const cc = $("#cc"); if (cc.value !== cu && CUR.includes(cu)) { cc.value = cu; k.kursOd(); } },
     /* tekst błędu albo początek wpisu */
     wpis(w) {
       const a = r2(num($("#ca").value)), cu = $("#cc").value, fr = num($("#cr").value), dt = $("#cd").value;
@@ -735,7 +733,7 @@ function kwoty(t, c, sum, odRazu) {
   };
   $("#ca").oninput = sum;
   $("#cr").oninput = () => { man = true; old = false; sum(); };
-  $("#cc").onchange = () => { man = false; sum(); k.pobierz(); };
+  $("#cc").onchange = () => { k.kursOd(); sum(); };
   $("#cd").onchange = k.pobierz;
   $("#db").onclick = () => { const d = $("#cd"); $("#db").hidden = true; d.hidden = false; d.focus(); try { d.showPicker(); } catch {} };
   if (c) $("#dl").onclick = () => {
@@ -880,7 +878,7 @@ function costForm(t, c) {
         if (!o.sp.length) return "Zaznacz, na kogo dzielimy";
       }
       const [km, l, p] = polaTrasy(rt);
-      if (fuel && isFuel() && km > 0 && l > 0 && p > 0) { o.fu = { km, l, p, ...(rt ? { r: 1 } : {}) }; S.fuel = { l }; }
+      if (fuel && isFuel() && km > 0 && l > 0 && p > 0) { o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(fu && fu.c && o.w === c.w ? { c: fu.c } : {}) }; S.fuel = { l }; }
       zapiszKoszt(t, o);
     }
   });
@@ -936,28 +934,94 @@ function costForm(t, c) {
   if (!c) { k.pobierz(); ca.focus({ preventScroll: true }); }
 }
 
-/* przejazd: trasa, pasażerowie, „Dodaj”. Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. */
+/* podpowiedzi miejsc pod polem; starsza odpowiedź nigdy nie zastępuje nowszej */
+function podpowiadaj(pole, box, { blisko, wybrano, blad = () => {}, od = 3, brak = "" }) {
+  let nr = 0, tm, l = [];
+  const stop = () => { clearTimeout(tm); nr++; l = []; box.innerHTML = ""; };
+  const szukaj = async () => {
+    const q = pole.value.trim(), my = ++nr;
+    if (q.length < od) return stop();
+    try {
+      const x = await ceny.miejsca(q, blisko?.());
+      if (my !== nr || !box.isConnected) return;
+      l = x;
+      box.innerHTML = l.length ? `<div class="panel">${l.map((m, i) => `<button type="button" class="row" data-j="${i}"><span class="m">${esc(m.n)}<small>${esc([m.region, ceny.KRAJE[m.kraj] || m.kraj].filter(Boolean).join(", "))}</small></span></button>`).join("")}</div>` : brak ? `<p class="pusto">${brak}</p>` : "";
+    } catch (e) { if (my === nr && box.isConnected) { stop(); blad(e.message); } }
+  };
+  const wez = m => { stop(); wybrano(m); };
+  pole.addEventListener("input", () => { blad(""); nr++; clearTimeout(tm); if (pole.value.trim().length < od) stop(); else tm = setTimeout(szukaj, 350); });
+  pole.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); /* Enter wybiera miejsce, nie zapisuje wpisu */
+    if (l[0] && l[0].n.toLowerCase().startsWith(pole.value.trim().toLowerCase())) wez(l[0]);
+    else if (od < 3) { clearTimeout(tm); szukaj(); }
+    else pole.blur();
+  });
+  box.onclick = e => { const b = e.target.closest("[data-j]"); if (b) wez(l[b.dataset.j]); };
+  /* stuknięcie gdzie indziej chowa listę; przyciski dopiero po kliknięciu, żeby nie uciekły spod palca */
+  const okno = pole.closest("form,.tresc"), poza = e => { if (l.length && !box.contains(e.target) && e.target !== pole) stop(); };
+  okno.addEventListener("click", poza);
+  okno.addEventListener("focusin", e => { if (e.target.matches("input,select")) poza(e); });
+  return stop;
+}
+/* skąd się rusza: jeden wiersz „Z: Vaduz” i wyszukiwarka pod „Zmień” */
+const poleStartu = dom => `<div class="zwin skad"><span>Z: <b id="dom-n">${esc(dom.n)}</b></span><button type="button" class="lk" id="dom-b" aria-expanded="false" aria-label="Zmień miejsce startu">Zmień</button></div>
+    <div id="dom-w" hidden><div class="ln szukaj"><input class="in" id="dom-i" type="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Adres" aria-label="Skąd ruszasz"><button type="button" class="btn" id="dom-t">${IK.tutaj}<span>Jestem tu teraz</span></button></div><div id="dom-l"></div><div class="err" id="dom-e" role="alert"></div></div>`;
+function startem(blisko, po) {
+  const w = $("#dom-w"), b = $("#dom-b"), i = $("#dom-i"), e = $("#dom-e"), blad = x => (e.textContent = x);
+  const pokaz = on => { w.hidden = !on; b.setAttribute("aria-expanded", on); if (on) i.focus(); };
+  const wez = m => { if (!w.isConnected) return; const d = { n: m.n.slice(0, 60) || "Start", lat: +m.lat.toFixed(4), lng: +m.lng.toFixed(4) }; stop(); i.value = ""; $("#dom-n").textContent = d.n; pokaz(false); po(d); b.focus({ preventScroll: true }); };
+  const stop = podpowiadaj(i, $("#dom-l"), { blisko, blad, wybrano: wez, brak: "Nie ma takiego miejsca" });
+  b.onclick = () => { stop(); blad(""); pokaz(w.hidden); };
+  $("#dom-t").onclick = async ev => {
+    const t = ev.currentTarget;
+    t.disabled = true;
+    blad("");
+    try { wez({ n: "Moje miejsce", ...(await ceny.tutaj()) }); } catch (er) { blad(er.message); }
+    t.disabled = false;
+  };
+}
+const doCzasu = (p, ms) => new Promise((ok, zle) => { const t = setTimeout(() => zle(new Error("czas")), ms); p.then(ok, zle).finally(() => clearTimeout(t)); });
+/* ile euro za franka; bez sieci ostatni znany */
+let kursDnia = null;
+async function kursCHF() {
+  if (kursDnia && kursDnia.d === today()) return kursDnia.v;
+  const r = await doCzasu(rate("CHF", "EUR", today()), 2500).catch(() => null);
+  if (r && r.v && !r.old) kursDnia = { d: today(), v: r.v };
+  return (r && r.v) || S.rates.CHFEUR || null;
+}
+
+/* przejazd: cel, pasażerowie, „Dodaj”. Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. */
 function rideForm(t, c) {
-  const op = ostatniePaliwo(), fu = c ? c.fu : null, zn = fu || (op && op.fu), cu0 = c ? c.cu : op ? op.cu : t.cur,
-    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map();
+  const op = ostatniePaliwo(), fu = c ? c.fu : null, l0 = fu ? fu.l : op ? op.fu.l : S.fuel.l, cu0 = c ? c.cu : op ? op.cu : t.cur,
+    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map(),
+    dom = () => (T(t.id) || t).dom || ceny.VADUZ;
   /* stałe trasy: najczęstsze pierwsze, kilometry z ostatniego razu */
-  [...t.costs].sort(nowsze).filter(jazda).forEach(x => { const n = x.w.toLowerCase(), y = stale.get(n); if (y) y.n++; else stale.set(n, { w: x.w, km: x.fu.km, r: !!x.fu.r, n: 1 }); });
+  [...t.costs].sort(nowsze).filter(jazda).forEach(x => { const n = x.w.toLowerCase(), y = stale.get(n); if (y) { y.n++; y.c ||= x.fu.c; } else stale.set(n, { w: x.w, km: x.fu.km, r: !!x.fu.r, c: x.fu.c, at: x.at, n: 1 }); });
   const tr = [...stale.values()].sort((a, b) => b.n - a.n).slice(0, 6), zwykle = by.has("me") && sel.has("me");
   nowi = [];
   const g = grupa(t, [...sel, ...by]);
-  /* cena przepisana ze starego wpisu; znika po zmianie ceny */
-  const dni = !c && op ? Math.round((Date.parse(today()) - Date.parse(op.dt)) / 864e5) : 0;
-  let rt = c ? !!fu.r : true;
+  const dni = op ? Math.round((Date.parse(today()) - Date.parse(op.dt)) / 864e5) : 0,
+    zapas = c ? { typ: "zapis", cena: fu.p, cu: c.cu } : op ? { typ: "ost", cena: op.fu.p, cu: op.cu } : null;
+  let rt = c ? !!fu.r : true, rodzaj = ceny.pamiec().rodzaj,
+    cel = fu && fu.c ? { n: c.w, lat: fu.c.lat, lng: fu.c.lng, kraj: fu.c.k } : null, cena = zapas,
+    /* wpisane ręcznie w tym oknie; wyczyszczenie pola oddaje je z powrotem automatowi */
+    reczne = { km: false, p: false, cu: false, a: !!c && Math.abs(c.a - fuelCost(fu.km, fu.l, fu.p)) > 0.005, fr: false },
+    szuka = { km: false, p: false }, nr = { km: 0, p: 0, pole: 0 }, zMapy = 0, czeka = false, szczegoly = false, pytaj = !(l0 > 0);
   okno({
     title: c ? "Edytuj przejazd" : "Przejazd",
     body: `${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
-    ${tr.length ? `<div class="f"><div class="lb" id="lb3">Stałe trasy</div><div class="chips" id="ct" role="group" aria-labelledby="lb3">${tr.map((x, i) => `<button type="button" class="chip" data-r="${i}" aria-pressed="false"><span>${esc(x.w)} <small>${r2(x.km).toLocaleString("pl-PL")} km</small></span></button>`).join("")}</div></div>` : ""}
-    <div class="cel"><div><label for="cw">Dokąd</label><input class="in" id="cw" maxlength="60" placeholder="np. Feldkirch" autocapitalize="words" value="${c ? esc(c.w) : ""}"></div><div><label for="fk">Kilometry</label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div></div>
-    <button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>Tam i z powrotem</span><i></i></button>
+    ${poleStartu(dom())}
+    <div class="f dokad0"><label for="cw">Dokąd</label><input class="in" id="cw" maxlength="60" placeholder="np. Feldkirch" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c ? esc(c.w) : ""}"><div id="cp"></div>
+    ${tr.length ? `<div class="chips" id="ct" role="group" aria-label="Stałe trasy">${tr.map((x, i) => `<button type="button" class="chip" data-r="${i}" aria-pressed="false"><span>${esc(x.w)} <small>${r2(x.km).toLocaleString("pl-PL")} km</small></span></button>`).join("")}</div>` : ""}</div>
+    <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>Tam i z powrotem</span><i></i></button></div>
+    <div class="kme" id="ke" role="status"></div><button type="button" class="lk" id="kz" hidden></button>
+    <div class="cenad"><div class="cg" id="cg0"><div id="px"></div><div class="cl"><button type="button" class="lk" id="fb" aria-expanded="false" aria-label="Zmień cenę i spalanie">Zmień</button><button type="button" class="lk" id="fc">Ceny paliw</button></div><div id="ps0" role="status"></div></div>
+      <div class="rp" id="rp" role="group" aria-labelledby="rp0"><p id="rp0">Jakie paliwo?</p><button type="button" class="btn" data-y="p">Benzyna</button><button type="button" class="btn" data-y="d">Diesel</button></div></div>
+    <div class="por"><span id="po"></span><button type="button" class="lk" id="oc" hidden>Odśwież cenę</button></div>
+    <div class="cel rowno" id="fd"><div id="fpw"><label for="fp" id="fpl">Cena litra</label><input class="in" id="fp" inputmode="decimal" value="${zapas ? inp(zapas.cena) : ""}"></div><div id="flw"><label for="fl">Spalanie, l/100 km</label><input class="in" id="fl" inputmode="decimal" placeholder="np. 6,5" value="${inp(l0)}"></div></div>
     <div class="f"><div class="lb" id="lb2">Kto jedzie z Tobą</div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}</div>
-    <div class="zwin" id="fz"><span></span><button type="button" class="lk" id="fb" aria-label="Zmień spalanie i cenę">Zmień</button></div>
-    <div class="cel rowno" id="fd"><div><label for="fl">l/100 km</label><input class="in" id="fl" inputmode="decimal" value="${inp(zn ? zn.l : S.fuel.l)}"></div><div><label for="fp" id="fpl">Cena litra</label><input class="in" id="fp" inputmode="decimal" value="${zn ? inp(zn.p) : ""}"></div></div>
-    <div class="podcena">${linkCen}<span id="fw2">${dni > 10 ? `cena sprzed ${dni} dni` : ""}</span></div>
     <div class="zwin" id="pz"${zwykle ? "" : " hidden"}><span>Płacisz Ty</span><button type="button" class="lk" id="pb" aria-label="Zmień, kto płaci">Zmień</button></div>
     <div id="pw"${zwykle ? " hidden" : ""}><div class="f"><div class="lb" id="lb1">Kto zapłacił</div>${poleOsob("cb", "lb1")}</div><button type="button" class="przel" id="pj" aria-pressed="${sel.has("me")}"><span>Koszt dzielę też na siebie</span><i></i></button></div>
     ${poleDaty(c)}`,
@@ -965,62 +1029,212 @@ function rideForm(t, c) {
     submit: () => {
       pq.dopisz();
       pb.dopisz();
-      const [km, l, p] = polaTrasy(rt);
-      if (!(km > 0)) return "Wpisz kilometry";
-      if (!(l > 0) || !(p > 0)) { rozwin(); return "Wpisz spalanie i cenę litra"; }
-      const o = k.wpis($("#cw").value.trim() || "Przejazd");
+      /* „Dodaj” w trakcie szukania: zapisz, gdy tylko przyjdą kilometry i cena */
+      if (szuka.km || szuka.p) { czekaj(true); return null; }
+      const [km, l, p] = polaTrasy(rt), popraw = (el, s) => { sum(); el.focus(); return s; };
+      if (!(km > 0)) return popraw(fk, "Wpisz kilometry");
+      if (!(l > 0)) { pytaj = true; return popraw(fl, "Wpisz spalanie"); }
+      if (!(p > 0)) { szczegoly = true; return popraw(fp, "Wpisz cenę litra"); }
+      const o = k.wpis(cw.value.trim() || "Przejazd");
       if (typeof o === "string") return o;
       o.by = [...by][0];
       o.sp = g.ids.filter(x => sel.has(x));
       if (!o.sp.length) return "Zaznacz, kto jedzie";
-      o.fu = { km, l, p, ...(rt ? { r: 1 } : {}) };
+      o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
       S.fuel = { l };
       zapiszKoszt(t, o);
     }
   });
-  const rozwin = () => { $("#fz").hidden = true; $("#fd").hidden = false; };
-  const sum = () => {
-    const a = num($("#ca").value), cu = $("#cc").value, zl = SYM[cu] || cu, [km, l, p] = polaTrasy(rt);
-    const spal = `${inp(l)} l/100 km, ${p.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} ${zl} za litr`;
-    /* zanim jest trasa, stoi tu spalanie i cena: okno nie skacze pod palcem */
-    $("#su").textContent = !(km > 0) ? (l > 0 && p > 0 ? spal : "") : [opisTrasy(km, l), a > 0 && sel.size > 1 ? "po " + fmt(Math.round((a / sel.size) * 100), cu) : ""].filter(Boolean).join(", ");
-    $("#fz span").textContent = spal;
-    $("#fpl").textContent = "Cena litra, " + zl;
-    const w = $("#cw").value.trim().toLowerCase();
-    $("#ct")?.querySelectorAll("button").forEach((b, i) => press(b, tr[i].w.toLowerCase() === w && r2(tr[i].km) === km && tr[i].r === rt));
-    k.pokaz();
+  /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */
+  const [cw, fk, fl, fp, cc, ca] = ["#cw", "#fk", "#fl", "#fp", "#cc", "#ca"].map($), dodaj = dlg.querySelector(".acts .pri"), zyje = () => fk.isConnected && dlg.open;
+
+  const skad = () => {
+    if (szuka.p) return "Szukam ceny…";
+    if (!(num(fp.value) > 0)) return cel ? "Nie udało się pobrać ceny, wpisz ją" : "Wpisze się po wybraniu celu";
+    if (reczne.p) return cena && cena.typ === "lista" ? cena.skad : "wpisana ręcznie";
+    if (cena.typ === "zapis") return "zapisana cena";
+    if (cena.typ === "ost") return "ostatnia cena, " + (dni < 1 ? "z dzisiaj" : dni === 1 ? "z wczoraj" : `sprzed ${dni} dni`);
+    return cena.typ === "stacja" ? (cena.st.m && cena.st.n.toLowerCase().includes(cena.st.m.toLowerCase()) ? cena.st.n : cena.skad) + ", dziś" : cena.skad + ", średnia z tygodnia";
   };
-  const route = () => {
+  /* jedno zdanie porównania z Liechtensteinem albo, gdy on wygrał, ze stacją przy celu */
+  const porownanie = () => {
+    if (szuka.p || reczne.p || !cena || !cena.inne) return "";
+    const e = x => x.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), ob = x => (x.cu === "EUR" ? "" : `, czyli ${e(x.eur)}\u00a0€`);
+    if (cena.kraj === "LI" || cena.kraj === "CH") {
+      const s = cena.inne.find(x => x.typ === "stacja") || cena.inne.find(x => x.kraj !== "LI" && x.kraj !== "CH");
+      return ob(cena).slice(2) + (s ? `, taniej niż ${s.typ === "stacja" ? "w " + (s.st.m || "Austrii") : s.skad} o ${e(s.eur - cena.eur)}\u00a0€` : "");
+    }
+    const x = cena.inne.find(y => y.kraj === "LI") || cena.inne.find(y => y.kraj === "CH"), r = x && x.eur - cena.eur;
+    return x ? `${x.skad} ${e(x.cena)}\u00a0${x.cu}${ob(x)}: ${r < 0.005 ? "tyle samo" : `drożej o ${e(r)}\u00a0€`}` : "";
+  };
+  const sum = () => {
+    const a = num(ca.value), cu = cc.value, zl = SYM[cu] || cu, [km, l, p] = polaTrasy(rt), wyl = km > 0 && l > 0 && p > 0 ? fuelCost(km, l, p) : 0;
+    $("#su").textContent = !(km > 0) ? (l > 0 ? inp(l) + " l/100 km" : "") : [opisTrasy(km, l), a > 0 && sel.size > 1 ? "po " + fmt(Math.round((a / sel.size) * 100), cu) : "", reczne.a && wyl && Math.abs(wyl - a) > 0.005 ? "z trasy " + fmt(Math.round(wyl * 100), cu) : ""].filter(Boolean).join(", ");
+    $("#px").innerHTML = `${p > 0 ? cenaL(p, zl + " za litr").replace("</sup>", `</sup><em>${esc(zl)}</em>`) : `<span class="cena brak" aria-hidden="true">–,––</span>`}`;
+    $("#ps0").textContent = skad();
+    $("#cg0").hidden = !rodzaj && !(p > 0);
+    $("#fkl").textContent = rt ? "Km w jedną stronę" : "Kilometry";
+    $("#po").textContent = porownanie();
+    $("#oc").hidden = !(cel && rodzaj && !szuka.p && (reczne.p || (cena && cena.typ !== "stacja" && cena.typ !== "kraj")));
+    $("#rp").hidden = !!rodzaj;
+    $("#fpl").textContent = "Cena litra, " + zl;
+    $("#fpw").hidden = !szczegoly;
+    $("#flw").hidden = !szczegoly && !pytaj;
+    $("#fd").hidden = !szczegoly && !pytaj;
+    $("#kz").hidden = !(zMapy && reczne.km && num(fk.value) !== zMapy);
+    $("#kz").textContent = `Z mapy ${inp(zMapy)} km`;
+    const w = cw.value.trim().toLowerCase();
+    $("#ct")?.querySelectorAll("button").forEach((b, i) => press(b, tr[i].w.toLowerCase() === w));
+    k.pokaz();
+    /* znany kurs nie zajmuje miejsca, jest w wyświetlaczu */
+    if (num($("#cr").value) > 0 && !szczegoly && !reczne.fr) $("#fr").hidden = true;
+  };
+  /* kwota = kilometry × spalanie × cena, chyba że wpisano ją ręcznie */
+  const policz = () => {
     const [km, l, p] = polaTrasy(rt);
-    if (km > 0 && l > 0 && p > 0) $("#ca").value = inp(fuelCost(km, l, p));
+    if (!reczne.a) ca.value = km > 0 && l > 0 && p > 0 ? inp(fuelCost(km, l, p)) : "";
     sum();
   };
+  const czekaj = on => { czeka = on; dodaj.disabled = on; dodaj.textContent = on ? (szuka.p ? "Szukam ceny…" : "Liczę trasę…") : c ? "Zapisz" : "Dodaj"; };
+  const gotowe = () => { if (czeka && !szuka.km && !szuka.p) { czekaj(false); if (zyje()) dlg.firstChild.requestSubmit(); } };
+
+  /* cena do pola; inna waluta wybrana ręcznie: przelicz */
+  const naPole = async () => {
+    const my = ++nr.pole;
+    if (reczne.p) return policz();
+    if (!cena) { fp.value = ""; return policz(); }
+    if (!reczne.cu) k.waluta(cena.cu);
+    const z = cena, cu = cc.value, wpisz = v => { fp.value = v > 0 ? inp(Math.round(z.cena * v * 1000) / 1000) : ""; policz(); };
+    if (cu === z.cu) return wpisz(1);
+    wpisz(S.rates[z.cu + cu]);
+    const r = await rate(z.cu, cu, today());
+    if (my === nr.pole && zyje() && !reczne.p) wpisz(r.v);
+  };
+  const szukajCeny = async () => {
+    const my = ++nr.p;
+    if (!cel || !rodzaj || reczne.p) return;
+    const gdzie = cel, co = rodzaj;
+    szuka.p = true;
+    fp.value = "";
+    policz();
+    const w = await doCzasu(kursCHF().then(v => ceny.cenaDla(gdzie, co, v)), 7000).catch(() => null);
+    if (my !== nr.p || !zyje()) return;
+    szuka.p = false;
+    /* bez odpowiedzi o stacjach ostatnia prawdziwa cena jest lepsza niż średnia kraju */
+    cena = w && !(w.bezStacji && zapas) ? w : zapas;
+    await naPole();
+    gotowe();
+  };
+  const szukajKm = async () => {
+    const my = ++nr.km, recz = reczne.km;
+    zMapy = 0;
+    $("#ke").textContent = "";
+    if (!cel) return;
+    if (!recz) { szuka.km = true; fk.value = ""; fk.placeholder = "Liczę…"; policz(); }
+    const v = await doCzasu(ceny.trasa(dom(), cel), 8000).catch(() => 0);
+    if (my !== nr.km || !zyje()) return;
+    szuka.km = false;
+    fk.placeholder = "";
+    zMapy = v;
+    if (v && !reczne.km) fk.value = inp(v);
+    if (!v && !reczne.km) $("#ke").textContent = "Nie udało się policzyć trasy, wpisz kilometry";
+    policz();
+    gotowe();
+  };
+  const przerwijKm = () => { nr.km++; szuka.km = false; fk.placeholder = ""; $("#ke").textContent = ""; },
+    przerwijCene = () => { nr.p++; nr.pole++; szuka.p = false; };
+
   const zmiana = () => { znacz(); press($("#pj"), sel.has("me")); sum(); },
-    k = kwoty(t, c, sum, true),
+    k = kwoty(t, c, () => sum(), true),
     pq = wybor("cq", g, sel, { bezeMnie: true, zmiana }),
-    pb = wybor("cb", g, by, { jeden: true, zmiana: sum }),
+    pb = wybor("cb", g, by, { jeden: true, zmiana: () => sum() }),
     znacz = skladyKlik(sk, g, sel, zmiana);
-  $("#fd").hidden = !!zn;
-  $("#fz").hidden = !zn;
-  ["#fk", "#fl", "#fp"].forEach(x => ($(x).oninput = route));
-  $("#fc").onclick = () => pricesForm(wpiszCene);
-  $("#fp").addEventListener("input", () => ($("#fw2").textContent = ""));
-  $("#cw").oninput = sum;
-  $("#ft").onclick = e => { rt = !rt; press(e.currentTarget, rt); route(); };
-  $("#fb").onclick = () => { rozwin(); $("#fp").focus(); $("#fp").select(); };
+  ca.oninput = () => { reczne.a = !!ca.value.trim(); sum(); };
+  ca.onblur = () => { if (!reczne.a) policz(); };
+  fk.oninput = () => { przerwijKm(); reczne.km = !!fk.value.trim(); policz(); gotowe(); };
+  fl.oninput = policz;
+  fp.oninput = () => { przerwijCene(); reczne.p = !!fp.value.trim(); if (reczne.p) cena = null; policz(); gotowe(); };
+  /* puste pole ceny po wyjściu: wróć do ceny automatycznej */
+  fp.onblur = () => { if (!reczne.p && !fp.value.trim() && !szuka.p) { cena = zapas; if (cel && rodzaj && !c) szukajCeny(); else naPole(); } };
+  cc.onchange = () => {
+    reczne.cu = true;
+    k.kursOd();
+    if (!reczne.p && !szuka.p && cena && cena.typ !== "zapis") naPole();
+    else policz();
+  };
+  $("#cr").addEventListener("input", () => (reczne.fr = true));
+  $("#ft").onclick = e => { rt = !rt; press(e.currentTarget, rt); policz(); };
+  $("#kz").onclick = () => { fk.value = inp(zMapy); reczne.km = false; policz(); };
+  $("#rp").onclick = e => { const b = e.target.closest("[data-y]"); if (b) { rodzaj = b.dataset.y; ceny.zapamietaj({ rodzaj }); if (cel) szukajCeny(); sum(); if (pytaj && !(num(fl.value) > 0)) fl.focus(); } };
+  $("#fb").onclick = e => { szczegoly = !szczegoly; e.currentTarget.setAttribute("aria-expanded", szczegoly); sum(); if (szczegoly) { fp.focus(); fp.select(); } };
+  $("#oc").onclick = () => { reczne.p = reczne.cu = false; szukajCeny(); };
+  $("#fc").onclick = () => {
+    pricesForm((p, cu, s) => { przerwijCene(); reczne.p = reczne.cu = true; cena = { typ: "lista", skad: s }; k.waluta(cu); fp.value = inp(p); policz(); gotowe(); }, cel);
+    /* rodzaj paliwa zmieniony w tamtym oknie */
+    dlg2.addEventListener("close", () => { const r = ceny.pamiec().rodzaj; if (r !== rodzaj && zyje()) { rodzaj = r; if (!c) szukajCeny(); sum(); } }, { once: true });
+  };
   $("#pb").onclick = () => { $("#pz").hidden = true; $("#pw").hidden = false; };
   $("#pj").onclick = () => { if (!sel.delete("me")) sel.add("me"); zmiana(); };
+  /* każda zmiana w trakcie czekania odwołuje „Dodaj” */
+  dlg.firstChild.addEventListener("input", () => { if (czeka) czekaj(false); }, true);
+  dlg.firstChild.addEventListener("click", e => { if (czeka && !dodaj.contains(e.target)) czekaj(false); }, true);
+
+  const stopCel = podpowiadaj(cw, $("#cp"), { blisko: dom, wybrano: m => {
+    cw.value = m.n;
+    cel = { n: m.n, lat: +m.lat.toFixed(4), lng: +m.lng.toFixed(4), kraj: m.kraj };
+    szukajKm();
+    szukajCeny();
+    sum();
+    $("#ft").focus({ preventScroll: true });
+  } });
+  cw.addEventListener("input", () => {
+    /* inna nazwa niż wybrany cel: kilometry i cena tamtego celu już nie pasują; przy edycji zapisane wartości zostają */
+    if (cel && !cw.value.toLowerCase().includes(cel.n.toLowerCase())) {
+      const nowy = !c || cel.lat !== fu.c?.lat || cel.lng !== fu.c?.lng;
+      cel = null;
+      zMapy = 0;
+      if (nowy) {
+        przerwijKm();
+        przerwijCene();
+        if (!reczne.km) fk.value = "";
+        if (!reczne.p) { cena = zapas; naPole(); }
+      }
+      policz();
+    } else sum();
+  });
   if (tr.length) $("#ct").onclick = e => {
     const b = e.target.closest("[data-r]"), x = b && tr[b.dataset.r];
     if (!x) return;
+    stopCel();
+    przerwijKm();
+    przerwijCene();
+    zMapy = 0;
     rt = x.r;
     press($("#ft"), rt);
-    $("#cw").value = x.w;
-    $("#fk").value = inp(rt ? r2(x.km / 2) : x.km);
-    route();
+    cw.value = x.w;
+    fk.value = inp(rt ? r2(x.km / 2) : x.km);
+    reczne.km = false;
+    cel = x.c ? { n: x.w, lat: x.c.lat, lng: x.c.lng, kraj: x.c.k } : null;
+    if (!reczne.p) { cena = zapas; naPole(); }
+    policz();
+    /* start zmieniony po tamtym przejeździe: policz trasę jeszcze raz, a bez sieci zostaw stare kilometry */
+    if (cel && x.at <= (ceny.pamiec().start[t.id] || 0)) {
+      const my = ++nr.km;
+      szuka.km = true;
+      doCzasu(ceny.trasa(dom(), cel), 8000).catch(() => 0).then(v => { if (my !== nr.km || !zyje()) return; szuka.km = false; if (v) fk.value = inp(v); policz(); gotowe(); });
+    }
+    szukajCeny();
   };
+  startem(dom, d => {
+    const x = T(t.id);
+    if (!x) return;
+    x.dom = d;
+    ceny.zapamietaj({ start: { ...ceny.pamiec().start, [t.id]: Date.now() } });
+    save();
+    if (cel && !c) szukajKm();
+  });
   sum();
-  if (!c) { k.pobierz(); if (!tr.length) $("#cw").focus({ preventScroll: true }); }
+  if (!c) { kursCHF(); k.pobierz(); if (!tr.length) cw.focus({ preventScroll: true }); }
 }
 
 function payForm(t, x) {

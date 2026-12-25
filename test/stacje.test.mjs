@@ -13,3 +13,29 @@ test("ceny.json ma Austrię, Niemcy, Czechy i Polskę", () => {
   const k = JSON.parse(fs.readFileSync("ceny.json")).kraje;
   for (const x of ["AT", "DE", "CZ", "PL"]) assert.ok(k[x].p > 0.5 && k[x].d > 0.5 && KRAJE[x]);
 });
+import { wybierz, czytajMiejsca } from "../stacje.js";
+const SR = { AT: { p: 1.635, d: 1.91 }, DE: { p: 1.925, d: 2.08 }, LI: { p: 1.78, d: 2.13, cu: "CHF" }, CH: { p: 1.754, d: 2.129, cu: "CHF" } };
+const L = [{ n: "Diskont", m: "Rankweil", km: 4.1, cena: 1.617 }, { n: "BP", km: 0.7, cena: null }, { n: "Shell", m: "Feldkirch", km: 1.5, cena: 1.619 }];
+test("cena: stacja najbliżej celu, bo w Liechtensteinie drożej", () => {
+  const w = wybierz(L, SR, { kraj: "AT" }, "p", 1.0812);
+  assert.equal(w.skad, "Shell, Feldkirch"); assert.equal(w.cu, "EUR");
+  assert.equal(w.inne.find(x => x.kraj === "LI").eur.toFixed(3), "1.925");
+});
+test("cena: Liechtenstein, gdy taniej; bez kursu nie udaje porównania", () => {
+  const tanio = { ...SR, LI: { p: 1.4, d: 1, cu: "CHF" } }, w = wybierz(L, tanio, { kraj: "AT" }, "p", 1.08);
+  assert.deepEqual([w.kraj, w.cu, w.cena], ["LI", "CHF", 1.4]);
+  assert.equal(wybierz(L, tanio, { kraj: "AT" }, "p", null).skad, "Shell, Feldkirch");
+});
+test("cena: cel daleko od Austrii bierze średnią kraju albo tańszy start", () => {
+  assert.equal(wybierz([], { DE: { p: 1.7 }, LI: SR.LI }, { kraj: "DE" }, "p", 1.08).kraj, "DE");
+  assert.equal(wybierz([], SR, { kraj: "CH" }, "p", 1.08).kraj, "CH");
+  assert.equal(wybierz(null, null, { kraj: "AT" }, "p", 1.08), null);
+});
+test("miejsca: miejscowości i sklepy bez powtórek, śmieci odpadają", () => {
+  const m = czytajMiejsca({ results: [{ name: "Feldkirch", country_code: "AT", admin1: "Vorarlberg", latitude: 47.23, longitude: 9.6 }] }, { features: [
+    { geometry: { coordinates: [9.6, 47.23] }, properties: { name: "Feldkirch", countrycode: "AT" } },
+    { geometry: { coordinates: [9.61, 47.25] }, properties: { name: "Interspar", street: "St. Leonhards-Platz", housenumber: "4", city: "Feldkirch", countrycode: "AT" } }, null] });
+  assert.deepEqual(m.map(x => x.n), ["Feldkirch", "Interspar"]);
+  assert.equal(m[1].region, "St. Leonhards-Platz 4, Feldkirch");
+  assert.deepEqual(czytajMiejsca(null, null), []);
+});

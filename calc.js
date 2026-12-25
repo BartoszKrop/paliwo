@@ -125,6 +125,7 @@ export function readBackup(txt) {
   try { d = JSON.parse(txt); } catch { bad(); }
   const id = x => typeof x === "string" && /^[a-z0-9]{1,24}$/.test(x),
     str = (x, n) => String(x ?? "").slice(0, n),
+    wsp = c => c && [c.lat, c.lng].every(x => typeof x === "number" && isFinite(x)) && Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180,
     pos = x => typeof x === "number" && isFinite(x) && x > 0;
   if (!d || d.app !== "paliwo" || !Array.isArray(d.ppl) || !Array.isArray(d.trips)) bad();
   const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24), ...(p.u ? { u: str(p.u, 40) } : {}) } : bad())),
@@ -136,7 +137,7 @@ export function readBackup(txt) {
     const inn = p => tp.includes(p);
     return {
       id: t.id, name: str(t.name, 60) || "Wyjazd", cur: t.cur, at: +t.at || 0, ppl: tp,
-      ...(t.mies ? { mies: 1 } : {}), ...(/^[0-9a-f-]{36}$/.test(t.mt) ? { mt: t.mt, mtb: (Array.isArray(t.mtb) ? t.mtb : []).filter(id) } : {}), costs: t.costs.map(c => {
+      ...(t.mies ? { mies: 1 } : {}), ...(wsp(t.dom) ? { dom: { n: str(t.dom.n, 60), lat: t.dom.lat, lng: t.dom.lng } } : {}), ...(/^[0-9a-f-]{36}$/.test(t.mt) ? { mt: t.mt, mtb: (Array.isArray(t.mtb) ? t.mtb : []).filter(id) } : {}), costs: t.costs.map(c => {
         if (!c || !id(c.id) || !pos(c.a) || !CUR.includes(c.cu) || !inn(c.by) || !/^\d{4}-\d\d-\d\d$/.test(c.dt)) bad();
         const o = { id: c.id, w: str(c.w, 60), a: c.a, cu: c.cu, dt: c.dt, by: c.by, at: +c.at || 0 };
         if (pos(c.fr)) o.fr = c.fr;
@@ -149,7 +150,7 @@ export function readBackup(txt) {
           if (!Array.isArray(c.sp) || !c.sp.length || !c.sp.every(inn)) bad();
           o.sp = [...new Set(c.sp)];
         }
-        if (c.fu && [c.fu.km, c.fu.l, c.fu.p].every(pos)) o.fu = { km: c.fu.km, l: c.fu.l, p: c.fu.p, ...(c.fu.r ? { r: 1 } : {}) };
+        if (c.fu && [c.fu.km, c.fu.l, c.fu.p].every(pos)) o.fu = { km: c.fu.km, l: c.fu.l, p: c.fu.p, ...(c.fu.r ? { r: 1 } : {}), ...(wsp(c.fu.c) ? { c: { lat: c.fu.c.lat, lng: c.fu.c.lng, k: str(c.fu.c.k, 2) } } : {}) };
         return o;
       }),
       settle: t.settle.map(s => (s && id(s.id) && inn(s.from) && inn(s.to) && pos(s.a) ? { id: s.id, from: s.from, to: s.to, a: s.a, at: +s.at || 0, ...(/^\d{4}-\d\d$/.test(s.m) ? { m: s.m } : {}) } : bad()))

@@ -91,7 +91,7 @@ export function direct(t) {
 export const przelewy = t => (t.mies ? direct(t) : transfers(balances(t).bal));
 
 /* miesiące pobytu, "RRRR-MM" */
-export const miesiacSplaty = s => { const d = new Date(s.at); return s.m || d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+const miesiacSplaty = s => { const d = new Date(s.at); return s.m || d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 export const miesiace = (t, teraz) => [...new Set([teraz, ...t.costs.map(c => c.dt.slice(0, 7)), ...t.settle.map(miesiacSplaty)].filter(Boolean))].sort().reverse();
 /* pobyt zawężony do miesiąca: zwykły „wyjazd”, na którym działa całe liczenie; ppl = tylko ci, którzy wtedy jeździli */
 export function wMiesiacu(t, m) {

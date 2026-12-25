@@ -72,7 +72,7 @@ export function naMt(data, theirs, mine, nick) {
   return { ...data, costs: one(data.costs, theirs.costs, mine.costs, cost), settle: one(data.settle, theirs.settle, mine.settle, pay), ed: me };
 }
 /* wspólny stan, gdy ten telefon go nie zna (np. nowy): pozycje, o których wiadomo, że były po obu stronach */
-export const zPamieci = t => { const k = new Set(t.mtb || []); return { ...t, costs: t.costs.filter(c => k.has(c.id)), settle: t.settle.filter(s => k.has(s.id)) }; };
+const zPamieci = t => { const k = new Set(t.mtb || []); return { ...t, costs: t.costs.filter(c => k.has(c.id)), settle: t.settle.filter(s => k.has(s.id)) }; };
 export const ids = t => [...t.costs, ...t.settle].map(x => x.id).sort();
 const naked = t => ({ costs: t.costs, settle: t.settle });
 /* jeden krok scalania: { t: nowy stan tutaj, wyslij: bool, znikly: [wydatki skasowane tam] } */

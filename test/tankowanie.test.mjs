@@ -64,3 +64,9 @@ test("Google: wybrane stacje mają pierwszeństwo przed resztą planu", () => {
   const p = (n, km, wyb) => ({ n, km, lat: 47 + km / 1000, lng: 9, wyb }), g = linkGoogle({ skad: p("a", 0), cel: p("b", 900), stacje: [p("1", 10), p("2", 200), p("3", 400), p("4", 600, true)], przez: [p("P", 300)] });
   assert.deepEqual([g.punkty.map(x => x.n), g.pominiete.map(x => x.n)], [["1", "2", "4"], ["P", "3"]]);
 });
+
+test("opcje przy granicy: tańszy kraj przed tańszą marką, stacja z ceną zawsze pierwsza", () => {
+  const s = (n, kraj, x) => ({ key: n, n, naKm: 500, objazd: 1, kraj, ...x }), q = { km: 500, max: 600, litry: 30, l100: 7, srednia: k => ({ CZ: 1.54, PL: 1.3, SK: 1.33 })[k] || 99 };
+  const l = [s("Tank ONO", "CZ", { poz: -1 }), s("Shell", "PL", { poz: 1 }), s("Auchan", "PL", { poz: -1 }), s("Tesco", "SK", { poz: -1, objazd: 0.5 }), s("Jet", "AT", { eur: 1.6 })];
+  assert.deepEqual(opcjeTankowania(l, q).map(x => x.n), ["Jet", "Tesco", "Auchan", "Shell", "Tank ONO"]);
+});

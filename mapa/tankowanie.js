@@ -7,7 +7,7 @@ import { IK } from "../znaki.js";
 import { odswiez } from "./arkusz.js";
 import { otworz } from "./czynnosci.js";
 import { cenaE, czek, kraj, lb, sel } from "./format.js";
-import { naglowek, objazdT, ocenaOd, zrodlo } from "./kawalki.js";
+import { naglowek, objazdT, ocenaOd, sredniaE, zrodlo } from "./kawalki.js";
 import { policzPlan } from "./plan.js";
 import { obejmij } from "./podklad.js";
 import { auto, zyje, ZAPAS } from "./stan.js";
@@ -49,7 +49,7 @@ function zasieg(M, km) {
 function szukaj(M) {
   const k = M.tank, wPlanie = policzPlan(M)?.l || [], st = wszystkie(M).map(s => zObj(M, s))
     .filter(s => s.bok <= 12 && Math.abs(s.naKm - k.km) <= 140 && !wPlanie.some(p => p.key && p.key !== k.teraz && ta(p, s)));
-  return opcjeTankowania(st, { km: Math.min(k.km, k.max), max: k.max, litry: Math.max(10, k.litry), l100: auto(M).l100 });
+  return opcjeTankowania(st, { km: Math.min(k.km, k.max), max: k.max, litry: Math.max(10, k.litry), l100: auto(M).l100, srednia: x => sredniaE(M, x) });
 }
 export function opcje(M) {
   if (!M.tank?.l) return [];

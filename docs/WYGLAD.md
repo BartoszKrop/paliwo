@@ -104,3 +104,10 @@ Polski, angielski (brytyjski) i niemiecki (austriacki, „du”). Kluczem `t()` 
 # Trasa przez punkty
 
 W „W trasie” na niebieskiej tablicy drugi wiersz: „Przez” z nazwami po przecinku i „+” (bez punktów: „Dodaj punkt”), zawsze jeden wiersz, do 5 punktów. Kolejność i usuwanie w arkuszu. Na mapie punkty to małe niebieskie numery; przytrzymanie palca pokazuje „Jedź tędy”. Pełny link z Google Maps wkleja się w „Dokąd jedziesz?” (`link.js`). „Otwórz w Google Maps” prowadzi przez stacje z planu i punkty, najwyżej 3; pominięte są wypisane. Przy stacji: „Nawiguj przez tę stację do celu”.
+
+# Stacje bez cen na żywo
+
+Pierwszeństwo mają zawsze stacje z ceną. Tam, gdzie cen nie ma (CZ, PL, DE, CH, LI, SK, HU, NL, BE), `marki.js` ocenia stację po marce i położeniu: „Zwykle tanio”, „Przeciętnie”, „Zwykle drogo”. Zawsze słowem, kolor tylko pomaga; raz w sekcji „Ocena po marce i położeniu, nie aktualna cena”.
+**W trasie:** pod rankingiem sekcja „Bez cen na żywo”: „Lekki zjazd, zwykle tanio” (objazd do 10 km), „Przy samej trasie” (do 0,6 km albo autostrada), „Lekki zjazd” (do 5 km); po 4 stacje równo po trasie (`rozloz`), „Pokaż więcej”, filtr „Tanie / Wszystkie”. Prawdziwe objazdy: jedno zapytanie dla 66 stacji (`kandydaci`). Postój na średniej krajowej przechodzi na tanią stację do 40 km dalej (`planPrzezTanie`).
+**W okolicy:** te same trzy oceny jako grupy, od najbliższej. **Na mapie:** tanie to małe żółte znaki z marką (do 14, po cenach), przeciętne szare kropki, drogie jaśniejsze.
+**Karta:** ocena i powód, objazd, średnia kraju, „Nawiguj”, „Sprawdź cenę w Google Maps”, na końcu mały link „Wpisz cenę”. Nigdzie indziej nie zachęcamy do wpisywania.

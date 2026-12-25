@@ -33,9 +33,10 @@ export async function stacje(lat, lng, rodzaj) {
   const l = czytajStacje(await get(`https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&fuelType=${rodzaj === "d" ? "DIE" : "SUP"}&includeClosed=true`));
   return { kiedy: Date.now(), l };
 }
+const EU = m => m.lat > 27 && m.lat < 72 && m.lng > -25 && m.lng < 46; /* mapa i ceny są tylko dla Europy, a „Milano” jest też w Teksasie */
 /* podpowiedzi miejsc: miejscowości po polsku (Open-Meteo), adresy i sklepy (Photon, OpenStreetMap); blisko = { lat, lng } */
 export function czytajMiejsca(om, ph) {
-  const out = [], juz = new Set(), add = m => { const k = m.n.toLowerCase() + Math.round(m.lat * 50) + "," + Math.round(m.lng * 50); if (m.n && isFinite(m.lat) && isFinite(m.lng) && !juz.has(k)) { juz.add(k); out.push(m); } };
+  const out = [], juz = new Set(), add = m => { const k = m.n.toLowerCase() + Math.round(m.lat * 50) + "," + Math.round(m.lng * 50); if (m.n && isFinite(m.lat) && isFinite(m.lng) && EU(m) && !juz.has(k)) { juz.add(k); out.push(m); } };
   const M = ((om && om.results) || []).map(r => ({ n: txt(r.name, 40), kraj: txt(r.country_code, 2).toUpperCase(), region: txt(r.admin1, 40), lat: +r.latitude, lng: +r.longitude }));
   const P = ((ph && ph.features) || []).filter(f => f && f.geometry && f.properties).map(({ geometry: g, properties: p }) => {
     const ulica = [p.street, p.housenumber].filter(Boolean).join(" ");
@@ -47,11 +48,19 @@ export function czytajMiejsca(om, ph) {
 export async function miejsca(q, blisko) {
   const s = encodeURIComponent(q.trim().slice(0, 60)), nic = () => null;
   const [om, ph] = await Promise.all([
-    get(`https://geocoding-api.open-meteo.com/v1/search?name=${s}&count=6&language=${J}&format=json`).catch(nic),
+    get(`https://geocoding-api.open-meteo.com/v1/search?name=${s}&count=10&language=${J}&format=json`).catch(nic),
     get(`https://photon.komoot.io/api/?q=${s}&limit=5${blisko ? `&lat=${(+blisko.lat).toFixed(3)}&lon=${(+blisko.lng).toFixed(3)}` : ""}`).catch(nic)
   ]);
   if (!om && !ph) throw new Error(_("Nie udało się wyszukać miejsca"));
   return czytajMiejsca(om, ph);
+}
+/* pełne wyszukiwanie OSM (Nominatim): tylko na wyraźne polecenie, nie podczas pisania, najwyżej raz na sekundę (zasady serwisu) */
+export const czytajNom = j => (Array.isArray(j) ? j : []).map(r => { const a = r.address || {}, d = String(r.display_name || "").split(", "); return { n: txt(r.name || d.slice(0, 2).join(" "), 40), kraj: txt(a.country_code, 2).toUpperCase(), region: txt([a.road !== r.name && a.road, a.city || a.town || a.village || a.municipality, a.state || a.region].filter((x, i, l) => x && x !== r.name && l.indexOf(x) === i).slice(0, 2).join(", "), 60), lat: +r.lat, lng: +r.lon }; }).filter(m => m.n && isFinite(m.lat) && isFinite(m.lng) && EU(m)).filter((m, i, l) => l.findIndex(x => x.n === m.n && Math.hypot(x.lat - m.lat, x.lng - m.lng) < 0.2) === i);
+let nomKolej = Promise.resolve();
+export function dokladnie(q) {
+  const w = nomKolej.then(() => get(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q.trim().slice(0, 150))}&format=jsonv2&limit=5&addressdetails=1&viewbox=-25,72,46,27&bounded=1&accept-language=${J}`)).then(czytajNom);
+  nomKolej = w.catch(() => {}).then(() => new Promise(r => setTimeout(r, 1100)));
+  return w;
 }
 /* nazwa miejscowości przy punkcie (Photon); "" gdy nie wiadomo */
 export async function najblizsze(lat, lng) {

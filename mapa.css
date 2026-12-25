@@ -98,8 +98,16 @@
 .m-tresc .panel:has(>.row){margin-bottom:0}
 .m-wiecej{display:block;width:100%;margin-bottom:4px}
 .m-szukam{min-height:72px}
-.m-bez{margin-top:18px}
-.m-bez .od{margin:0 0 8px}
+/* stacje bez cen na żywo: ocena słowem, żółty tylko dla Tank ONO */
+.m-tresc h4{font-size:var(--f15);font-weight:800;line-height:1.25;margin:18px 0 8px}
+.m-tresc .m-bez .od{margin:-4px 0 10px}
+.m-tresc>.m-bez:first-child .od{margin-top:0}
+.m-bez .m-wiecej{margin-top:10px}
+.m-filtr{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:10px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-filtr button{position:relative;text-align:center;min-width:0;min-height:40px;padding:.3em 6px .1em;border-radius:7px;font-weight:700;line-height:1.1}
+.m-filtr button::before{content:"";position:absolute;inset:-4px 0}
+.m-filtr [aria-pressed=true]{background:var(--asfalt);color:#fff;font-weight:800}
+.m-ono{display:inline-block;padding:.24em .4em .04em;border-radius:5px;background:var(--zolty);color:#14181A;font-weight:800;line-height:1.15}
 .m-klopot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding:10px 0 10px 14px;border-left:5px solid var(--czerwony);font-weight:600}
 .m-klopot p{flex:1 1 9rem;padding-top:.15em}
 .m-tresc>.pylon~.m-klopot{margin-top:14px}
@@ -129,8 +137,9 @@
 .m-znak>i{width:4px;height:9px;background:var(--asfalt);box-shadow:0 0 0 2px #fff;clip-path:inset(0 -2px -2px)}
 .m-znak svg{width:14px;height:14px;margin-top:-.2em}
 .m-znak.moja span{background:#fff;color:#14181A;box-shadow:inset 0 0 0 2px var(--asfalt),0 0 0 2px #fff}
-.m-znak.znana{font-size:var(--f15);color:#14181A}
-.m-znak.znana span{background:var(--zolty)}
+.m-znak.znana{font-size:var(--f13);color:#14181A}
+.m-znak.znana span{background:var(--zolty);white-space:nowrap}
+.m-znak.znana>i{height:7px}
 .m-znak.tania{z-index:3;font-size:var(--f22);color:#14181A}
 .m-znak.tania span{background:var(--zolty);box-shadow:inset 0 0 0 2px var(--zolty),inset 0 0 0 4px #14181A,0 0 0 2px #fff;padding:.42em .5em .28em}
 .m-znak.tania>i{height:12px}
@@ -186,14 +195,22 @@
 .m-cena svg{flex:none;width:18px;height:18px}
 .m-cena.moja{background:#fff;color:#14181A;box-shadow:inset 0 0 0 3px var(--asfalt)}
 .m-cena.moja p{color:var(--szary)}
+.m-ocena{border-radius:6px;padding:14px 16px 11px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-ocena b{display:block;font-size:var(--f30);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.m-ocena p{font-weight:600;line-height:1.3;margin-top:4px}
+.m-ocena.tanio{background:var(--zolty);color:#14181A;box-shadow:none}
+.m-fakt+.panel,.m-ocena+.panel{margin-top:12px}
 .m-fakt{font-weight:600;margin-top:12px;line-height:1.4}
 .m-fakt b{font-weight:800;white-space:nowrap}
 .m-tresc>.acts{padding-top:14px}
 .m-tresc .acts .btn{display:grid;place-items:center;color:#14181A}
 .m-tresc .acts a.btn{padding-inline:8px}
 .m-tresc .acts+.panel{margin-top:14px}
+.m-sprawdz{display:flex;align-items:center;margin-top:8px}
+.m-sprawdz+.m-zmien{margin-top:0}
+.m-zmien[hidden]{display:none}
 .m-zmien{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:8px}
-.m-zmien .lk:last-child{color:var(--czerwony)}
+.m-zmien #m-us{color:var(--czerwony)}
 #m-form{padding:0}
 #m-form>label{display:block;font-weight:700;font-size:var(--f17);margin:4px 0 8px}
 #m-form .btn{width:100%;margin-top:10px}

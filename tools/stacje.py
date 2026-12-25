@@ -61,31 +61,33 @@ def osm(k):
     if k == "DE": # cały kraj naraz przekracza limit czasu
         for land in "BW BY BE BB HB HH HE MV NI NW RP SL SN ST SH TH".split(): yield from osm("DE-" + land); time.sleep(5)
         return
-    q = f'[out:json][timeout:200];area["{"ISO3166-2" if "-" in k else "ISO3166-1"}"="{k}"]["boundary"="administrative"]->.a;nwr["amenity"="fuel"]["access"!~"private|no"](area.a);out center tags;'
+    q = f'[out:json][timeout:200];area["{"ISO3166-2" if "-" in k else "ISO3166-1"}"="{k}"]["boundary"="administrative"]->.a;nwr["amenity"="fuel"]["access"!~"private|no"](area.a)->.f;nwr["highway"="services"](area.a)->.s;(nwr.f(around.s:120);nwr.f(area.a)(if:t["motorway"]=="yes"););out ids;.f out center tags;'
     for h in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
         try: j = json.loads(get(h, urllib.parse.urlencode({"data": q}).encode())); assert len(j["elements"]) > 5; break
         except Exception as e: err = e
     else: raise err
+    przy = {(e["type"], e["id"]) for e in j["elements"] if "tags" not in e}
     for e in j["elements"]:
+        if "tags" not in e: continue
         g = e.get("center") or e; m = e.get("tags", {})
-        yield g.get("lat"), g.get("lon"), t(m.get("brand") or m.get("name") or m.get("operator")), t(m.get("addr:city")), 0, 0, ""
+        yield g.get("lat"), g.get("lon"), t(m.get("brand") or m.get("name") or m.get("operator")), t(m.get("addr:city")), 0, 0, "", *([1] if (e["type"], e["id"]) in przy else [])
 
 stan, kafle = {}, {}
 stary = os.path.join(out, "stan.json"); stary = json.load(open(stary)) if os.path.exists(stary) else {}
 for kraj, zrodlo in [("FR", fr), ("IT", it), ("ES", es), ("SI", si), ("HR", hr)] + [(k, lambda k=k: osm(k)) for k in ("LI", "CH", "AT", "DE", "CZ", "PL", "SK", "HU", "LU", "BE", "NL")]:
     p, byl = os.path.join(out, "kraj-" + kraj + ".json"), stary.get(kraj, {})
     try:
-        if not byl.get("ceny") and byl.get("n") and not byl.get("blad") and byl["at"] > time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)):
+        if not byl.get("ceny") and byl.get("n") and byl.get("v") == 2 and not byl.get("blad") and byl["at"] > time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)):
             stan[kraj] = byl; raise StopIteration # same stacje z mapy: raz na tydzień wystarczy
         w = [[round(f(a), 5), round(f(b), 5), *r] for a, b, *r in zrodlo()]
         w = [s for s in w if 27 < s[0] < 72 and -19 < s[1] < 35 and (s[4] or s[5] or not s[6])]
         if len(w) < (3 if kraj == "LI" else 60): raise ValueError(f"tylko {len(w)}")
-        stan[kraj] = {"n": len(w), "ceny": sum(1 for s in w if s[4] or s[5]), "at": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), "np": w[len(w) // 2]}
+        stan[kraj] = {"v": 2, "mop": sum(1 for s in w if len(s) > 7), "n": len(w), "ceny": sum(1 for s in w if s[4] or s[5]), "at": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), "np": w[len(w) // 2]}
     except Exception as e: # źródło padło: zostają stacje z poprzedniego razu
         w = json.load(open(p)) if os.path.exists(p) else []
         if not isinstance(e, StopIteration): stan[kraj] = {**stary.get(kraj, {}), "n": len(w), "blad": f"{type(e).__name__}: {e}"[:200]}
     json.dump(w, open(os.path.join(out, "kraj-" + kraj + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
-    for s in w: kafle.setdefault(f"{math.floor(s[0])}_{math.floor(s[1])}", []).append([*s, kraj])
+    for s in w: kafle.setdefault(f"{math.floor(s[0])}_{math.floor(s[1])}", []).append([*s[:7], kraj, *s[7:]])
 for n in os.listdir(out):
     if n.startswith("k") and not n.startswith("kraj-"): os.remove(os.path.join(out, n))
 for k, w in kafle.items(): json.dump(w, open(os.path.join(out, "k" + k + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))

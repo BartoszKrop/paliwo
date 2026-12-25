@@ -142,7 +142,7 @@ export async function objazdy(a, b, st, przez = [], w = null) {
     const d = (await json(`https://router.project-osrm.org/table/v1/driving/${[a, ...przez, ...pyt, b].map(p5).join(";")}?annotations=distance`)).distances, e = n + pyt.length;
     return szac.map((x, i) => {
       const o = przez.length && w ? odcinekKm(w, st[i].naKm) : 0, z = o, k = o === n - 1 ? e : o + 1, s = n + i;
-      return i < pyt.length && d[z][s] != null && d[s][k] != null && d[z][k] != null ? { ...st[i], objazd: Math.max(0, (d[z][s] + d[s][k] - d[z][k]) / 1000) } : x;
+      return i < pyt.length && d[z][s] != null && d[s][k] != null && d[z][k] != null ? { ...st[i], szac: false, objazd: Math.max(0, (d[z][s] + d[s][k] - d[z][k]) / 1000) } : x;
     });
   } catch { return szac; }
 }
@@ -171,6 +171,17 @@ export function planOszczedny(postoje, o, prog = 2) {
     const lepszy = r.postoje.map((_, i) => plan(r.postoje.filter((_, j) => j !== i), o)).filter(x => x && x.koszt - r.koszt < prog * (r.postoje.length - x.postoje.length)).sort((a, b) => a.koszt - b.koszt)[0];
     if (!lepszy) break;
     r = lepszy;
+  }
+  return r;
+}
+/* postój na średniej krajowej przenosi się na tanią stację w pobliżu: dla(s) daje stacje od najlepszej; zostaje, gdy plan nadal się domyka tym samym kosztem (+3 euro) */
+export function planPrzezTanie(r, dla, o) {
+  if (r) for (let i = 0; i < r.postoje.length; i++) {
+    const s = r.postoje[i];
+    if (s.srednia) for (const c of dla(s)) {
+      const x = plan(r.postoje.map((p, j) => (j === i ? { ...c, km: c.naKm, eur: s.eur, srednia: true, tania: true } : p)), o);
+      if (x && x.postoje.length === r.postoje.length && x.koszt < r.koszt + 3) { r = x; break; }
+    }
   }
   return r;
 }

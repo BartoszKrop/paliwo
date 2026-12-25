@@ -45,3 +45,10 @@ test("własna cena z pylonu: zastępuje średnią kraju, wygrywa tylko gdy tanie
   let r = dolozWlasne(w, x(1.7), cel, st, 1.08); assert.equal(r.typ, "stacja"); assert.ok(!r.inne.some(i => i.kraj === "LI" && i.typ === "kraj") && r.inne.some(i => i.typ === "moja"));
   assert.equal(dolozWlasne(w, x(1.4), cel, st, 1.08).typ, "moja"); assert.equal(dolozWlasne(w, x(1.4), { lat: 50, lng: 14 }, null, 1.08).typ, "stacja");
 });
+
+test("dokładne szukanie: Mediolan, nie Teksas; dublety i śmieci odpadają", async () => {
+  const { czytajNom, czytajMiejsca } = await import("../stacje.js");
+  const j = [{ lat: "45.464", lon: "9.189", name: "Mediolan", display_name: "Mediolan, Włochy", address: { city: "Mediolan", region: "Lombardia", country_code: "it" } }, { lat: "45.45", lon: "9.11", name: "Mediolan", address: { country_code: "it" } }, { lat: "30.71", lon: "-96.86", name: "Milano", address: { country_code: "us" } }, {}];
+  assert.deepEqual(czytajNom(j), [{ n: "Mediolan", kraj: "IT", region: "Lombardia", lat: 45.464, lng: 9.189 }]); assert.deepEqual(czytajNom(null), []);
+  assert.equal(czytajMiejsca({ results: [{ name: "Milano", country_code: "US", latitude: 30.7, longitude: -96.8 }] }).length, 0);
+});

@@ -1,15 +1,16 @@
 /* Stacje z gałęzi „dane” (tools/stacje.py, trzy razy dziennie): kafelki 1 x 1 stopień.
    FR, IT, SI, HR (i ES, gdy źródło odpowiada) mają ceny w EUR, reszta to same stacje z OpenStreetMap. */
+import { t } from "./jezyk.js";
 import { przy } from "./droga.js";
 const URL_ = "https://raw.githubusercontent.com/BartoszKrop/paliwo/dane/", K = new Map(), SWIEZE = 3 * 36e5;
 export const czytajKafel = l => (Array.isArray(l) ? l : []).filter(s => Array.isArray(s) && isFinite(s[0]) && isFinite(s[1])).map(([lat, lng, n, m, b, d, at, kraj]) => ({
-  id: "d" + (+lat).toFixed(5) + "," + (+lng).toFixed(5), lat: +lat, lng: +lng, n: String(n || m || "Stacja"), m: n ? String(m || "") : "", kraj: String(kraj || ""),
+  id: "d" + (+lat).toFixed(5) + "," + (+lng).toFixed(5), lat: +lat, lng: +lng, n: String(n || m || t("Stacja")), m: n ? String(m || "") : "", kraj: String(kraj || ""),
   ceny: { p: +b || 0, d: +d || 0 }, at: /^\d{4}-\d\d-\d\d$/.test(at) ? at : "" }));
 function kafel(a, b) {
   const k = a + "_" + b, x = K.get(k);
   if (x && Date.now() - x.at < SWIEZE) return x.p;
   /* brak pliku = nie ma tam stacji; brak sieci = błąd, następnym razem pyta od nowa */
-  const p = fetch(URL_ + "k" + k + ".json", { signal: AbortSignal.timeout(20000) }).then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error("Nie udało się pobrać stacji"); return r.json().then(czytajKafel); });
+  const p = fetch(URL_ + "k" + k + ".json", { signal: AbortSignal.timeout(20000) }).then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error(t("Nie udało się pobrać stacji")); return r.json().then(czytajKafel); });
   K.set(k, { at: Date.now(), p }); p.catch(() => K.delete(k));
   return p;
 }

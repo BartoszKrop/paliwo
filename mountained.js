@@ -2,6 +2,7 @@
    Stąd zmieniają się tam tylko data.costs i data.settle; reszta wyjazdu przechodzi nietknięta. */
 import { trip as mergeTrip, same } from "./merge.js";
 import { CUR, readBackup, r2 } from "./calc.js";
+import { t as _ } from "./jezyk.js";
 const BASE = "https://vzneaibmofguejivjfjw.supabase.co", KLUCZ = "sb_publishable_hCwKWGsd0GTuBVAE85G3qw_C2kJM8gk", KEY = "paliwo.mt";
 const low = s => String(s || "").trim().toLowerCase(), uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -103,29 +104,29 @@ async function req(path, o = {}) {
   try {
     r = await fetch(BASE + path, { ...o, signal: c.signal, headers: { apikey: KLUCZ, "Content-Type": "application/json", ...(o.headers || {}) } });
     j = await r.json().catch(() => null);
-  } catch { throw err("Brak połączenia z Mountained", "siec"); }
+  } catch { throw err(_("Brak połączenia z Mountained"), "siec"); }
   finally { clearTimeout(t); }
   if (r.ok) return j;
-  if (r.status === 401) throw err("Zaloguj się ponownie", "login");
-  throw err(r.status === 400 && path.includes("grant_type=password") ? "Zły e-mail albo hasło" : r.status === 403 ? "Mountained nie pozwala tego zmienić" : r.status === 429 ? "Za dużo prób, odczekaj chwilę" : "Mountained zgłosiło błąd", r.status >= 500 || r.status === 429 ? "siec" : "zle");
+  if (r.status === 401) throw err(_("Zaloguj się ponownie"), "login");
+  throw err(r.status === 400 && path.includes("grant_type=password") ? _("Zły e-mail albo hasło") : r.status === 403 ? _("Mountained nie pozwala tego zmienić") : r.status === 429 ? _("Za dużo prób, odczekaj chwilę") : _("Mountained zgłosiło błąd"), r.status >= 500 || r.status === 429 ? "siec" : "zle");
 }
 const sesja = j => ({ a: j.access_token, r: j.refresh_token, e: Date.now() + (j.expires_in || 3600) * 1000 });
 let odnawia = null;
 /* jedno odświeżenie naraz: token odświeżania jest jednorazowy */
 const odnow = me => (odnawia ||= (async () => {
   try { me.s = sesja(await req("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: me.s.r }) })); }
-  catch (e) { if (e.kod === "siec") throw e; me.s = null; throw err("Zaloguj się ponownie", "login"); }
+  catch (e) { if (e.kod === "siec") throw e; me.s = null; throw err(_("Zaloguj się ponownie"), "login"); }
   finally { odnawia = null; if (C === me) keep(); }
 })());
 async function auth(path, o = {}) {
-  const me = C, go = () => { if (C !== me || !me || !me.s) throw err("Zaloguj się ponownie", "login"); return req(path, { ...o, headers: { ...(o.headers || {}), Authorization: "Bearer " + me.s.a } }); };
+  const me = C, go = () => { if (C !== me || !me || !me.s) throw err(_("Zaloguj się ponownie"), "login"); return req(path, { ...o, headers: { ...(o.headers || {}), Authorization: "Bearer " + me.s.a } }); };
   if (me && me.s && Date.now() > me.s.e - 60000) await odnow(me);
   try { return await go(); }
   catch (e) { if (e.kod !== "login" || C !== me || !me || !me.s) throw e; await odnow(me); return go(); } /* token odrzucony przed czasem: raz odśwież */
 }
 async function wejdz(s) {
   const n = low(await req("/rest/v1/rpc/my_username", { method: "POST", body: "{}", headers: { Authorization: "Bearer " + s.a } }));
-  if (!n) throw err("Ustaw najpierw nazwę użytkownika w Mountained", "zle");
+  if (!n) throw err(_("Ustaw najpierw nazwę użytkownika w Mountained"), "zle");
   const ten = C && C.nick === n;
   C = { s, nick: n, base: (ten && C.base) || {}, chce: (ten && C.chce) || [] };
   keep();
@@ -138,7 +139,7 @@ export async function powrot() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (!h.get("access_token") && !h.get("error_description")) return false;
   history.replaceState(null, "", location.pathname);
-  if (!h.get("access_token")) throw err("Logowanie przez Google nie powiodło się", "zle");
+  if (!h.get("access_token")) throw err(_("Logowanie przez Google nie powiodło się"), "zle");
   await wejdz(sesja({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: +h.get("expires_in") }));
   return true;
 }
@@ -176,7 +177,7 @@ async function jeden(row) {
     C.base[row.id] = JSON.parse(JSON.stringify(naked(theirs)));
     keep();
     if (!k.wyslij) return;
-    if ([...k.t.costs, ...k.t.settle].some(x => [x.by, x.from, x.to, ...(x.sp || []), ...Object.keys(x.sh || {})].some(p => p && !nickOf(p)))) throw err("Osoba bez konta w Mountained: " + k.t.name, "zle");
+    if ([...k.t.costs, ...k.t.settle].some(x => [x.by, x.from, x.to, ...(x.sp || []), ...Object.keys(x.sh || {})].some(p => p && !nickOf(p)))) throw err(_("Osoba bez konta w Mountained: {n}", { n: k.t.name }), "zle");
     const dane = naMt(row.data || {}, theirs, k.t, nickOf);
     if (same(dane.costs, (row.data || {}).costs || []) && same(dane.settle, (row.data || {}).settle || [])) return;
     const me = C, out = await auth(`/rest/v1/shared_trips?id=eq.${row.id}&updated_at=eq.${encodeURIComponent(row.updated_at)}&select=${POLA}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ data: dane }) });
@@ -210,7 +211,7 @@ export function sync() {
   return (running = (async () => {
     let n = 0;
     try { do { again = false; await round(); } while (again && ++n < 4); blad = ""; if (C) set(czyste() ? "ok" : "wait"); }
-    catch (e) { blad = e.kod === "siec" ? "" : e.message || "Błąd"; if (C) set(e.kod === "login" ? "login" : "wait"); }
+    catch (e) { blad = e.kod === "siec" ? "" : e.message || _("Błąd"); if (C) set(e.kod === "login" ? "login" : "wait"); }
     running = null;
   })());
 }

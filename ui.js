@@ -1,30 +1,39 @@
 /* Wspólne części ekranów: teksty, tarcze, okno od dołu, komunikat, licznik kwoty. */
 import { SYM } from "./calc.js";
-import { IK } from "./znaki.js";
+import { IK, KAT } from "./znaki.js";
+import { t as _, J, LOC } from "./jezyk.js";
 
 export const $ = s => document.querySelector(s),
   esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"),
   uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
   today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); },
-  fmt = (cents, cu) => (cents / 100).toLocaleString("pl-PL", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0" + (SYM[cu] || cu),
-  inp = x => (x == null ? "" : String(x).replace(".", ",")),
+  fmt = (cents, cu) => (cents / 100).toLocaleString(LOC, { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0" + (SYM[cu] || cu),
+  inp = x => (x == null ? "" : J === "en" ? String(x) : String(x).replace(".", ",")),
+  /* liczba bez waluty: najwyżej max miejsc po przecinku */
+  lb = (x, max = 2, min = 0) => x.toLocaleString(LOC, { minimumFractionDigits: min, maximumFractionDigits: max }),
   /* półpauza zamiast „−”: Overpass nie ma znaku minus */
   sign = (v, cu) => (v > 0 ? "+" : v < 0 ? "–" : "") + fmt(Math.abs(v), cu),
   cls = v => (v > 0 ? "plus" : v < 0 ? "minus" : ""),
-  date = (d, o = { day: "numeric", month: "short" }) => new Date(d + "T12:00:00").toLocaleDateString("pl-PL", o),
+  date = (d, o = { day: "numeric", month: "short" }) => new Date(d + "T12:00:00").toLocaleDateString(LOC, o),
   spokoj = () => matchMedia("(prefers-reduced-motion:reduce)").matches,
   press = (b, on) => b.setAttribute("aria-pressed", !!on),
   isOn = b => b.getAttribute("aria-pressed") === "true";
+
+/* nazwy, które apka zapisuje sama, są w danych zawsze po polsku (żeby działały na każdym telefonie, w obliczeniach i w Mountained);
+   wn = na ekran, tr = tłumaczenie na inny język; doZapisu = z pola z powrotem do danych */
+export const NAZWY = [...KAT.map(k => k.n), "Wydatek", "Przejazd", "Wyjazd", "Moje położenie"];
+export const wn = (w, tr = _) => (NAZWY.includes(w) ? tr(w) : w);
+export const doZapisu = s => NAZWY.find(n => _(n).toLowerCase() === s.toLowerCase()) || s;
 
 /* ---------- osoby: tarcza jak numer drogi ---------- */
 const KOL = [["#CC1220", "#fff"], ["#00703C", "#fff"], ["#FFC800", "#14181A"], ["#7A4419", "#fff"], ["#E8590C", "#14181A"], ["#5B3A8E", "#fff"], ["#007A87", "#fff"]];
 let ppl = () => [];
 export const osoby = f => (ppl = f);
-export const nm = p => (p === "me" ? "Ty" : (ppl().find(x => x.id === p) || {}).n || "?");
+export const nm = p => (p === "me" ? _("Ty") : (ppl().find(x => x.id === p) || {}).n || "?");
 /* imię i miejsce na liście: dla osób, których jeszcze nie zapisano */
 export const tarczaN = (n, i) => {
   const [t, k] = i === "me" ? ["#fff", "#14181A"] : KOL[Math.max(i, 0) % KOL.length];
-  return `<span class="tarcza" style="--t:${t};--k:${k}" aria-hidden="true">${esc([...n.trim()].slice(0, 2).join("").toUpperCase())}</span>`;
+  return `<span class="tarcza" style="--t:${t};--k:${k}" aria-hidden="true">${esc([...n.trim()].slice(0, i === "me" ? 3 : 2).join("").toUpperCase())}</span>`;
 };
 export const tarcza = p => tarczaN(nm(p), p === "me" ? "me" : ppl().findIndex(x => x.id === p));
 
@@ -39,12 +48,12 @@ export function toast(msg, act, fn) {
   const el = $("#toast"), hide = () => { el.className = ""; teraz = null; dalej(); };
   clearTimeout(tm);
   /* „Przywróć” nie ginie pod nowszą wiadomością */
-  if (teraz && teraz[1] === "Przywróć") kolejka.unshift(teraz);
+  if (teraz && teraz[1] === _("Przywróć")) kolejka.unshift(teraz);
   teraz = [msg, act, fn];
   el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button">${esc(act)}</button>` : ""}`;
   if (act) el.lastChild.onclick = () => { teraz = null; fn(); hide(); };
   el.className = act ? "on act" : "on";
-  tm = setTimeout(hide, act === "Przywróć" ? 12000 : act ? 6000 : 3000);
+  tm = setTimeout(hide, act === _("Przywróć") ? 12000 : act ? 6000 : 3000);
 }
 /* nic nie przerywa: okno zamknięte i nie ma „Cofnij” na ekranie */
 export const wolne = () => !$("dialog[open]") && !$("#toast.act");
@@ -58,7 +67,7 @@ dlg2.id = "dlg2";
 dlg2.setAttribute("aria-labelledby", "dt2");
 $("#toast").before(dlg2);
 export function okno2(title, body) {
-  dlg2.innerHTML = `<div class="tresc"><div class="gora"><h2 id="dt2">${title}</h2><button type="button" class="ib" id="cx2" aria-label="Zamknij">${IK.zamknij}</button></div>${body}</div>`;
+  dlg2.innerHTML = `<div class="tresc"><div class="gora"><h2 id="dt2">${title}</h2><button type="button" class="ib" id="cx2" aria-label="${_("Zamknij")}">${IK.zamknij}</button></div>${body}</div>`;
   $("#cx2").onclick = () => dlg2.close();
   if (!dlg2.open) dlg2.showModal();
   dlg2.scrollTop = 0;
@@ -78,7 +87,7 @@ export function zFokusem(app, f) {
 /* title i body to gotowy HTML; submit: tekst błędu, null = zostań, nic = zamknij; bez submit okno tylko pokazuje */
 export function okno({ title, body, foot = "", submit }) {
   if (!dlg.open) skad = klucz(document.activeElement);
-  dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora"><h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="Zamknij">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
+  dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora"><h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="${_("Zamknij")}">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
   $("#cx").onclick = () => dlg.close();
   const f = dlg.firstChild;
   f.onsubmit = e => {
@@ -101,7 +110,7 @@ dlg.addEventListener("close", () => {
 });
 
 /* cena litra jak na pylonie: trzecia cyfra mała, u góry */
-export const cenaL = (x, sr = "€ za litr") => { const [a, b] = x.toFixed(3).split("."); return `<span class="cena"><span class="sr">${a},${b} ${sr}</span><span aria-hidden="true">${a},${b.slice(0, 2)}<sup>${b[2]}</sup></span></span>`; };
+export const cenaL = (x, sr = _("{cu} za litr", { cu: "€" })) => { const [a, b] = x.toFixed(3).split("."), k = J === "en" ? "." : ","; return `<span class="cena"><span class="sr">${a}${k}${b} ${sr}</span><span aria-hidden="true">${a}${k}${b.slice(0, 2)}<sup>${b[2]}</sup></span></span>`; };
 
 /* ---------- kwoty ---------- */
 /* --n: liczba znaków, z niej CSS dobiera rozmiar, żeby długa kwota się zmieściła */

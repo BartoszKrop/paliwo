@@ -1,4 +1,5 @@
 /* Trasa, stacje po drodze i plan tankowania. Dane: OSRM i Overpass (OpenStreetMap), E-Control (ceny w Austrii), granice Natural Earth. */
+import { t } from "./jezyk.js";
 import { stacje, kraje, KRAJE } from "./stacje.js";
 const R = Math.PI / 180;
 export const odl = (a, b) => { const x = (b[0] - a[0]) * R * Math.cos(((a[1] + b[1]) / 2) * R), y = (b[1] - a[1]) * R; return Math.hypot(x, y) * 6371; };
@@ -21,7 +22,7 @@ export async function droga(a, b) {
       if (r.distance > 0 && r.geometry.coordinates.length > 1) return linia(r.geometry.coordinates, r.distance / 1000, r.duration / 60);
     } catch {}
   }
-  throw new Error("Nie udało się policzyć trasy");
+  throw new Error(t("Nie udało się policzyć trasy"));
 }
 /* najbliższe miejsce na trasie: km od startu i oddalenie w linii prostej */
 export function przy(l, lng, lat) {
@@ -79,12 +80,12 @@ export async function stacjeAT(l, odc, rodzaj) {
   return [...map.values()].map(s => { const w = przy(l, s.lng, s.lat); return { ...s, kraj: "AT", naKm: w.km, bok: w.bok }; }).filter(s => s.bok <= 6);
 }
 /* stacje z OpenStreetMap (bez cen) */
-const nazwa = t => String(t.brand || t.name || t.operator || "Stacja").replace(/\s+/g, " ").slice(0, 60);
+const nazwa = x => String(x.brand || x.name || x.operator || t("Stacja")).replace(/\s+/g, " ").slice(0, 60);
 export const czytajOsm = j => ((j && j.elements) || []).map(e => ({ id: e.type[0] + e.id, n: nazwa(e.tags || {}), m: String((e.tags || {})["addr:city"] || "").slice(0, 40), lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, cena: null })).filter(s => isFinite(s.lat) && isFinite(s.lng));
 async function overpass(q) {
   /* przeciążony serwer odpowiada 200 z pustą listą i „remark” o błędzie: to nie znaczy, że nie ma stacji */
   for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) try { const j = await json(u, { method: "POST", body: new URLSearchParams({ data: `[out:json][timeout:20];${q}out center 400;` }) }, 25000); if (!/error/i.test(j.remark || "")) return czytajOsm(j); } catch {}
-  throw new Error("Nie udało się pobrać stacji");
+  throw new Error(t("Nie udało się pobrać stacji"));
 }
 export const osmObszar = (s, w, n, e) => overpass(`nwr["amenity"="fuel"](${[s, w, n, e].map(x => (+x).toFixed(3)).join(",")});`);
 /* mniej punktów, ale tam, gdzie droga skręca (Douglas-Peucker): równe odcinki po kilkanaście km ścinałyby zakręty i gubiły stacje */
@@ -149,12 +150,12 @@ export function miejscaPlanu(l, odc, zCena, osm, sr, kursCHF) {
     const out = zCena.filter(s => s.eur > 0 && s.bok <= 3).map(s => ({ ...s, km: s.naKm }));
     for (const o of odc) {
       const eur = eurK(o.kraj, r);
-      if (!eur || out.some(s => !s.moja && !s.srednia && s.kraj === o.kraj && s.km >= o.od && s.km <= o.do)) continue;
+      if (!eur) continue;
       const n = Math.max(1, Math.round((o.do - o.od) / 40));
       for (let i = 0; i <= n; i++) {
         const km = o.od + ((o.do - o.od) * i) / n;
-        /* własna cena z jednego miejsca nie zastępuje średniej w całym kraju, tylko w okolicy */
-        if (out.some(s => s.moja && s.kraj === o.kraj && Math.abs(s.km - km) < 20)) continue;
+        /* cena jednej stacji nie zastępuje średniej w całym kraju, tylko w okolicy; luki w cenach nie psują planu */
+        if (out.some(s => !s.srednia && s.kraj === o.kraj && Math.abs(s.km - km) < (s.moja ? 20 : 60))) continue;
         const blisko = osm.filter(s => s.naKm >= o.od && s.naKm <= o.do).sort((a, b) => Math.abs(a.naKm - km) - Math.abs(b.naKm - km))[0], ok = blisko && Math.abs(blisko.naKm - km) < 25;
         out.push({ ...(ok ? blisko : { n: "" }), kraj: o.kraj, km: Math.min(ok ? blisko.naKm : km, l.km - 0.05), eur, srednia: true });
       }

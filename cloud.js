@@ -1,10 +1,11 @@
 /* Zapis w bazie (Supabase, docs/supabase.sql). Telefon jest zawsze pierwszy: apka działa z kopii w telefonie, baza dogania ją w tle. */
 import { merge, same } from "./merge.js";
 import { readBackup } from "./calc.js";
+import { t as _ } from "./jezyk.js";
 const URL_ = "https://njlchhakwujlnazihoxh.supabase.co/rest/v1/rpc/paliwo_",
   KLUCZ = "sb_publishable_hpgqwudCuHB-EBddtS453g_2zuFAJIP",
   KEY = "paliwo.baza";
-const TXT = { zly_kod: "Zły kod", pelny: "W bazie nie ma już miejsca na nowy kod", siec: "Brak połączenia z bazą", brak: "Baza nie jest jeszcze przygotowana", inne: "Baza zgłosiła błąd" };
+const TXT = { zly_kod: _("Zły kod"), pelny: _("W bazie nie ma już miejsca na nowy kod"), siec: _("Brak połączenia z bazą"), brak: _("Baza nie jest jeszcze przygotowana"), inne: _("Baza zgłosiła błąd") };
 let C = null, get, put, busyUI, onState, running = null, again = false, tm;
 try { C = JSON.parse(localStorage.getItem(KEY)); } catch {}
 const keep = () => { try { C ? localStorage.setItem(KEY, JSON.stringify(C)) : localStorage.removeItem(KEY); } catch {} };

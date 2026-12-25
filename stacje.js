@@ -1,4 +1,5 @@
 /* Ceny paliw. Stacje: tylko Austria (E-Control, bez klucza). Kraje: tygodniowe średnie UE z ceny.json (tools/ceny.py). Liechtenstein i Szwajcaria: tygodniowe średnie OpenVan.camp (w CHF), też w ceny.json. */
+import { t as _, J, LOC } from "./jezyk.js";
 const KEY = "paliwo.ceny";
 let M = {};
 try { M = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -9,18 +10,20 @@ async function get(u, o) {
     const r = await fetch(u, { ...o, signal: c.signal });
     if (!r.ok) throw 0;
     return await r.json();
-  } catch { throw new Error("Nie udało się pobrać cen"); }
+  } catch { throw new Error(_("Nie udało się pobrać cen")); }
   finally { clearTimeout(t); }
 }
 const txt = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 export const KRAJE = { AT: "Austria", DE: "Niemcy", CZ: "Czechy", PL: "Polska", SK: "Słowacja", IT: "Włochy", SI: "Słowenia", HU: "Węgry", HR: "Chorwacja", FR: "Francja", NL: "Holandia", BE: "Belgia", LU: "Luksemburg", DK: "Dania", SE: "Szwecja", ES: "Hiszpania", LI: "Liechtenstein", CH: "Szwajcaria" };
+/* w innym języku nazwy krajów z przeglądarki */
+if (J !== "pl") try { const n = new Intl.DisplayNames(LOC, { type: "region" }); for (const k in KRAJE) KRAJE[k] = n.of(k); } catch {}
 
 /* stacje w Austrii najbliżej punktu; API podaje ceny tylko najtańszych, reszta ma cena: null. rodzaj: "p" benzyna, "d" diesel */
 export function czytajStacje(a) {
   return (Array.isArray(a) ? a : []).filter(s => s && s.location && isFinite(s.location.latitude) && isFinite(s.location.longitude)).map(s => {
     const c = s.prices && s.prices[0] && +s.prices[0].amount, m = txt(s.location.city, 40);
     return {
-      n: txt(s.name, 60) || "Stacja", adres: txt(s.location.address, 80),
+      n: txt(s.name, 60) || _("Stacja"), adres: txt(s.location.address, 80),
       m: m === m.toUpperCase() ? m.toLowerCase().replace(/(^|[\s-])\S/g, x => x.toUpperCase()) : m,
       lat: +s.location.latitude, lng: +s.location.longitude, km: isFinite(s.distance) ? +s.distance : null, otwarte: !!s.open, cena: c > 0.3 && c < 6 ? c : null
     };
@@ -44,10 +47,10 @@ export function czytajMiejsca(om, ph) {
 export async function miejsca(q, blisko) {
   const s = encodeURIComponent(q.trim().slice(0, 60)), nic = () => null;
   const [om, ph] = await Promise.all([
-    get(`https://geocoding-api.open-meteo.com/v1/search?name=${s}&count=6&language=pl&format=json`).catch(nic),
+    get(`https://geocoding-api.open-meteo.com/v1/search?name=${s}&count=6&language=${J}&format=json`).catch(nic),
     get(`https://photon.komoot.io/api/?q=${s}&limit=5${blisko ? `&lat=${(+blisko.lat).toFixed(3)}&lon=${(+blisko.lng).toFixed(3)}` : ""}`).catch(nic)
   ]);
-  if (!om && !ph) throw new Error("Nie udało się wyszukać miejsca");
+  if (!om && !ph) throw new Error(_("Nie udało się wyszukać miejsca"));
   return czytajMiejsca(om, ph);
 }
 /* kilometry autem w jedną stronę (OpenStreetMap); wynik zostaje w telefonie */
@@ -66,7 +69,7 @@ export async function trasa(a, b) {
       return v;
     } catch {}
   }
-  throw new Error("Nie udało się policzyć trasy");
+  throw new Error(_("Nie udało się policzyć trasy"));
 }
 /* którą cenę wziąć: stacja z ceną najbliżej celu (do 15 km), inaczej średnia kraju celu; Liechtenstein i Szwajcaria tylko, gdy taniej.
    kurs = ile EUR za 1 CHF. Zwraca { cena, cu, eur, skad, typ: "stacja"|"kraj", inne: [{ kraj, cena, cu, eur }] } albo null */
@@ -99,14 +102,14 @@ export async function cenaDla(cel, rodzaj, kurs, start, wlasne = []) {
 export function dolozWlasne(w, wlasne, cel, start, kurs, brak) {
   const m = wlasne.map(x => ({ ...x, eur: x.cu === "CHF" ? (kurs > 0 ? x.cena * kurs : 0) : x.cu === "EUR" ? x.cena : 0 })).filter(x => x.eur && (kmProsto(x, cel) <= 15 || (start && kmProsto(x, start) <= 15)))
     .map(x => ({ typ: "moja", kraj: x.kraj, skad: x.n + (x.m ? ", " + x.m : ""), cena: x.cena, cu: x.cu, eur: x.eur, at: x.at }));
-  if (!w && !m.length) throw new Error("Nie udało się pobrać ceny");
+  if (!w && !m.length) throw new Error(_("Nie udało się pobrać ceny"));
   const kr = new Set(m.map(x => x.kraj)), opc = [...(w ? [w, ...w.inne] : []).filter(x => x.typ === "stacja" || !kr.has(x.kraj)), ...m].sort((a, b) => a.eur - b.eur), naj = opc[0];
   const { inne, ...czyste } = naj;
   return { ...czyste, inne: opc.slice(1).map(({ inne: _, ...x }) => x), ...(brak && naj.typ !== "moja" ? { bezStacji: true } : {}) };
 }
 export const tutaj = () => new Promise((ok, zle) => navigator.geolocation
-  ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), e => zle(new Error(e.code === 1 ? "Brak zgody na lokalizację" : "Nie udało się ustalić położenia")), { timeout: 12000, maximumAge: 300000 })
-  : zle(new Error("Ten telefon nie podaje położenia")));
+  ? navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), e => zle(new Error(e.code === 1 ? _("Brak zgody na lokalizację") : _("Nie udało się ustalić położenia"))), { timeout: 12000, maximumAge: 300000 })
+  : zle(new Error(_("Ten telefon nie podaje położenia"))));
 /* { AT: { od: "2026-12-14", p, d }, LI: { od, p, d, cu: "CHF" } }; bez cu to EUR; bez sieci ostatnio pobrane */
 export async function kraje() {
   try { const j = await get("ceny.json", { cache: "no-store" }); if (j && j.kraje) { M.kraje = j.kraje; keep(); } } catch (e) { if (!M.kraje) throw e; }

@@ -54,11 +54,13 @@ export function kandydaci(st, km, n = 66, pewne = []) {
   return [...w];
 }
 /* Stacje do wyboru na jedno tankowanie koło kilometra `km`, nie dalej niż `max` (dokąd starczy paliwa). Najpierw z ceną, wg kosztu litrów z objazdem;
-   potem bez ceny: Tank ONO, zwykle tanie, przeciętne, zwykle drogie. Gdy w promieniu 40 km jest mniej niż 3, szuka szerzej. */
-export function opcjeTankowania(st, { km, max, litry, l100 }) {
+   potem bez ceny: najpierw kraj, w którym średnio jest wyraźnie taniej, a w nim Tank ONO, zwykle tanie, przeciętne, zwykle drogie. Gdy w promieniu 40 km jest mniej niż 3, szuka szerzej. */
+export function opcjeTankowania(st, { km, max, litry, l100, srednia = () => 0 }) {
   const l = st.filter(s => s.naKm <= max && s.objazd <= (s.eur > 0 || s.poz < 0 ? 25 : LEKKI_TANI)), koszt = s => s.eur * (litry + (s.objazd * l100) / 100),
     grupa = s => (s.eur > 0 ? 0 : ONO(s) ? 1 : s.poz < 0 ? 2 : s.poz > 0 ? 4 : 3), w = s => (s.eur > 0 ? koszt(s) : kosztS(s) + Math.abs(s.naKm - km) * 0.1);
   let r = [];
   for (const d of [40, 60, 90, 140]) { r = l.filter(s => Math.abs(s.naKm - km) <= d); if (r.length > 2) break; }
-  return r.sort((a, b) => grupa(a) - grupa(b) || w(a) - w(b));
+  /* przy granicy różnica między krajami jest większa niż między markami; do 5 % to za mało, żeby o tym decydować */
+  const sr = r.map(s => srednia(s.kraj)).filter(x => x > 0 && x < 99), min = Math.min(...sr), drogi = s => { const x = srednia(s.kraj); return s.eur > 0 || !sr.length ? 0 : x > 0 && x < 99 ? Math.floor((x / min - 1) * 20 + 1e-9) : 99; };
+  return r.sort((a, b) => (grupa(a) ? 1 : 0) - (grupa(b) ? 1 : 0) || drogi(a) - drogi(b) || grupa(a) - grupa(b) || w(a) - w(b));
 }

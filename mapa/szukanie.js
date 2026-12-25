@@ -90,12 +90,12 @@ export async function gdzieJestem(M) {
   }
 }
 async function zLinku(M, lk, wazne, blad) {
-  if (lk.blad) return blad(lk.blad === "krotki" ? t("Skróconego linku nie da się tu odczytać. Wybierz cel, a potem dodaj punkty ręcznie.")
+  if (lk.blad) return blad(lk.blad === "krotki" ? t("To skrócony link. Wklej go w pasek adresu przeglądarki i skopiuj stamtąd długi adres.")
     : t("W tym linku nie ma trasy, którą da się odczytać."));
   try {
     const l = await Promise.all(lk.punkty.map(async p => {
       if (p.tu) { const m = await gdzieJestem(M); return m ? { ...m, kraj: "", tu: 1 } : M.skad; }
-      const krotka = (p.n || "").split(",")[0].trim().slice(0, 40);
+      const krotka = (p.n || "").split(",")[0].trim().replace(/^(?:[A-Z]{1,2}-)?\d{4,5} (?=\p{L})/u, "").slice(0, 40);
       if (p.lat != null) return krotka ? { n: krotka, lat: p.lat, lng: p.lng, kraj: "" } : p;
       const w = (await dokladnie(p.n).catch(() => []))[0] || (await miejsca(p.n, M.skad))[0] || (krotka !== p.n && (await miejsca(krotka, M.skad))[0]);
       if (!w) throw new Error(t("Nie udało się znaleźć: {m}", { m: p.n }));

@@ -16,8 +16,7 @@ export const $ = s => document.querySelector(s),
   cls = v => (v > 0 ? "plus" : v < 0 ? "minus" : ""),
   date = (d, o = { day: "numeric", month: "short" }) => new Date(d + "T12:00:00").toLocaleDateString(LOC, o),
   spokoj = () => matchMedia("(prefers-reduced-motion:reduce)").matches,
-  press = (b, on) => b.setAttribute("aria-pressed", !!on),
-  isOn = b => b.getAttribute("aria-pressed") === "true";
+  press = (b, on) => b.setAttribute("aria-pressed", !!on);
 
 /* nazwy, które apka zapisuje sama, są w danych zawsze po polsku (żeby działały na każdym telefonie, w obliczeniach i w Mountained);
    wn = na ekran, tr = tłumaczenie na inny język; doZapisu = z pola z powrotem do danych */

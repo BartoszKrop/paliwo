@@ -1,0 +1,101 @@
+/* Okno „Dane i ustawienia”: backupForm(): język, kod do bazy, Mountained, kopia do pliku. */
+import { readBackup } from "../calc.js";
+import * as cloud from "../cloud.js";
+import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
+import * as mt from "../mountained.js";
+import { data, S, save, ustawS, trwale, utrwal } from "../stan.js";
+import { okno, esc, $, today, dlg, toast, press } from "../ui.js";
+import { IK } from "../znaki.js";
+import { doCzasu } from "./miejsca.js";
+import { czescMt } from "./mountained.js";
+import { status } from "./start.js";
+import { zapisz } from "./wyslij.js";
+
+export function backupForm() {
+  /* odrzucony kod można wpisać od nowa */
+  const zly = cloud.state === "bad", on = !zly && cloud.code();
+  okno({
+    title: _("Ustawienia"),
+    body: `<h3 class="nagl pierw">${IK.dane}<span>${_("Kopia danych")}</span></h3>${on
+      ? `<div class="f"><label for="kd">${_("Kod do bazy")}</label><div class="ln"><input class="in" id="kd" type="password" readonly value="${esc(on)}"><button type="button" class="btn" id="ks">${_("Pokaż")}</button></div></div><span class="st" id="st" role="status"></span><div id="vs"><button type="button" class="lk" id="vb">${_("Starsze wersje")}</button></div>`
+      : `<div class="f"><label for="kd">${_("Twój kod do bazy (min. 8 znaków)")}</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">${_("Połącz")}</button></div>${
+      zly ? `<span class="st" id="st" role="status"></span>` : ""}</div>`
+      }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden><section id="mt"></section>
+    <section class="dzial"><h3 class="nagl">${IK.jezyk}<span>${_("Język")}</span></h3><div class="segm" id="jz" role="group" aria-label="${_("Język")}">${
+      Object.entries(JEZYKI).map(([k, n]) => `<button type="button" lang="${k}" data-j="${k}" aria-pressed="${k === J}">${n}</button>`).join("")}</div></section>`,
+    submit: () => {
+      const el = document.activeElement;
+      if (el && el.id === "kd" && !on) { $("#kl").click(); return null; }
+      zapisz(new Blob([JSON.stringify(data())], { type: "application/json" }), `paliwo-${today()}.json`);
+    }
+  });
+  status();
+  czescMt();
+  const bring = (d, msg, whole) => {
+    const old = JSON.stringify(S);
+    d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });
+    mt.zapomnij(); /* braki w starszej kopii to nie skasowania */
+    S.trips = whole ? d.trips : [...S.trips.filter(t => !d.trips.some(x => x.id === t.id)), ...d.trips];
+    dlg.close();
+    save();
+    toast(msg, _("Cofnij"), () => { mt.zapomnij(); ustawS(JSON.parse(old)); save(); });
+  };
+  if (on) {
+    $("#ks").onclick = () => { const k = $("#kd"), h = k.type === "password"; k.type = h ? "text" : "password"; $("#ks").textContent = h ? _("Ukryj") : _("Pokaż"); };
+    $("#vb").onclick = async () => {
+      const box = $("#vs");
+      try {
+        const v = await cloud.versions();
+        if (!box.isConnected) return;
+        box.innerHTML = `<div class="lb">${_("Starsze wersje")}</div>`
+          + (v.length ? `<div class="panel">`
+          + v.map(x => `<div class="para"><div class="row"><span class="m">${
+          esc(new Date(x.at).toLocaleString(LOC, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}<small>${
+            _("Wyjazdy: {a}, wydatki: {b}", { a: +x.wyjazdy, b: +x.wydatki })
+            }</small></span></div><button type="button" class="btn maly" data-v="${+x.rev}">${_("Przywróć")}</button></div>`).join("") + `</div>`
+          : `<div class="sum">${_("Jeszcze żadnych")}</div>`);
+        box.querySelectorAll("[data-v]").forEach(b => (b.onclick = async () => {
+          try { bring(await cloud.version(+b.dataset.v), _("Przywrócono"), true); } catch (e) { $("#er").textContent = _(e.message); }
+        }));
+      } catch (e) { if (box.isConnected) $("#er").textContent = e.message; }
+    };
+  } else {
+    let neu = "";
+    const kl = $("#kl"), kd = $("#kd");
+    kd.addEventListener("input", () => { neu = ""; kl.textContent = _("Połącz"); });
+    kl.onclick = async () => {
+      const kod = kd.value.trim();
+      if (kod.length < 8) return void ($("#er").textContent = _("Kod musi mieć co najmniej 8 znaków"));
+      kl.disabled = true;
+      $("#er").textContent = "";
+      try {
+        await cloud.login(kod, neu === kod);
+        dlg.close();
+        cloud.sync();
+        toast(cloud.state === "ok" ? _("Połączono z bazą") : _("Połączono, zapis czeka"));
+      } catch (e) {
+        if (!kl.isConnected) return;
+        if (e.kod === "zly_kod") { neu = kod; $("#er").textContent = _("Nie ma takiego kodu. Utworzyć nowy?"); kl.textContent = _("Utwórz"); }
+        else $("#er").textContent = e.message;
+        kl.disabled = false;
+      }
+    };
+  }
+  $("#jz").onclick = async e => {
+    const b = e.target.closest("[data-j]");
+    if (!b || b.dataset.j === J || $("#jz").inert) return;
+    /* bez zapisu w telefonie przeładowanie zgubiłoby dane */
+    if (!trwale && !utrwal()) return void ($("#er").textContent = _("Nie udało się zapisać danych w telefonie"));
+    $("#jz").inert = true;
+    [...$("#jz").children].forEach(x => press(x, x === b));
+    await doCzasu(Promise.all([cloud.sync(), mt.sync()]), 4000).catch(() => {});
+    utrwal();
+    history.replaceState(null, "", location.pathname);
+    ustawJezyk(b.dataset.j);
+  };
+  $("#im").onclick = () => $("#fi").click();
+  $("#fi").onchange = async e => {
+    try { const d = readBackup(await e.target.files[0].text()); bring(d, _("Wczytano wyjazdy: {n}", { n: d.trips.length })); }
+    catch { $("#er").textContent = _("To nie jest kopia z tej aplikacji"); }
+  };
+}

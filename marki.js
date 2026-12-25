@@ -22,7 +22,7 @@ export function poziom(s) {
 }
 
 /* ---------- podział stacji bez ceny na trasie; st: [{ naKm, bok, mop?, poz, objazd, szac? }], poz = poziom(s) ---------- */
-export const PRZY_TRASIE = 0.6, LEKKI = 5, LEKKI_TANI = 10; /* objazd w km, tam i z powrotem */
+const PRZY_TRASIE = 0.6, LEKKI = 5, LEKKI_TANI = 10; /* objazd w km, tam i z powrotem */
 /* { t: tanie z lekkim zjazdem, p: przy samej trasie, z: reszta z lekkim zjazdem }; dalsze odpadają */
 export function grupuj(st) {
   const g = { t: [], p: [], z: [] };

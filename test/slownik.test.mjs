@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
+import test from "node:test"; import assert from "node:assert/strict"; import { DO_APLIKACJI, tresc } from "./moduly.mjs";
 import { SLOWNIK as S } from "../slownik.js";
 import { SLOWNIK_MAPA as M } from "../slownik-mapa.js";
 import { NAZWY } from "../znaki.js";
@@ -8,8 +8,8 @@ import { wMiesiacu } from "../calc.js";
 /* każdy tekst z t() („_” w tych plikach) i ile() ma oba tłumaczenia */
 const T = /(?<![\w$.])(?:_|t)\(\s*("(?:[^"\\]|\\.)*")|\.t\(\s*("(?:[^"\\]|\\.)*")/g, I = /\b(?:ile|liczba)\([^"]*?("(?:[^"\\]|\\.)*")(?:, "[^"]*"){2}\)/g;
 const teksty = new Set(NAZWY), liczby = new Set(), reszta = [];
-for (const f of ["app.js", "ui.js", "paragon.js", "stacje.js", "mountained.js", "cloud.js", "jezyk.js"]) {
-  const s = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+for (const f of DO_APLIKACJI) {
+  const s = tresc(f).replace(/\/\*[\s\S]*?\*\//g, "");
   for (const m of s.matchAll(T)) teksty.add(JSON.parse(m[1] || m[2]));
   for (const m of s.matchAll(I)) liczby.add(JSON.parse(m[1]));
   for (const m of s.replace(T, "").replace(I, "").matchAll(/.{0,30}[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ].{0,30}/g)) reszta.push(f + ": " + m[0]);

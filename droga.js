@@ -147,7 +147,7 @@ export async function objazdy(a, b, st, przez = [], w = null) {
   } catch { return szac; }
 }
 /* cena litra razem z kosztem objazdu, przy tankowaniu `litry` */
-export const zObjazdem = (s, litry, l100) => s.eur * (1 + (s.objazd * l100) / 100 / litry);
+const zObjazdem = (s, litry, l100) => s.eur * (1 + (s.objazd * l100) / 100 / litry);
 export const ranking = (st, litry, l100) => st.filter(s => s.eur > 0).map(s => ({ ...s, razem: zObjazdem(s, litry, l100) })).sort((x, y) => x.razem - y.razem);
 
 /* Plan tankowania. postoje: [{ km, eur, ... }], bak i jest w litrach, zapas zostaje w baku zawsze.
@@ -175,7 +175,7 @@ export function planOszczedny(postoje, o, prog = 2) {
   return r;
 }
 /* zwykle tanie stacje bez ceny jako miejsca planu: średnia kraju minus 3 %, więc plan sam do nich dociąga; najlepsza na ok. 25 km */
-export const ULGA = 0.97;
+const ULGA = 0.97;
 export function tanieDoPlanu(tanie, srednia, maxObjazd = 6) {
   const okna = new Map(), w = s => s.objazd - (s.ono ? 3 : 0);
   for (const s of tanie) { const eur = srednia(s.kraj), k = s.kraj + Math.floor(s.naKm / 25); if (eur > 0 && s.objazd <= maxObjazd && (!okna.has(k) || w(s) < w(okna.get(k)))) okna.set(k, { ...s, km: s.naKm, eur: eur * ULGA, srednia: true, tania: true, ulga: true }); }

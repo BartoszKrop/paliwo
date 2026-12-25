@@ -1,0 +1,76 @@
+# Paliwo: mapa projektu dla Claude
+
+Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co miesiąc i krótkie wyjazdy, ceny paliw, plan tankowania. Telefon, często jedną ręką. Moduły ES bez budowania i bez frameworka. **Nie czytaj całości**: znajdź plik niżej, potem `grep -n "nazwaFunkcji"`. Pierwsza linia każdego modułu mówi, co w nim jest.
+
+## Chcesz zmienić → otwórz
+| co | gdzie |
+|---|---|
+| ekran startowy, kropka przy danych | `ekrany/start.js` |
+| ekran wyjazdu i miesiąca, lista wydatków | `ekrany/wyjazd.js` |
+| osoba, miesiące, „Oddane” | `ekrany/osoby.js` |
+| okno przejazdu (km, cena, pasażerowie) | `ekrany/przejazd.js`; skąd i podpowiedzi miejsc: `ekrany/miejsca.js` |
+| okno wydatku | `ekrany/wydatek.js`; kwota, kurs, wybór osób (wspólne z przejazdem): `ekrany/pola.js` |
+| nowy wyjazd, edycja, usuwanie | `ekrany/edycja.js`; połączony z Mountained: `ekrany/mountained.js` |
+| ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
+| wysyłanie | okno `ekrany/wyslij.js`, obraz i tekst `paragon.js` |
+| lista cen bez mapy, otwieranie mapy | `ekrany/ceny.js` |
+| liczenie długów i miesięcy | `calc.js` (czyste funkcje), `pobyt.js` |
+| zakładki mapy | `mapa/okolica.js`, `mapa/trasa.js`; plan i link do Google `mapa/plan.js` |
+| karta stacji, szukanie, punkty „Przez” | `mapa/karta.js`, `mapa/szukanie.js`, `mapa/punkty.js` |
+| znaki i warstwy na mapie | `mapa/znaki-mapy.js`, `mapa/podklad.js` |
+| wysokość i przeciąganie arkusza | `mapa/arkusz.js`; kliknięcia w nim `mapa/czynnosci.js` |
+| która marka jest tania | `marki.js`; gotowe miejsca `miejsca.js` |
+| stacje z krajów (Actions) | `tools/stacje.py`; średnie krajowe `tools/ceny.py` |
+| wygląd | `docs/WYGLAD.md`, potem `app.css` albo `mapa.css` (sekcje w komentarzach) |
+
+## Pozostałe pliki
+- `app.js` start, spina wszystko, service worker · `stan.js` dane `S`, `save()`, `T(id)` · `ekrany/widok.js` `render()`, `przejdz()`, `goHome()`
+- `ui.js` `okno()`, `dlg`, `toast()`, `esc()`, `fmt()`, `tarcza()` · `znaki.js` ikony `IK`, znaki kategorii, `NAZWY`
+- `cloud.js` baza, `merge.js` scalanie, `mountained.js` wymiana z Mountained · `jezyk.js` `t()`, `ile()`; słowniki `slownik.js`, `slownik-mapa.js`
+- `stacje.js` ceny w Austrii, średnie krajów, szukanie miejsc, `cenaDla()` · `droga.js` trasa OSRM, Overpass, objazdy, plan, własne ceny · `dane.js` kafelki stacji · `link.js` linki Google Maps w obie strony
+- `mapa/mapa.js` wejście `mapa(opcje)` · `mapa/stan.js` stan `M` z opisem pól · `mapa/pamiec.js` pamięć i kursy · `mapa/zbior.js` scalone stacje · `mapa/kawalki.js` wspólny HTML · `mapa/format.js` zapis liczb i dat
+
+## Jak to działa
+- **Stan aplikacji:** `S = { ppl, trips, fuel, rates }` w `stan.js`. Zmień `S`, wołaj `save()`: telefon, `render()`, potem w tle baza i Mountained. `S` i `nowi` podmienia się tylko przez `ustawS`, `ustawNowych`. Synchronizacja podmienia obiekty, więc przy zapisie szukaj wyjazdu od nowa: `T(t.id)`.
+- **Ekrany** importują się nawzajem; to działa, bo używają siebie dopiero po kliknięciu. Na poziomie modułu nie wołaj funkcji z innych ekranów.
+- **Mapa:** `M` to pierwszy argument prawie każdej funkcji w `mapa/`. Zmień pola `M`, wołaj `odswiez(M)`. Po każdym `await` sprawdź `zyje(M)`, a przy trasie `M.T === tr`.
+- **Mapa ładuje się leniwie** (`import()` w `ekrany/ceny.js`), `lib/` dopiero w `silnik()`. Ścieżki w `fetch`, stylach i skryptach są względem strony, w `import` względem pliku; aplikacja stoi pod `/paliwo/`.
+- **Pobyt** to wyjazd z `mies: 1`; `wMiesiacu(t, m)` daje kopię zawężoną do miesiąca, tylko do czytania. Długi zawsze z `przelewy(t)`. Przejazd to wydatek z `fu: { km, l, p, r }`, `km` już podwojone, gdy `r: 1`.
+
+## Dane i usługi
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu.
+- Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
+- Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
+- `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.
+- Ceny konkretnych stacji: AT na żywo (E-Control, tylko najtańsze), FR, IT, SI, HR (ES, gdy źródło odpowiada) z gałęzi `dane`. Reszta bez cen: ocena z `marki.js`.
+- Nominatim tylko na wyraźne polecenie, najwyżej raz na sekundę; podpowiedzi przy pisaniu dają Open-Meteo i Photon.
+- Tabela OSRM przyjmuje 100 współrzędnych: `objazdy()` pyta o najwyżej 95 minus punkty; jedno pytanie na trasę.
+- Overpass to tylko zapas, gdy gałąź `dane` nie odpowiada.
+- Tankerkönig (Niemcy) nie jest podłączony. Gdyby wszedł: klucz tylko w telefonie użytkownika, a danych nie wolno zapisywać w repo.
+
+## Zasady
+- Po każdej zmianie plików podbij `V` w `sw.js`; nowy moduł dopisz do `FILES` (pilnuje `test/pliki.test.mjs`).
+- Każdy tekst przez `t()` (w ekranach `_()`), po polsku, z tłumaczeniem `en` i `de` w słowniku; testy wykryją brak i nieużywane. Zapisane nazwy są zawsze po polsku: na ekran `wn()`, do zapisu `doZapisu()`.
+- Tekst użytkownika i z sieci zawsze przez `esc()`.
+- Nie łam zapisanych danych: stare wpisy muszą się wczytać, usuwanie ma „Cofnij”.
+- Komentarze po polsku, krótko, o powodzie. Moduł do ok. 350 linii, linia do ok. 170 znaków, w szablonach HTML łam tylko wewnątrz `${ }`.
+- Nie wpisuj do kodu ani testów prawdziwych adresów, kodów i nazwisk.
+
+## Testy (od najtańszych)
+1. `npm test`: ok. 2 s, liczenie, scalanie, linki, słowniki, lista offline.
+2. `python3 test/e2e/mapa.py plan`: jeden przypadek mapy (nazwy funkcji w pliku); bez nazwy całość, kilka minut. Port 8125, serwer włącza sam. Atrapy w `wspolne_mapa.py`, `PORT` i `ZRZUTY` zmienia się zmiennymi.
+3. `python3 test/e2e/ekrany.py wyjazd`: przypadki `wyjazd pobyt ceny mountained start jezyki` (pliki obok). Najpierw `python3 -m http.server 8123` w katalogu repo.
+4. `python3 test/e2e/baza.py`: tylko po zmianach w `cloud.js`, `merge.js`, SQL. Serwer 8123 i świeżo uruchomiony `db.mjs` (port 8124), skopiowany do katalogu z `npm i @electric-sql/pglite`.
+
+Playwright z `/usr/bin/google-chrome`. Testy nie wychodzą do sieci, a w sesji Claude część usług bywa zablokowana: nie wnioskuj z tego, że usługa nie działa.
+
+## Publikacja
+GitHub Pages z `main`, katalog główny. Właściciel chce, żeby po zielonych testach od razu scalać i wypychać, bez pytania. Przed `push` zrób `git pull --rebase`: Actions dopisuje `ceny.json`.
+
+## Pułapki
+- Zamknięcie mapy woła `history.back()` chwilę po zniknięciu okna; nowe otwarcie w tej chwili od razu by się zamknęło.
+- `innerHTML` arkusza podmienia się tylko przy zmianie tekstu; inaczej ginie fokus i kursor (`rysujListe`, `zFokusem`).
+- Service worker: stara karta działa na starych plikach do odświeżenia; `app.js` odświeża raz, gdy nic nie jest otwarte.
+- Overpass (font) siedzi za wysoko i nie ma znaku minus: `sign()` daje półpauzę.
+- Ceny z ministerstw mają tylko dzień (`dz`), ważne do 8 dni; z E-Control mają godzinę.
+- Na telefonie Google Maps bierze z linku najwyżej 3 punkty pośrednie (`MAX_G`).

@@ -1,0 +1,59 @@
+/* Ekran startowy: home() rysuje tablice wyjazdów, uwaga() i status() pokazują stan zapisu w bazie. */
+import { balances } from "../calc.js";
+import * as cloud from "../cloud.js";
+import { t as _ } from "../jezyk.js";
+import * as mt from "../mountained.js";
+import { kolejno, pobytKoniec, koniec } from "../pobyt.js";
+import * as ceny from "../stacje.js";
+import { S } from "../stan.js";
+import { esc, nm, tarcza, wn, fmt, $ } from "../ui.js";
+import { IK } from "../znaki.js";
+import { mapaPaliw } from "./ceny.js";
+import { backupForm } from "./dane.js";
+import { tripForm } from "./edycja.js";
+import { znakMt } from "./mountained.js";
+import { ustawWidok, pasek, app, wejdz } from "./widok.js";
+
+const ekipaS = t => {
+  const l = (t.mies ? kolejno(t) : t.ppl).filter(p => p !== "me"), n = t.mies && l.length > 8 ? 7 : l.length;
+  return l.length ? `<span class="tarcze" role="img" aria-label="${esc(l.map(nm).join(", "))}">${l.slice(0, n).map(tarcza).join("")}${
+    n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
+};
+export function home() {
+  ustawWidok({});
+  pasek("#E6EAEB");
+  const ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);
+  app.className = "start";
+  app.innerHTML = `<header class="marka"><h1>Paliwo</h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
+  <div class="slupki">${ts.map(({ t, b, done }) => done
+    ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(wn(t.name))}${
+    t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">${_("Rozliczone")}</span></button>`
+    : `<button class="tablica" data-t="${esc(t.id)}"><span class="lewo"><span class="nazwa">${esc(wn(t.name))}</span>${t.mt ? znakMt : ""}${ekipaS(t)}</span>${
+    b.total || t.settle.length
+      ? `<span class="prawo">${
+      b.bal.me ? `<b>${fmt(Math.abs(b.bal.me), t.cur)}</b><span>${b.bal.me > 0 ? _("dostajesz") : _("oddajesz")}</span>` : `<span>${_("jesteś na zero")}</span>`}</span>`
+      : ""}</button>`).join("")
+    || `<button class="tablica dokad" id="nt"><span class="nazwa">${_("Dokąd jedziesz?")}</span>${IK.strzalka}</button>`}</div>
+  ${mt.konto() ? "" : `<a class="mtn" id="mn0" href="https://mountained.pl" target="_blank" rel="noopener noreferrer">${IK.gory}<span class="m"><b>Mountained</b><small>${_("Planuj wyjazdy w góry")}</small></span>${IK.strzalka}</a>`}
+  ${ts.length ? `<div class="bar"><button class="btn pri" id="nt">${_("Nowy wyjazd")}</button></div>` : ""}`;
+  app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => wejdz(b.dataset.t)));
+  $("#nt").onclick = () => tripForm();
+  $("#bk").onclick = backupForm;
+  $("#pal").onclick = () => mapaPaliw({ dom: (ts.find(x => x.t.mies && x.t.dom) || { t: {} }).t.dom || ceny.VADUZ });
+  uwaga();
+}
+/* czerwona kropka na ikonie danych: tylko gdy trzeba coś zrobić (kod albo logowanie) */
+export function uwaga() {
+  const b = $(".marka #bk"), k = mt.konto(),
+    co = [cloud.state === "bad" ? _("Baza nie przyjmuje kodu") : "", k && k.stan === "login" ? _("Zaloguj się ponownie do Mountained") : ""].filter(Boolean).join(", ");
+  if (!b) return;
+  b.classList.toggle("kropka", !!co);
+  b.setAttribute("aria-label", _("Dane i ustawienia") + (co ? ": " + co : ""));
+}
+export function status() {
+  const el = $("#st"), s = cloud.state;
+  uwaga();
+  if (!el) return;
+  el.textContent = { off: "", wait: _("Czeka na zapis w bazie"), ok: _("Zapisane w bazie"), bad: _("Baza nie przyjmuje kodu") }[s];
+  el.className = "st " + s;
+}

@@ -1,0 +1,128 @@
+/* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
+import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
+import { t as _, LOC } from "../jezyk.js";
+import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac } from "../pobyt.js";
+import { T, save } from "../stan.js";
+import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date } from "../ui.js";
+import { znak, IK } from "../znaki.js";
+import { tripForm } from "./edycja.js";
+import { znakMt, linkedForm, foreignCost } from "./mountained.js";
+import { monthsForm, stayPerson, personForm, payForm } from "./osoby.js";
+import { rideForm } from "./przejazd.js";
+import { widok, ustawWidok, pasek, app, goHome } from "./widok.js";
+import { costForm } from "./wydatek.js";
+import { sendForm } from "./wyslij.js";
+
+export const znakK = c => znak(jazda(c) ? "Przejazd" : c.w);
+const kto = (t, c) => {
+  const who = kogo(c), im = who.map(nm).join(", "), placi = c.by === "me" ? _("Płacisz") : _("Płaci {kto}", { kto: nm(c.by) }),
+    dziela = () => _("dzielą: {kto}", { kto: im });
+  if (jazda(c)) return [c.by === "me" ? "" : placi, lb(r2(c.fu.km), 2) + " km",
+    c.sh ? _("nierówny podział") : who.length === 1 && who[0] === "me" ? _("tylko Ty") : _("jadą: {kto}", { kto: im })].filter(Boolean).join(", ");
+  if (c.sh) return placi + ", " + _("nierówny podział");
+  if (t.mies) return who.length === 1 && who[0] === c.by
+    ? (c.by === "me" ? _("Płacisz za siebie") : _("Płaci {kto} za siebie", { kto: nm(c.by) })) : placi + ", " + dziela();
+  return who.length === t.ppl.length ? (c.by === "me" ? _("Płacisz za wszystkich") : _("Płaci {kto} za wszystkich", { kto: nm(c.by) })) : placi + ", " + dziela();
+};
+/* przelew: z Tobą imię, między innymi dwie tarcze */
+const przelew = (t, x, i) => {
+  const o = x.from === "me" ? x.to : x.from, m = x.to === "me" ? 1 : x.from === "me" ? -1 : 0;
+  return `<div class="para"><button class="row" data-o="${esc(o)}">${
+    m ? tarcza(o) + `<span class="m">${esc(nm(o))}</span>`
+      : `<span class="m kier"><span class="sr">${_("{od} oddaje: {do}", { od: esc(nm(x.from)), do: esc(nm(x.to)) })
+      }</span>${tarcza(x.from)}${IK.strzalka}${tarcza(x.to)}</span>`
+    }<span class="v ${cls(m)}">${fmt(x.v,
+      t.cur)}</span></button><button class="btn maly" data-pay="${i}" aria-label="${_("Oddane")}: ${esc(nm(x.from))}, ${esc(nm(x.to))}">${_("Oddane")}</button></div>`;
+};
+/* t = to, co widać: cały wyjazd albo jeden miesiąc pobytu (kopia, tylko do czytania) */
+export function tripView(caly) {
+  const m = caly.mies ? miesPobytu(caly) : "", t = m ? wMiesiacu(caly, m) : caly,
+    { bal, paid, owe, total, missing } = balances(t), xs = przelewy(t), mine = xs.filter(x => x.from === "me" || x.to === "me"), rest = xs.filter(x => !mine.includes(x)),
+    my = bal.me, done = koniec(t), suma = my ? fmt(Math.abs(my), t.cur) : "", bylo = widok, tenSam = bylo.id === t.id && bylo.m === m,
+    ms = m ? lista(caly) : [], poz = ms.indexOf(m),
+    /* za cały pobyt, wszystkie miesiące razem */
+    razem = m ? Object.entries(withEach([caly])).map(([p, o]) => [p, o[caly.cur]]).filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])) : [],
+    zalegle = ms.filter(x => x !== m).map(x => ({ m: x, xs: zeMna(wMiesiacu(caly, x)) })).filter(x => x.xs.length),
+    /* skos rysuje się tylko wtedy, gdy właśnie oddano ostatni dług */
+    nowy = done && tenSam && !bylo.done && t.settle.length > bylo.settle;
+  ustawWidok({ id: t.id, m, kwota: suma, done, settle: t.settle.length });
+  pasek(done ? "#FFFFFF" : "#0A4DA6");
+  let day = "";
+  const costs = [...t.costs].sort(nowsze).map(c => {
+    const v = baseCents(t, c), h = c.dt === day ? "" : slupek(c.dt);
+    day = c.dt;
+    return `${h}<button class="postoj" data-c="${esc(c.id)}"><span class="znak">${znakK(c)}</span><span class="m"><b>${esc(wn(c.w))}</b><small>${esc(kto(t,
+      c))}</small></span><span class="v">${fmt(Math.round(c.a * 100), c.cu)}${
+      c.cu !== t.cur ? `<small${v == null ? ` class="minus"` : ""}>${v == null ? _("brak kursu") : fmt(v, t.cur)}</small>` : ""}</span></button>`;
+  }).join("");
+  app.className = "wyjazd";
+  app.innerHTML = `<header class="szyld${done ? " koniec" : ""}${nowy ? " nowy"
+    : ""}"><div class="pas"><button class="ib" id="bk" aria-label="${_("Wszystkie wyjazdy")}">${IK.wstecz}</button>${
+    total ? `<button class="ib" id="sd" aria-label="${_("Wyślij rozliczenie")}">${IK.wyslij}</button>` : ""
+    }<button class="ib" id="ed" aria-label="${_("Edytuj wyjazd")}">${IK.edytuj}</button></div>
+    <h1>${esc(wn(t.name))}</h1>${t.mt ? znakMt : ""}
+    ${m ? `<div class="mies"><button id="mp" aria-label="${_("Wcześniejszy miesiąc")}"${poz < ms.length - 1 ? ""
+      : " disabled"}>${IK.strzalka}</button><button id="mm" aria-haspopup="dialog">${miesN(m,
+      true)}</button><button id="mn" aria-label="${_("Późniejszy miesiąc")}"${poz > 0
+      ? "" : " disabled"}>${IK.strzalka}</button></div>` : ""}
+    ${m && t.ppl.length < 2 ? ""
+      : `<div class="ekipa">${
+      t.ppl.map(p => `<button data-o="${esc(p)}" aria-label="${_("Rozliczenie: {kto}", { kto: esc(nm(p)) })}">${tarcza(p)}</button>`).join("")}</div>`}
+    ${total || t.settle.length
+      ? (my ? `<p>${my > 0 ? _("Dostajesz") : _("Oddajesz")}</p>${kwota("ile", suma)}`
+      : `<p class="zero">${xs.length || missing ? _("Jesteś na zero") : m ? _("Miesiąc rozliczony") : _("Wszyscy rozliczeni")}</p>`) : ""}
+    ${m && trasy(t) ? `<div class="trasy">${trasy(t)}</div>` : ""}</header>
+  ${total || t.settle.length || zalegle.length ? `<section class="dlugi">
+    ${mine.map(x => przelew(t, x, xs.indexOf(x))).join("")}
+    ${rest.length ? `<h3>${_("Między innymi osobami")}</h3>${rest.map(x => przelew(t, x, xs.indexOf(x))).join("")}` : ""}
+    ${zalegle.length ? `<h3>${zalegle.every(x => x.m < m) ? _("Zaległe") : _("Inne miesiące")}</h3>${
+      zalegle.map(x => {
+        const v = netto(x.xs);
+        return `<button class="row" data-m="${x.m}"><span class="m">${miesN(x.m)}</span><span class="v ${cls(v)}">${v ? sign(v, t.cur)
+          : _("na zero")}</span>${IK.strzalka}</button>`;
+      }).join("")}` : ""}
+    ${!total && !t.settle.length ? ""
+      : `<details id="d1"><summary>${_("Bilans osób")}</summary>${
+      t.ppl.map(p => `<button class="row" data-o="${esc(p)}">${tarcza(p)}<span class="m">${esc(nm(p))}<small>${
+        _("Zapłacone {a}, udział {b}", { a: fmt(paid[p], t.cur), b: fmt(owe[p], t.cur) })
+        }</small></span><span class="v ${cls(bal[p])}">${sign(bal[p], t.cur)}</span></button>`)
+        .join("")}</details>`}
+    ${t.settle.length ? `<details id="d2"><summary>${_("Oddane")} (${t.settle.length})</summary>${
+      [...t.settle].reverse().map(s =>
+        `<div class="para"><div class="row"><span class="m kier"><span class="sr">${esc(nm(s.from))}, ${esc(nm(s.to))}</span>${tarcza(s.from)}${IK.strzalka}${tarcza(s.to)}<small>${
+          new Date(s.at).toLocaleDateString(LOC, { day: "numeric", month: "short" })
+          }</small></span><span class="v">${fmt(Math.round(s.a * 100), t.cur)}</span></div><button class="btn maly" data-un="${esc(s.id)}">${_("Cofnij")}</button></div>`)
+        .join("")}</details>` : ""}
+  </section>` : ""}
+  <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
+    missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
+      costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
+  ${razem.length ? `<details class="razem" id="d3" open><summary>${_("Razem z każdym")}</summary>${
+    razem.map(([p, v]) => `<button class="row" data-r="${esc(p)}">${tarcza(p)}<span class="m">${esc(nm(p))}</span><span class="v ${cls(v)}">${sign(v,
+      t.cur)}</span></button>`)
+      .join("")}</details>` : ""}
+  <div class="bar">${m ? `<div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>${_("Przejazd")}</span></button><button class="btn pri" id="ad">${IK.wozek}<span>${_("Wydatek")}</span></button></div>`
+    : `<button class="btn pri" id="ad">${_("Dodaj wydatek")}</button>`}</div>`;
+  if (suma && tenSam && bylo.kwota && bylo.kwota !== suma) przewin($("#ile"), bylo.kwota);
+  $("#bk").onclick = goHome;
+  $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
+  $("#ad").onclick = () => costForm(caly);
+  if (m) {
+    $("#ar").onclick = () => rideForm(caly);
+    $("#mp").onclick = () => naMiesiac(caly, ms[poz + 1]);
+    $("#mn").onclick = () => naMiesiac(caly, ms[poz - 1]);
+    $("#mm").onclick = () => monthsForm(caly);
+    app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
+    app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
+  }
+  if ($("#sd")) $("#sd").onclick = () => sendForm(t);
+  app.querySelectorAll("[data-c]").forEach(b =>
+    (b.onclick = () => { const c = t.costs.find(c => c.id === b.dataset.c); (c.ad ? foreignCost : jazda(c) && !c.sh && !caly.mt ? rideForm : costForm)(caly, c); }));
+  app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
+  app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
+  app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
+}
+/* dzień: słupek kilometrowy z zieloną górą */
+const slupek = d => `<h3 class="dzien"><span class="slupek" aria-hidden="true"><i>${esc(date(d, { month: "short" }).replace(".",
+  ""))}</i><b>${+d.slice(8)}</b></span><span class="sr">${esc(date(d, { day: "numeric", month: "long" }))}, </span><span>${
+  d === today() ? _("dziś") : esc(date(d, { weekday: "long" }))}</span></h3>`;

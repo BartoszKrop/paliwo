@@ -1,0 +1,41 @@
+/* Scalanie stanu telefonu z bazą, bez DOM. base = ostatni wspólny stan; zmiana po jednej stronie zostaje, przy sporze wygrywa telefon. */
+const J = JSON.stringify, map = a => new Map((a || []).map(x => [x.id, x]));
+/* kolejność kluczy nie ma znaczenia (jsonb w bazie układa je po swojemu) */
+const norm = x => (Array.isArray(x) ? x.map(norm) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().filter(k => x[k] !== undefined).map(k => [k, norm(x[k])])) : x);
+export const same = (a, b) => J(norm(a)) === J(norm(b));
+
+function list(base, mine, theirs, both = (b, m, t) => (same(m, b) ? t : m)) {
+  const B = map(base), M = map(mine), T = map(theirs), out = [];
+  for (const id of new Set([...T.keys(), ...M.keys()])) {
+    const b = B.get(id), m = M.get(id), t = T.get(id);
+    if (m && t) out.push(both(b, m, t));
+    /* skasowane po drugiej stronie znika, chyba że tutaj zostało w międzyczasie zmienione */
+    else if (!b || !same(m || t, b)) out.push(m || t);
+  }
+  return out;
+}
+function trip(b, m, t) {
+  const o = { ...t }, B = b || {};
+  for (const k of ["name", "cur", "at"]) o[k] = same(m[k], B[k]) ? t[k] : m[k];
+  o.costs = list(B.costs, m.costs, t.costs);
+  o.settle = list(B.settle, m.settle, t.settle);
+  const ids = a => (a || []).map(id => ({ id })), need = new Set(["me"]);
+  o.costs.forEach(c => [c.by, ...(c.sh ? Object.keys(c.sh) : c.sp)].forEach(p => need.add(p)));
+  o.settle.forEach(s => need.add(s.from).add(s.to));
+  o.ppl = [...new Set([...list(ids(B.ppl), ids(m.ppl), ids(t.ppl)).map(x => x.id), ...need])];
+  return o;
+}
+export function merge(base, mine, theirs) {
+  if (!base) {
+    /* pierwsze połączenie telefonu: „Ola” stąd i „Ola” z bazy to ta sama osoba */
+    let s = J(mine);
+    for (const p of mine.ppl) {
+      const q = theirs.ppl.find(x => x.n.toLowerCase() === p.n.toLowerCase());
+      if (q && q.id !== p.id && !mine.ppl.some(x => x.id === q.id)) s = s.replaceAll(J(p.id), J(q.id));
+    }
+    mine = JSON.parse(s);
+  }
+  const b = base || {}, ppl = map(theirs.ppl);
+  mine.ppl.forEach(p => { if (!ppl.has(p.id) || !same(p, map(b.ppl).get(p.id))) ppl.set(p.id, p); });
+  return { app: "paliwo", ppl: [...ppl.values()], trips: list(b.trips, mine.trips, theirs.trips, trip) };
+}

@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { merge, same } from "../merge.js";
+import { readBackup } from "../calc.js";
+const c = (id, o) => ({ id, w: "x", a: 10, cu: "PLN", dt: "2026-12-25", by: "me", at: 1, sp: ["me", "a"], ...o });
+const st = (costs, o) => ({ app: "paliwo", ppl: [{ id: "a", n: "Ola" }], trips: [{ id: "t", name: "T", cur: "PLN", at: 1, ppl: ["me", "a"], costs, settle: [], ...o }] });
+const ids = s => s.trips[0].costs.map(x => x.id).sort().join();
+test("dopisane po obu stronach zostaje, skasowane znika", () => {
+  const b = st([c("c1"), c("c2")]);
+  assert.equal(ids(merge(b, st([c("c1"), c("c2"), c("c3")]), st([c("c1"), c("c4")]))), "c1,c3,c4");
+});
+test("zmienione tutaj, skasowane tam: zostaje", () => assert.equal(ids(merge(st([c("c1")]), st([c("c1", { a: 99 })]), st([]))), "c1"));
+test("pusty nowy telefon nie kasuje bazy", () => assert.ok(same(merge(null, { app: "paliwo", ppl: [], trips: [] }, st([c("c1")])), st([c("c1")]))));
+test("ta sama osoba o innym id na nowym telefonie", () => {
+  const m = JSON.parse(JSON.stringify(st([c("c9")], { id: "u" })).replaceAll('"a"', '"zz"').replace('"zz":10', '"a":10'));
+  const r = merge(null, m, st([c("c1")]));
+  assert.equal(r.ppl.length, 1);
+  readBackup(JSON.stringify(r));
+});
+test("kolejność kluczy bez znaczenia; osoba potrzebna w wydatku nie znika", () => {
+  assert.ok(same({ a: 1, b: 2 }, { b: 2, a: 1 }));
+  const b = st([], { ppl: ["me", "a"] }), r = merge(b, st([c("c1")]), st([], { ppl: ["me"] }));
+  readBackup(JSON.stringify(r));
+});

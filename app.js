@@ -1,4 +1,5 @@
 import { CUR, SYM, num, r2, balances, baseCents, transfers, fuelCost, withEach, readBackup } from "./calc.js";
+import * as cloud from "./cloud.js";
 
 const $ = s => document.querySelector(s),
   app = $("#app"), dlg = $("#dlg"),
@@ -20,7 +21,9 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch { toast("Nie udało się zapisać danych w telefonie"); }
   render();
+  cloud.soon();
 }
+const data = () => JSON.parse(JSON.stringify({ app: "paliwo", ppl: S.ppl, trips: S.trips }));
 const nm = p => (p === "me" ? "Ty" : (S.ppl.find(x => x.id === p) || {}).n || "?"),
   col = p => (p === "me" ? "#fff" : COL[S.ppl.findIndex(x => x.id === p) % COL.length]),
   av = p => `<span class="av" style="--c:${col(p)}${p === "me" ? ";border:2px solid #1a73cf" : ""}" aria-hidden="true">${esc([...nm(p)][0].toUpperCase())}</span>`,
@@ -70,10 +73,18 @@ function home() {
     const b = balances(t), done = b.total && Object.values(b.bal).every(v => !v);
     return `<button class="row${i ? "" : " first"}" data-t="${esc(t.id)}"><span class="m"><b>${esc(t.name)}</b><small>${esc(t.ppl.filter(p => p !== "me").map(nm).join(", "))}</small></span><span class="v ${cls(b.bal.me)}">${done ? "<small>rozliczony</small>" : b.total ? sign(b.bal.me, t.cur) : ""}</span></button>`;
   }).join("")}</section>` : ""}
+  <button class="lk st" id="st"></button>
   <div class="bar"><button class="btn pri" id="nt">Nowy wyjazd</button></div>`;
   app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => { inApp = true; location.hash = b.dataset.t; }));
   $("#nt").onclick = () => tripForm();
-  $("#bk").onclick = backupForm;
+  $("#bk").onclick = $("#st").onclick = backupForm;
+  status();
+}
+function status() {
+  const el = $("#st"), s = cloud.state;
+  if (!el) return;
+  el.textContent = { off: "Włącz zapis w bazie", wait: "Czeka na zapis w bazie", ok: "Zapisane w bazie ✓", bad: "Baza nie przyjmuje kodu" }[s];
+  el.className = "lk st " + (s === "ok" ? "pos" : s === "bad" ? "neg" : "");
 }
 
 function tripView(t) {
@@ -328,7 +339,7 @@ function costForm(t, c) {
     t.costs.splice(i, 1);
     dlg.close();
     save();
-    toast("Wydatek usunięty", "Cofnij", () => { t.costs.splice(i, 0, c); save(); });
+    toast("Wydatek usunięty", "Cofnij", () => { (S.trips.find(x => x.id === t.id) || t).costs.splice(i, 0, c); save(); });
   };
   ui();
   if (!c) { getRate(); ca.focus(); }
@@ -345,23 +356,67 @@ function payForm(t, x) {
 }
 
 function backupForm() {
-  open("Kopia danych", `<p class="f">Dane są tylko w tym telefonie.</p><div class="err" id="er" role="alert"></div><div class="acts"><button type="button" class="btn" id="im">Wczytaj</button><button class="btn pri">Zapisz kopię</button></div><input type="file" id="fi" accept=".json,application/json" hidden>`, () => {
+  const on = cloud.code();
+  open("Kopia danych", `${on
+    ? `<div class="f"><div class="lb">Kod do bazy</div><div class="ln"><input class="in" id="kd" type="password" readonly value="${esc(on)}"><button type="button" class="btn" id="ks" style="flex:none">Pokaż</button></div></div><div id="vs"><button type="button" class="lk" id="vb">Starsze wersje</button></div>`
+    : `<div class="f"><label for="kd">Twój kod do bazy (min. 8 znaków)</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl" style="flex:none">Połącz</button></div></div>`}
+    <div class="err" id="er" role="alert"></div>
+    <div class="acts"><button type="button" class="btn" id="im">Wczytaj plik</button><button class="btn">Zapisz plik</button></div><input type="file" id="fi" accept=".json,application/json" hidden>`, () => {
+    const el = document.activeElement;
+    if (el && el.id === "kd" && !on) { $("#kl").click(); return null; }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "paliwo", ppl: S.ppl, trips: S.trips })], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data())], { type: "application/json" }));
     a.download = `paliwo-${today()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
   });
+  const bring = (d, msg, whole) => {
+    const old = JSON.stringify(S);
+    d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });
+    S.trips = whole ? d.trips : [...S.trips.filter(t => !d.trips.some(x => x.id === t.id)), ...d.trips];
+    dlg.close();
+    save();
+    toast(msg, "Cofnij", () => { S = JSON.parse(old); save(); });
+  };
+  if (on) {
+    $("#ks").onclick = () => { const k = $("#kd"), h = k.type === "password"; k.type = h ? "text" : "password"; $("#ks").textContent = h ? "Ukryj" : "Pokaż"; };
+    $("#vb").onclick = async () => {
+      const box = $("#vs");
+      try {
+        const v = await cloud.versions();
+        if (!box.isConnected) return;
+        box.innerHTML = `<div class="lb">Starsze wersje</div>` + (v.length ? v.map(x => `<div class="row"><span class="m"><b>${esc(new Date(x.at).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</b><small>wyjazdy: ${+x.wyjazdy}, wydatki: ${+x.wydatki}</small></span><button type="button" class="lk" data-v="${+x.rev}">Przywróć</button></div>`).join("") : `<div class="sum">Jeszcze żadnych</div>`);
+        box.querySelectorAll("[data-v]").forEach(b => (b.onclick = async () => {
+          try { bring(await cloud.version(+b.dataset.v), "Przywrócono", true); } catch (e) { $("#er").textContent = e.message; }
+        }));
+      } catch (e) { if (box.isConnected) $("#er").textContent = e.message; }
+    };
+  } else {
+    let neu = "";
+    const kl = $("#kl"), kd = $("#kd");
+    kd.addEventListener("input", () => { neu = ""; kl.textContent = "Połącz"; });
+    kl.onclick = async () => {
+      const kod = kd.value.trim();
+      if (kod.length < 8) return void ($("#er").textContent = "Kod musi mieć co najmniej 8 znaków");
+      kl.disabled = true;
+      $("#er").textContent = "";
+      try {
+        await cloud.login(kod, neu === kod);
+        dlg.close();
+        cloud.sync();
+        toast(cloud.state === "ok" ? "Połączono z bazą" : "Połączono, zapis czeka");
+      } catch (e) {
+        if (!kl.isConnected) return;
+        if (e.kod === "zly_kod") { neu = kod; $("#er").textContent = "Nie ma takiego kodu. Utworzyć nowy?"; kl.textContent = "Utwórz"; }
+        else $("#er").textContent = e.message;
+        kl.disabled = false;
+      }
+    };
+  }
   $("#im").onclick = () => $("#fi").click();
   $("#fi").onchange = async e => {
-    try {
-      const d = readBackup(await e.target.files[0].text()), old = JSON.stringify(S);
-      d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });
-      S.trips = [...S.trips.filter(t => !d.trips.some(x => x.id === t.id)), ...d.trips];
-      dlg.close();
-      save();
-      toast("Wczytano: " + d.trips.length, "Cofnij", () => { S = JSON.parse(old); save(); });
-    } catch (er) { $("#er").textContent = er.message; }
+    try { const d = readBackup(await e.target.files[0].text()); bring(d, "Wczytano: " + d.trips.length); }
+    catch (er) { $("#er").textContent = er.message; }
   };
 }
 
@@ -369,4 +424,11 @@ addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(); scro
 /* druga otwarta karta: nie nadpisuj jej zmian */
 addEventListener("storage", e => { if (e.key === KEY && e.newValue) { S = JSON.parse(e.newValue); if (dlg.open) dlg.close(); render(); } });
 render();
+cloud.init({
+  get: data,
+  put: d => { S.ppl = d.ppl; S.trips = d.trips; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} render(); },
+  busyUI: () => dlg.open && !dlg.querySelector("#kd"),
+  onState: status
+});
+dlg.addEventListener("close", () => cloud.soon());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

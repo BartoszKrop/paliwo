@@ -76,3 +76,4 @@ dialog h2{font-size:17px;display:flex;align-items:center;justify-content:space-b
 .acts{display:flex;gap:8px;position:sticky;bottom:0;margin:0 -14px;padding:8px 14px calc(env(safe-area-inset-bottom) + 14px);background:var(--bg)}input[type=date]{-webkit-appearance:none;appearance:none}.acts .btn{flex:1}.acts .pri{flex:2}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--road);color:#fff;border-radius:12px;padding:4px 14px;min-height:44px;display:none;align-items:center;gap:12px;max-width:calc(100vw - 28px);z-index:5}
 #toast.on{display:flex}#toast button{border:0;background:none;color:#8cc4ff;font-weight:700;min-height:44px}
+.st{display:block;margin:0 auto;font-size:13px}

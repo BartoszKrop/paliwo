@@ -64,14 +64,14 @@ export function tripView(caly) {
     ${m ? `<div class="mies"><button id="mp" aria-label="${_("Wcześniejszy miesiąc")}"${poz < ms.length - 1 ? ""
       : " disabled"}>${IK.strzalka}</button><button id="mm" aria-haspopup="dialog">${miesN(m,
       true)}</button><button id="mn" aria-label="${_("Późniejszy miesiąc")}"${poz > 0
-      ? "" : " disabled"}>${IK.strzalka}</button></div>` : ""}
+      ? "" : " disabled"}>${IK.strzalka}</button></div>` : ""}${done && m ? `<div class="pod-mies">` : ""}
     ${m && t.ppl.length < 2 ? ""
       : `<div class="ekipa">${
       t.ppl.map(p => `<button data-o="${esc(p)}" aria-label="${_("Rozliczenie: {kto}", { kto: esc(nm(p)) })}">${tarcza(p)}</button>`).join("")}</div>`}
     ${total || t.settle.length
       ? (my ? `<p>${my > 0 ? _("Dostajesz") : _("Oddajesz")}</p>${kwota("ile", suma)}`
       : `<p class="zero">${xs.length || missing ? _("Jesteś na zero") : m ? _("Miesiąc rozliczony") : _("Wszyscy rozliczeni")}</p>`) : ""}
-    ${m && trasy(t) ? `<div class="trasy">${trasy(t)}</div>` : ""}</header>
+    ${m && trasy(t) ? `<div class="trasy">${trasy(t)}</div>` : ""}${done && m ? "</div>" : ""}</header>
   ${total || t.settle.length || zalegle.length ? `<section class="dlugi">
     ${mine.map(x => przelew(t, x, xs.indexOf(x))).join("")}
     ${rest.length ? `<h3>${_("Między innymi osobami")}</h3>${rest.map(x => przelew(t, x, xs.indexOf(x))).join("")}` : ""}

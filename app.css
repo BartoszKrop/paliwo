@@ -141,7 +141,7 @@ button.row:active .m{color:var(--tablica)}
 .szyld.koniec::after{top:calc(var(--gora) + 56px);border-radius:0 0 7px 7px} /* skos zaczyna się pod ikonami */
 .szyld.koniec .pas .ib:active{background:var(--kreska)}
 .szyld.nowy{animation:bieleje .4s .1s both}
-.szyld.nowy::after{animation:skos .5s .35s cubic-bezier(.5,0,.2,1) both}
+.szyld.nowy::after,.szyld.nowy .pod-mies::after{animation:skos .5s .35s cubic-bezier(.5,0,.2,1) both}
 @keyframes bieleje{from{background:var(--tablica);color:#fff}}
 @keyframes skos{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .dlugi{background:var(--bialy);margin-top:-14px;padding:18px var(--bok) 2px}
@@ -166,7 +166,11 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .koniec .mies{background:var(--asfalt);color:#fff}
 .koniec .mies button:active{background:#3A4347}
 .koniec .mies button:disabled{color:#7C888E}
-.szyld.koniec:has(.mies)::after{top:calc(var(--gora) + 150px)}
+/* w pobycie skos ma własne pudełko pod przełącznikiem, więc nazwa w dwóch wierszach go nie przesuwa na przełącznik */
+.szyld.koniec:has(.mies)::after{display:none}
+.pod-mies{margin:0 -15px -9px;padding:0 15px 9px}
+.pod-mies::after{content:"";position:absolute;inset:0;border-radius:0 0 7px 7px;pointer-events:none;background:linear-gradient(to top left,transparent calc(50% - 4px),var(--czerwony) calc(50% - 3.5px),var(--czerwony) calc(50% + 3.5px),transparent calc(50% + 4px))}
+.pod-mies>*{position:relative;z-index:1}
 .dwa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.4rem,100%),1fr));gap:8px;max-width:532px;margin:0 auto}
 .bar .dwa .btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:0 8px;margin:0}
 .dwa svg{flex:none;display:block;width:26px;height:26px;margin:0}.dwa .btn{line-height:1}.dwa span{padding-top:.16em}

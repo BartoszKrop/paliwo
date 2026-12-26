@@ -41,7 +41,7 @@ export function tripView(caly) {
   const m = caly.mies ? miesPobytu(caly) : "", t = m ? wMiesiacu(caly, m) : caly,
     { bal, paid, owe, total, missing } = balances(t), xs = przelewy(t), mine = xs.filter(x => x.from === "me" || x.to === "me"), rest = xs.filter(x => !mine.includes(x)),
     my = bal.me, done = koniec(t), suma = my ? fmt(Math.abs(my), t.cur) : "", bylo = widok, tenSam = bylo.id === t.id && bylo.m === m,
-    ms = m ? lista(caly) : [], poz = ms.indexOf(m),
+    ms = m ? lista(caly) : [],
     /* za cały pobyt, wszystkie miesiące razem */
     razem = m ? Object.entries(withEach([caly])).map(([p, o]) => [p, o[caly.cur]]).filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])) : [],
     zalegle = ms.filter(x => x !== m).map(x => ({ m: x, xs: zeMna(wMiesiacu(caly, x)) })).filter(x => x.xs.length),
@@ -66,10 +66,7 @@ export function tripView(caly) {
     total ? `<button class="ib" id="sd" aria-label="${_("Wyślij rozliczenie")}">${IK.wyslij}</button>` : ""
     }<button class="ib" id="ed" aria-label="${_("Edytuj wyjazd")}">${IK.edytuj}</button></div>
     <h1>${esc(wn(t.name))}</h1>${t.mt ? znakMt : ""}
-    ${m ? `<div class="mies"><button id="mp" aria-label="${_("Wcześniejszy miesiąc")}"${poz < ms.length - 1 ? ""
-      : " disabled"}>${IK.strzalka}</button><button id="mm" aria-haspopup="dialog">${miesN(m,
-      true)}</button><button id="mn" aria-label="${_("Późniejszy miesiąc")}"${poz > 0
-      ? "" : " disabled"}>${IK.strzalka}</button></div>` : ""}${done && m ? `<div class="pod-mies">` : ""}
+    ${m ? paski(caly, ms, m) : ""}${done && m ? `<div class="pod-mies">` : ""}
     ${m && t.ppl.length < 2 ? ""
       : `<div class="ekipa">${
       t.ppl.map(p => `<button data-o="${esc(p)}" aria-label="${_("Rozliczenie: {kto}", { kto: esc(nm(p)) })}">${tarcza(p)}</button>`).join("")}</div>`}
@@ -120,9 +117,10 @@ export function tripView(caly) {
   $("#ad").onclick = () => costForm(caly);
   if (m) {
     $("#ar").onclick = () => rideForm(caly);
-    $("#mp").onclick = () => naMiesiac(caly, ms[poz + 1]);
-    $("#mn").onclick = () => naMiesiac(caly, ms[poz - 1]);
-    $("#mm").onclick = () => monthsForm(caly);
+    /* wybrany miesiąc otwiera spis wszystkich, inny przełącza */
+    app.querySelectorAll("[data-mc]").forEach(b => (b.onclick = () => (b.dataset.mc === m ? monthsForm(caly) : naMiesiac(caly, b.dataset.mc))));
+    const pas = app.querySelector(".mies"), wyb = $("#mm");
+    pas.scrollLeft = wyb.offsetLeft - (pas.clientWidth - wyb.offsetWidth) / 2;
     if ($("#pp")) $("#pp").onclick = () => paliwoForm(caly);
     if ($("#rz")) $("#rz").onclick = () => rozlicz(caly.id, m, xs);
     app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
@@ -135,6 +133,12 @@ export function tripView(caly) {
   app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
   app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
 }
+/* miesiące od najstarszego, każdy ze swoim saldem; rozliczony przekreślony */
+const paski = (t, ms, m) => `<div class="mies rzad" role="group" aria-label="${_("Miesiące")}">${[...ms].reverse().map(x => {
+  const w = wMiesiacu(t, x), v = balances(w).bal.me, zro = koniec(w), tu = x === m;
+  return `<button type="button" data-mc="${x}"${tu ? ` id="mm" aria-current="true" aria-haspopup="dialog"` : ""}${zro ? ` class="oddany"` : ""}><b>${miesN(x, tu)}</b><span>${
+    zro ? _("rozliczone") : v ? sign(v, t.cur) : w.costs.length ? _("na zero") : "–"}</span></button>`;
+}).join("")}</div>`;
 /* wszystkie brakujące spłaty miesiąca naraz; pojedyncze są dalej pod wierszami */
 function rozlicz(id, m, xs) {
   const at = Date.now(), nowe = xs.map(x => ({ id: uid(), from: x.from, to: x.to, a: x.v / 100, at, m })), ids = new Set(nowe.map(x => x.id));

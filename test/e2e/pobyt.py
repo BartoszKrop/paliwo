@@ -29,7 +29,7 @@ k=[c for c in V()["costs"] if c["a"]==7][0]; assert len(k["sp"])==2 and k["fu"][
 z.click("[data-c]"); z.click("#dl"); assert len(V()["costs"])==1; z.click("#toast button"); assert len(V()["costs"])==2
 # wpis z lutego przenosi do lutego; w marcu widać go jako zaległy
 z.click("#ad"); z.click("[data-k0=Zakupy]"); assert z.input_value("#cw")=="Zakupy" and z.locator("#cq [aria-pressed=true]").count()==1; z.fill("#ca","30"); z.click("#cq >> text=Kuba"); z.click("#db"); z.fill("#cd","2027-02-28"); z.click("dialog .pri")
-assert "Luty 2027" in z.inner_text("#mm") and "Płacisz, dzielą: Ty, Kuba" in z.inner_text("#app") and z.is_disabled("#mp"); z.click("#mn"); x=czyste(z.inner_text("#app")); assert "Marzec 2027" in z.inner_text("#mm") and "Zaległe" in x and "+15 €" in x and "Zakupy" not in x,x
+assert "Luty 2027" in z.inner_text("#mm") and "Płacisz, dzielą: Ty, Kuba" in z.inner_text("#app") and z.locator(".mies button:has(+ #mm)").count()==0; z.click("#mm + button"); x=czyste(z.inner_text("#app")); assert "Marzec 2027" in z.inner_text("#mm") and "Zaległe" in x and "+15 €" in x and "Zakupy" not in x,x
 z.click("[data-m='2027-02']"); assert "Luty" in z.inner_text("#mm"); z.click("#mm"); assert z.locator("dialog .tablica").count()==2; z.click("dialog [data-m='2027-03']"); assert "Marzec" in z.inner_text("#mm")
 # osoba: kwoty miesiąc po miesiącu; „Oddane za wszystko” zapisuje spłatę na każdy miesiąc i daje się cofnąć
 z.click(".dlugi [data-o] >> text=Kuba"); x=czyste(z.inner_text("dialog")); assert "17,09 €" in x and "+2,09 €" in x and "+15 €" in x and "Wyślij marzec" in x,x
@@ -38,7 +38,7 @@ assert "Zaległe" not in z.inner_text("#app")
 z.evaluate("""()=>{const n=localStorage['paliwo.v1'];dispatchEvent(new StorageEvent('storage',{key:'paliwo.v1',newValue:n}))}"""); z.click("#toast button"); assert V()["settle"]==[] and "Zaległe" in z.inner_text("#app")
 # rozliczenie jednego miesiąca: skos, spłata z m tego miesiąca, reszta nietknięta
 z.click("[data-m='2027-02']"); z.click("[data-pay]"); assert "Za luty" in z.inner_text("dialog"); z.click("dialog .pri"); z.wait_for_selector(".szyld.koniec.nowy"); assert "Miesiąc rozliczony" in z.inner_text(".szyld") and [y["m"] for y in V()["settle"]]==["2027-02"]
-z.click("#mn"); assert z.locator(".szyld.koniec").count()==0 and "Zaległe" not in z.inner_text("#app"); z.click("#mm"); assert z.locator("dialog .koniec").count()==1; z.click("#cx")
+z.click("#mm + button"); assert z.locator(".szyld.koniec").count()==0 and "Zaległe" not in z.inner_text("#app"); z.click("#mm"); assert z.locator("dialog .koniec").count()==1; z.click("#cx")
 # przejazd w pojedynkę: jest na drodze, nie ma go w rozliczeniu dla wszystkich
 z.click("#ar"); z.fill("#cw","Bludenz"); z.fill("#fk","41"); z.click("dialog .pri"); assert "82 km, tylko Ty" in z.inner_text("#app")
 z.evaluate("window.S=[];navigator.share=d=>{S.push(d.text);return Promise.resolve()};0"); z.click("#sd"); z.wait_for_selector("#wo:enabled"); assert "Cały miesiąc" in z.inner_text("#so"); z.click("#wt"); x=z.evaluate("S[0]"); assert "Marzec 2027" in x and "Feldkirch" in x and "Bludenz" not in x,x
@@ -51,10 +51,10 @@ z.click("#ed"); z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_sele
 z.click("#bk"); z.wait_for_selector("#nt"); assert "Z każdym" not in z.inner_text("#app"); z.click("[data-t]"); z.wait_for_selector("#mm")
 # pod drogą cały pobyt z każdym, za wszystkie miesiące; zwinięty zostaje zwinięty; osoba otwiera się w tym pobycie
 def razem(): return czyste(z.inner_text("#d3"))
-assert z.evaluate("document.querySelector('#d3').open") and "Razem z każdym" in razem() and z.evaluate("document.querySelector('#d3').getBoundingClientRect().top>=document.querySelector('.droga').getBoundingClientRect().bottom-1"); r0=razem(); z.click("#mp"); assert "Luty" in z.inner_text("#mm") and razem()==r0
+assert z.evaluate("document.querySelector('#d3').open") and "Razem z każdym" in razem() and z.evaluate("document.querySelector('#d3').getBoundingClientRect().top>=document.querySelector('.droga').getBoundingClientRect().bottom-1"); r0=razem(); z.click(".mies button:has(+ #mm)"); assert "Luty" in z.inner_text("#mm") and razem()==r0
 import re as _re
 suma=z.evaluate("async()=>{const m=await import('./calc.js'),t=JSON.parse(localStorage['paliwo.v1']).trips[0];return Object.values(m.withEach([t])).map(o=>o[t.cur]).sort((a,b)=>Math.abs(b)-Math.abs(a))}"); assert [round(float(x.replace("–","-").replace("+","").replace(",","."))*100) for x in _re.findall(r"[+–][\d,]+",r0)]==suma,(r0,suma)
-z.click("#d3 summary"); z.click("#mn"); assert not z.evaluate("document.querySelector('#d3').open"); z.click("#d3 summary"); z.click("#d3 [data-r] >> text=Kuba"); assert z.locator("dialog [data-w^='2027']").count()==2; z.context.close()
+z.click("#d3 summary"); z.click("#mm + button"); assert not z.evaluate("document.querySelector('#d3').open"); z.click("#d3 summary"); z.click("#d3 [data-r] >> text=Kuba"); assert z.locator("dialog [data-w^='2027']").count()==2; z.context.close()
 # 11 długich imion: 320 px, tekst 200%, zwinięta lista osób, klawiatura
 N=["Maksymiliana-Aleksandra-","Wolfeschlegelsteinhausen"]+[f"Osoba {i}" for i in range(9)]
 pp=[{"id":f"p{i}","n":n} for i,n in enumerate(N)]

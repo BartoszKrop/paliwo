@@ -81,6 +81,14 @@ def paliwo_miesiace():
     c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("#pp"); t = q.inner_text("#dlg").replace("\xa0", " ")
     assert "20 €" in t and "200 km, 10 l" in t and q.locator(".slup").count() == 2; boki(q, "paliwo"); q.click("#dlg [data-m='2027-02']"); assert "Luty" in q.inner_text("#mm"); c.close()
 
+def pasek_miesiecy():
+    """miesiące w przewijanym pasku: saldo przy każdym, rozliczony przekreślony, wybrany na widoku"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] += [W("c%d" % i, "Zakupy", 8, "2027-%02d-02" % i, sp=["me", "o"]) for i in (1, 2)] + [W("c9", "Zakupy", 8, "2026-12-02", sp=["me"])]
+    d["trips"][0]["settle"] = [{"id": "s1", "from": "o", "to": "me", "a": 4, "at": 1, "m": "2027-01"}]
+    c, q = bl_telefon(d); q.goto(B + "#t1"); l = q.locator(".mies button"); assert l.count() == 4 and "+4 €" in l.nth(2).inner_text().replace("\xa0", " ") and l.nth(1).get_attribute("class") == "oddany"
+    assert q.evaluate("(()=>{const r=document.querySelector('.mies').getBoundingClientRect(),b=document.querySelector('#mm').getBoundingClientRect();return b.left>=r.left&&b.right<=r.right+1})()")
+    l.nth(1).click(); assert "Styczeń" in q.inner_text("#mm"); boki(q, "pasek miesięcy"); q.click("#mm"); assert q.is_visible("#dlg .tablica"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy]:
     f(); print(" ", f.__name__, "ok")

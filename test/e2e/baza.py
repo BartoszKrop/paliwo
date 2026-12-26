@@ -12,7 +12,7 @@ with P() as p:
         c.route(lambda u:not u.startswith("http://localhost:"),lambda r:r.abort()); c.route("**/rest/v1/rpc/paliwo_*",h); q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.goto(B); return c,q
     # stan zapisu jest tylko w oknie danych
     def st(q,t): q.wait_for_selector(".marka #bk"); q.click(".marka #bk"); q.wait_for_function("t=>document.querySelector('#st')?.textContent.includes(t)",arg=t,timeout=9000); q.click("#cx")
-    def cost(q,a,w): q.click("#ad"); q.fill("#ca",a); q.fill("#cw",w); q.click("dialog .acts .pri")
+    def cost(q,a,w): q.click("#ad"); q.click("[data-k0=Paliwo]"); q.fill("#ca",a); q.fill("#cw",w); q.click("dialog .acts .pri")
     c1,q=phone(); assert "zapis" not in q.inner_text("#app").lower() and q.locator("#st").count()==0
     q.click("#nt"); q.fill("#tn","Alpy"); q.fill("#tp","Ola"); q.click("dialog .acts .pri"); cost(q,"100","Paliwo"); q.click("#bk")
     q.click(".marka #bk"); q.fill("#kd","krotki"); q.click("#kl"); assert "8 znaków" in q.inner_text("#er")

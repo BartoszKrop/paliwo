@@ -36,7 +36,7 @@ for loc,j in(("de-AT","de"),("en-GB","en")):
         q.click("#ar"); q.click("#dom-b"); ekr("start-przejazdu"); q.click("#dom-b"); ekr("przejazd",True)
         dz="," if j=="de" else "."; inny="." if j=="de" else ","
         q.fill("#cw","Las"); q.fill("#fk","24"); q.fill("#fl","7"+inny+"2"); q.click("#fb"); q.fill("#fp","1"+dz+"82"); assert q.input_value("#ca")=="6"+dz+"29",q.input_value("#ca"); q.click("#cq >> text=Ola"); ekr("przejazd-pelny",True); q.click("dialog .pri"); assert not q.evaluate("document.querySelector('dialog').open"),q.inner_text("#er")
-        q.click("#ad"); assert q.input_value("#cw")==("Einkauf" if j=="de" else "Shopping"); q.fill("#ca","12"+inny+"5"); q.click(f"#cs >> text={'Kraftstoff' if j=='de' else 'Fuel'}"); assert q.is_visible("#fb"); q.click("#fb"); ekr("wydatek",True); q.click("dialog .pri")
+        q.click("#ad"); q.click("[data-k0=Zakupy]"); assert q.input_value("#cw")==("Einkauf" if j=="de" else "Shopping"); q.fill("#ca","12"+inny+"5"); q.click(f"#cs >> text={'Kraftstoff' if j=='de' else 'Fuel'}"); assert q.is_visible("#fb"); q.click("#fb"); ekr("wydatek",True); q.click("dialog .pri")
         k=q.evaluate("JSON.parse(localStorage['paliwo.v1']).trips[0].costs"); assert k[-1]["w"]=="Paliwo" and k[-1]["a"]==12.5 and k[-2]["fu"]=={"km":48,"l":7.2,"p":1.82,"r":1},k[-2:]
         q.click("[data-c]:has-text('12"+dz+"50')"); assert q.input_value("#ca")=="12"+dz+"5"; q.click("dialog .pri"); assert q.evaluate("JSON.parse(localStorage['paliwo.v1']).trips[0].costs").count(k[-1])==1
         q.click("#sd"); q.wait_for_selector("#wo:enabled"); assert q.get_attribute("#sj [aria-pressed=true]","data-j")==j; ekr("udostepnij",True)
@@ -51,7 +51,7 @@ q.click("[data-t=v]"); q.wait_for_selector("#sd"); q.click("#sd"); q.wait_for_se
 q.click("#wt"); q.click("#wo"); s,o=q.evaluate("S"); assert all(x in s["x"] for x in("März 2027","Einkauf","bezahlt von mir","Ola → ich")) and not PLZN.search(s["x"]) and o["n"]=="Vaduz-März-2027.png",(s,o)
 q.screenshot(path=f"{ZRZ}/pl-390-udostepnij-de.png"); q.click("#cx"); q.click("#sd"); q.wait_for_selector("#wo:enabled"); assert q.get_attribute("#pg canvas","lang")=="de"; q.click("#cx")
 # zmiana języka: dane zostają, aplikacja wraca na start; oczekujący zapis najpierw idzie do bazy
-q.click("#ad"); q.fill("#ca","3,5"); q.click("dialog .pri"); q.click("#bk"); q.wait_for_selector("#nt"); przed=q.evaluate("localStorage['paliwo.v1']")
+q.click("#ad"); q.click("[data-k0=Paliwo]"); q.fill("#ca","3,5"); q.click("dialog .pri"); q.click("#bk"); q.wait_for_selector("#nt"); przed=q.evaluate("localStorage['paliwo.v1']")
 wys=[]
 def baza(r):
     f=r.request.url.split("_")[-1]; f=="zapisz" and wys.append(r.request.post_data_json); r.fulfill(json=[{"rev":1}] if f=="wczytaj" else 2,headers={"access-control-allow-origin":"*"})

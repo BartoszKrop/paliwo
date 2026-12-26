@@ -4,7 +4,7 @@ import { t as _ } from "../jezyk.js";
 import { ostatniePaliwo, kogo, PAL } from "../pobyt.js";
 import * as ceny from "../stacje.js";
 import { ustawNowych, S, T } from "../stan.js";
-import { inp, doZapisu, $, okno, esc, wn, fmt, press, tarcza, nm } from "../ui.js";
+import { inp, doZapisu, $, okno, esc, wn, fmt, press, tarcza, nm, dlg } from "../ui.js";
 import { KAT, znak } from "../znaki.js";
 import { linkCen, mapaPaliw, wpiszCene } from "./ceny.js";
 import {
@@ -23,11 +23,13 @@ export function costForm(t, c) {
   /* nazwa do zapisu: gotowe kategorie zawsze po polsku, niezależnie od języka */
   const nazwa = () => doZapisu($("#cw").value.trim());
   let am = !!(c && c.sh), fuel = !!fu, rt = !!(fu && fu.r);
+  /* nowy wydatek zaczyna się od wyboru znaku; dopiero potem kwota (i klawiatura) */
+  const kafelekK = (k, a, n = k.n) => `<button type="button" class="zn" ${a}="${esc(k.n)}" aria-pressed="false"><span class="znak">${znak(k.n)}</span><span>${esc(n)}</span></button>`;
   okno({
     title: c ? _("Edytuj wydatek") : _("Nowy wydatek"),
-    body: `${ekran(c, cu0)}
-    <div class="znaki" id="cs">${
-      KAT.map(k => `<button type="button" class="zn" data-k="${esc(k.n)}" aria-pressed="false"><span class="znak">${znak(k.n)}</span><span>${esc(wn(k.n))}</span></button>`).join("")}</div>
+    body: `${c ? "" : `<div class="znaki duze" id="kat">${KAT.map(k => kafelekK(k, "data-k0", wn(k.n))).join("")}${
+      kafelekK({ n: "" }, "data-k0", _("Inne"))}</div>`}<div id="dalej"${c ? "" : " hidden"}>${ekran(c, cu0)}
+    <div class="znaki" id="cs">${KAT.map(k => kafelekK(k, "data-k", wn(k.n))).join("")}</div>
     <div class="f"><label for="cw">${_("Nazwa")}</label><input class="in" id="cw" maxlength="60" value="${esc(wn(c ? c.w : t.mies ? "Zakupy" : "Paliwo"))}"></div>
     <div id="fw"><button type="button" class="lk" id="fb">${_("Policz z trasy")}</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">${_("Kilometry")}</label><input class="in" id="fk" inputmode="decimal" value="${fu
       ? inp(rt ? r2(fu.km / 2) : fu.km)
@@ -38,7 +40,7 @@ export function costForm(t, c) {
     <div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb", "lb1")}</div>
     <div class="f"><div class="spl"><div class="lb" id="lb2">${_("Na kogo")}</div><button type="button" class="lk" id="cm"></button></div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}
       <div id="cz"></div><button type="button" class="lk" id="cn">+ ${_("Osoba")}</button><div class="sum" id="su"></div></div>
-    ${poleDaty(c)}`,
+    ${poleDaty(c)}</div>`,
     foot: stopka(c),
     submit: () => {
       pb.dopisz();
@@ -120,5 +122,20 @@ export function costForm(t, c) {
   $("#cs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { $("#cw").value = wn(b.dataset.k); ui(); } };
   if (fu) $("#fs").textContent = opisTrasy(fu.km, fu.l);
   ui();
-  if (!c) { k.pobierz(); ca.focus({ preventScroll: true }); }
+  if (c) return;
+  dlg.querySelector(".stopka").hidden = true;
+  k.pobierz();
+  $("#kat").onclick = e => {
+    const b = e.target.closest("[data-k0]");
+    if (!b) return;
+    const n = b.dataset.k0, ost = [...t.costs].filter(x => x.w === n && !x.ad).sort((a, b) => b.at - a.at)[0];
+    $("#cw").value = n ? wn(n) : "";
+    /* na kogo: jak ostatnio w tym znaku; płacisz Ty, dopóki nie zmienisz */
+    const osoby = ost ? kogo(ost).filter(p => g.ids.includes(p)) : [];
+    if (osoby.length) { sel.clear(); osoby.forEach(p => sel.add(p)); g.rysuj(); znacz(); }
+    $("#kat").hidden = true;
+    $("#dalej").hidden = dlg.querySelector(".stopka").hidden = false;
+    ui();
+    ca.focus({ preventScroll: true });
+  };
 }

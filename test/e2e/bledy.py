@@ -51,7 +51,7 @@ TRZY = {"app": "paliwo", "ppl": [{"id": "o", "n": "Ola"}, {"id": "k", "n": "Kuba
 
 def grosz():
     """„po …” nie udaje dokładnej kwoty, gdy się nie dzieli"""
-    c, q = bl_telefon(TRZY, adres="#t1"); q.goto(B + "#t1"); q.click("#ad"); tx = lambda: q.inner_text("#su").replace("\u00a0", " ")
+    c, q = bl_telefon(TRZY, adres="#t1"); q.goto(B + "#t1"); q.click("#ad"); q.click("[data-k0=Zakupy]"); tx = lambda: q.inner_text("#su").replace("\u00a0", " ")
     q.fill("#ca", "10"); assert tx() == "po ok. 3,33 €", tx()
     q.fill("#ca", "9"); assert tx() == "po 3 €", tx(); c.close()
 

@@ -11,19 +11,19 @@ def new(name,ppl):
     q.click("dialog .pri")
 new("Zillertal",["Ola","Kuba","<b>Zo"])
 def cost(a,w,cu=None,**k):
-    q.click("#ad"); q.fill("#ca",a); q.fill("#cw",w)
+    q.click("#ad"); q.click("[data-k0=Paliwo]"); q.fill("#ca",a); q.fill("#cw",w)
     if cu: q.select_option("#cc",cu); q.wait_for_function("document.querySelector('#cr').value")
     for x in k.get("off",[]): q.click(f"#cq >> text={x}")
     if k.get("by"): q.click(f"#cb >> text={k['by']}")
     q.click("dialog .pri"); assert not otwarte(),q.inner_text("#er")
 # paliwo z trasy; tam i z powrotem podwaja kilometry
-q.click("#ad"); q.click("#fb"); q.fill("#fk","600"); q.fill("#fl","7,2"); q.fill("#fp","6,45"); assert q.input_value("#ca")=="278,64"
+q.click("#ad"); q.click("[data-k0=Paliwo]"); q.click("#fb"); q.fill("#fk","600"); q.fill("#fl","7,2"); q.fill("#fp","6,45"); assert q.input_value("#ca")=="278,64"
 q.click("#ft"); assert q.get_attribute("#ft","aria-pressed")=="true" and q.input_value("#ca")=="557,28" and "1200 km" in q.inner_text("#fs")
 q.click("#ft"); assert q.input_value("#ca")=="278,64"; q.click("#ft"); q.click("dialog .pri")
 assert dane()["trips"][0]["costs"][0]["fu"]=={"km":1200,"l":7.2,"p":6.45,"r":1} and dane()["fuel"]=={"l":7.2}
 q.click("[data-c]"); assert q.input_value("#fk")=="600" and q.get_attribute("#ft","aria-pressed")=="true" and "1200 km" in q.inner_text("#fs") and q.input_value("#ca")=="557,28"; q.click("#cx")
 cost("60","Karnet","CHF",by="Ola",off=["Kuba"])
-q.click("#ad"); assert q.input_value("#cc")=="CHF"; q.select_option("#cc","PLN"); q.fill("#ca","100"); q.click("#cs >> text=Jedzenie"); assert q.input_value("#cw")=="Jedzenie" and not q.is_visible("#fb"); q.click("#cm")
+q.click("#ad"); q.click("[data-k0=Paliwo]"); assert q.input_value("#cc")=="CHF"; q.select_option("#cc","PLN"); q.fill("#ca","100"); q.click("#cs >> text=Jedzenie"); assert q.input_value("#cw")=="Jedzenie" and not q.is_visible("#fb"); q.click("#cm")
 q.fill("#cz .am:nth-child(1) input","40"); q.click("dialog .pri"); assert "sumują" in q.inner_text("#er")
 q.fill("#cz .am:nth-child(2) input","60"); assert q.inner_text("#er")==""; q.mouse.click(200,5); assert otwarte(); q.click("dialog .pri")
 x=q.inner_text("#app"); assert all(w in x for w in("Płacisz za wszystkich","Płaci Ola, dzielą: Ty, Ola, <b>Zo","Płacisz, nierówny podział")),x
@@ -79,5 +79,5 @@ for f in(1,2):
     z.click("#sd"); z.wait_for_selector("#pg canvas"); ok("wyslij"); z.click("#cx"); z.click("[data-c]"); z.click("#cs >> text=Paliwo"); z.click("#fb"); ok("wydatek"); z.click("#cm"); ok("kwoty")
     c2.close()
 # klawiatura na ekranie: kwota i „Dodaj” nadal widoczne
-q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
+q.set_viewport_size({"width":390,"height":480}); q.click("[data-t]"); q.wait_for_selector("#ad"); q.click("#ad"); q.click("[data-k0=Paliwo]"); q.wait_for_timeout(300); q.screenshot(path="/tmp/klawiatura.png")
 for s in("#ca","dialog .pri"): r=q.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)

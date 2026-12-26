@@ -11,13 +11,15 @@ with P() as p:
         # nic nie wychodzi poza ten komputer; dokładniejsze trasy dodane później mają pierwszeństwo. Bez mapa.js apka pokazuje listę cen (z service workerem plik musi być, inaczej się nie zainstaluje)
         c.route(lambda u:not u.startswith(("http://localhost:","blob:","data:")),lambda r:r.abort()); k.get("service_workers")=="block" and c.route("**/mapa.js",lambda r:r.abort())
         c.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"PLN":4.5}}))
+        # innerText pomija to, czego przeglądarka nie rysuje (content-visibility), a testy czytają całą drogę
+        c.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>.postoj,.dzien{content-visibility:visible!important}</style>'))")
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     def boki(q,gdzie):
         w=q.evaluate("innerWidth"); assert q.evaluate("document.documentElement.scrollWidth")<=w,gdzie
         # nic nie wystaje, także w oknie, które samo przycina
-        z=q.evaluate("""()=>[...document.querySelectorAll('#app *,dialog[open] *')].filter(e=>{const r=e.getBoundingClientRect();return !e.closest('.sr')&&!e.closest('svg')&&r.width&&(r.right>innerWidth+.5||r.left<-.5)}).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,30))""")
+        z=q.evaluate("""()=>[...document.querySelectorAll('#app *,dialog[open] *')].filter(e=>{const r=e.getBoundingClientRect();return !e.closest('.sr')&&!e.closest('svg')&&!e.closest('.rzad')&&r.width&&(r.right>innerWidth+.5||r.left<-.5)}).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,30))""")
         assert not z,(gdzie,z)
-    PLIKI=["wyjazd","pobyt","ceny","mountained","start","jezyki","bledy"]; wyb=sys.argv[1:] or PLIKI; assert set(wyb)<=set(PLIKI),PLIKI
+    PLIKI=["wyjazd","pobyt","ceny","mountained","start","jezyki","bledy","nowe"]; wyb=sys.argv[1:] or PLIKI; assert set(wyb)<=set(PLIKI),PLIKI
     if "start" in wyb and "pobyt" not in wyb: wyb=["pobyt"]+wyb # start.py korzysta z atrap trasy z pobyt.py
     for plik in wyb: t0=time.time(); exec(open(__file__.replace("ekrany.py",plik+".py")).read()); print(plik,"ok,",round(time.time()-t0),"s",flush=True)
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu

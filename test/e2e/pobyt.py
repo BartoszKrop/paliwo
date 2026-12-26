@@ -28,7 +28,7 @@ k=[c for c in V()["costs"] if c["a"]==7][0]; assert len(k["sp"])==2 and k["fu"][
 # usunięcie z „Cofnij”, które przeżywa podmianę danych
 z.click("[data-c]"); z.click("#dl"); assert len(V()["costs"])==1; z.click("#toast button"); assert len(V()["costs"])==2
 # wpis z lutego przenosi do lutego; w marcu widać go jako zaległy
-z.click("#ad"); assert z.input_value("#cw")=="Zakupy" and z.locator("#cq [aria-pressed=true]").count()==1; z.fill("#ca","30"); z.click("#cq >> text=Kuba"); z.click("#db"); z.fill("#cd","2027-02-28"); z.click("dialog .pri")
+z.click("#ad"); z.click("[data-k0=Zakupy]"); assert z.input_value("#cw")=="Zakupy" and z.locator("#cq [aria-pressed=true]").count()==1; z.fill("#ca","30"); z.click("#cq >> text=Kuba"); z.click("#db"); z.fill("#cd","2027-02-28"); z.click("dialog .pri")
 assert "Luty 2027" in z.inner_text("#mm") and "Płacisz, dzielą: Ty, Kuba" in z.inner_text("#app") and z.is_disabled("#mp"); z.click("#mn"); x=czyste(z.inner_text("#app")); assert "Marzec 2027" in z.inner_text("#mm") and "Zaległe" in x and "+15 €" in x and "Zakupy" not in x,x
 z.click("[data-m='2027-02']"); assert "Luty" in z.inner_text("#mm"); z.click("#mm"); assert z.locator("dialog .tablica").count()==2; z.click("dialog [data-m='2027-03']"); assert "Marzec" in z.inner_text("#mm")
 # osoba: kwoty miesiąc po miesiącu; „Oddane za wszystko” zapisuje spłatę na każdy miesiąc i daje się cofnąć
@@ -46,7 +46,7 @@ z.evaluate("window.S=[];navigator.share=d=>{S.push(d.text);return Promise.resolv
 p0=V(); z.click("#ed"); z.click("[data-y='0']"); z.click("dialog .pri"); p1=V(); assert "mies" not in p1 and p1["costs"]==p0["costs"] and p1["settle"]==p0["settle"] and z.locator("#ar").count()==0
 z.click("[data-c] >> text=Feldkirch >> nth=0"); assert z.input_value("#fk")=="24"; z.click("dialog .pri"); assert len(V()["costs"])==4 and all("fu" in c for c in V()["costs"] if c["w"]!="Zakupy")
 # „+ Osoba” w zwykłym wyjeździe: kwoty osób przeżywają dopisanie
-z.click("#ad"); z.fill("#ca","10"); z.click("#cm"); z.fill("#cz input >> nth=0","4"); z.click("#cn"); z.fill("#cqi","Lena"); z.press("#cqi","Enter"); assert z.input_value("#cz input >> nth=0")=="4"; z.fill("#cz .am:last-child input","6"); z.click("dialog .pri"); assert len(V()["ppl"])==4 and list(V()["costs"][-1]["sh"].values())==[4,6]
+z.click("#ad"); z.click("[data-k0=Paliwo]"); z.fill("#ca","10"); z.click("#cm"); z.fill("#cz input >> nth=0","4"); z.click("#cn"); z.fill("#cqi","Lena"); z.press("#cqi","Enter"); assert z.input_value("#cz input >> nth=0")=="4"; z.fill("#cz .am:last-child input","6"); z.click("dialog .pri"); assert len(V()["ppl"])==4 and list(V()["costs"][-1]["sh"].values())==[4,6]
 z.click("#ed"); z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#ar"); assert V()["mies"]==1 and [y.get("m") for y in V()["settle"]]==["2027-02"]
 z.click("#bk"); z.wait_for_selector("#nt"); assert "Z każdym" not in z.inner_text("#app"); z.click("[data-t]"); z.wait_for_selector("#ar")
 # pod drogą cały pobyt z każdym, za wszystkie miesiące; zwinięty zostaje zwinięty; osoba otwiera się w tym pobycie
@@ -65,7 +65,7 @@ for f in(1,2):
     def ok(n): z.wait_for_timeout(300); boki(z,f"pobyt {n} x{f}"); z.screenshot(path=f"/tmp/320-p-{n}-{f}.png")
     ok("start"); z.click("[data-t]"); z.wait_for_selector("#ar"); ok("ekran"); z.click("#mm"); ok("miesiace"); z.click("#cx"); z.click(".ekipa button >> nth=1"); ok("osoba"); z.click("#cx")
     z.click("#ar"); ok("przejazd"); n=z.locator("#cq [data-p]").count(); assert n==7,n; z.click("#cqw"); assert z.locator("#cq [data-p]").count()==11 and not z.is_visible("#cqw"); z.click("#cq [data-n]"); z.fill("#cqi","Ż"); z.click("#pb"); z.click("#fb"); ok("przejazd-pelny"); z.click("#cx")
-    z.click("#ad"); ok("wydatek"); z.click("#cx"); z.click("#sd"); z.wait_for_selector("#pg canvas"); ok("wyslij"); z.click("#cx"); z.click("#ed"); ok("edycja"); z.click("#cx"); z.context.close()
+    z.click("#ad"); z.click("[data-k0=Zakupy]"); ok("wydatek"); z.click("#cx"); z.click("#sd"); z.wait_for_selector("#pg canvas"); ok("wyslij"); z.click("#cx"); z.click("#ed"); ok("edycja"); z.click("#cx"); z.context.close()
 z=pobyt_telefon(390,480,dd); z.click("[data-t]"); z.click("#ar"); z.wait_for_timeout(300)
 for s in("#ca","dialog .pri"): r=z.locator(s).bounding_box(); assert r["y"]>=0 and r["y"]+r["height"]<=480,(s,r)
 z.click("#cq [data-n]"); z.wait_for_timeout(100); r=z.locator("#cqi").bounding_box(); s=z.locator(".stopka").bounding_box(); z.screenshot(path="/tmp/klawiatura-p.png"); assert r["y"]>=0 and r["y"]+r["height"]<=s["y"],(r,s)

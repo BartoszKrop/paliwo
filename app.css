@@ -181,7 +181,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .hd h2{font-weight:800}
 .hd b{margin-left:auto;font-size:min(var(--f22),8vw);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .uwaga{color:var(--czerwony);font-weight:700;padding:0 var(--bok) 12px}
-.droga{--pas:max(56px,3.5rem);position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
+.droga{--pas:max(56px,2.5rem);position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
 .droga::before{content:"";position:absolute;left:var(--bok);top:0;bottom:0;width:var(--pas);background:repeating-linear-gradient(#fff 0 18px,transparent 18px 34px) 50% 6px/4px 100% no-repeat,var(--asfalt)}
 .dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:64px;grid-template-columns:var(--pas) minmax(0,1fr);font-size:var(--f17);font-weight:800}
 .dzien>span:last-child{padding-top:.2em}
@@ -476,3 +476,7 @@ a.btn{display:block;text-decoration:none}
 .nagl.pierw{margin-top:4px}
 .jw{max-width:300px;margin:14px auto 0}
 @media (max-width:22.4rem){.zn{letter-spacing:-.03em}}
+/* nowy wydatek: najpierw duże znaki */
+.znaki.duze{grid-template-columns:repeat(auto-fill,minmax(min(6.5rem,100%),1fr));gap:10px 8px}
+.duze .zn{min-height:104px;justify-content:center;background:var(--bialy);font-size:var(--f15)}
+.duze .zn .znak{width:60px;height:60px}

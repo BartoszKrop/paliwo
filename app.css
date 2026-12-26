@@ -455,7 +455,14 @@ a.btn{display:block;text-decoration:none}
 .zmt>span:not(.sr){padding-top:.2em}
 .szyld .zmt{margin:6px 0 2px}
 .zmt.sam{margin-left:8px;vertical-align:-.05em}
-#mt{border-top:2px solid var(--kreska);margin-top:18px;padding-bottom:4px}
+#mt{padding-bottom:4px}
+.ust{padding-bottom:4px}
+.ust summary.nagl{min-height:48px;margin:6px 0 0;cursor:pointer;list-style:none;flex-wrap:wrap}
+.ust summary::-webkit-details-marker{display:none}
+.ust summary>span{margin-right:auto}
+.ust summary small{color:var(--szary);font-size:var(--f15);font-weight:700;overflow-wrap:anywhere}
+.ust summary::after{content:"";width:9px;height:9px;border:solid var(--szary);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:-4px 4px 0 6px}
+.ust[open] summary::after{transform:rotate(225deg);margin-top:4px}
 .nagl{display:flex;align-items:center;gap:8px;margin-top:16px}
 .nagl svg{width:24px;height:24px;margin-top:-.2em}
 .konto{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:12px}

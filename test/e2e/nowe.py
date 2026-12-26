@@ -122,6 +122,12 @@ def cele_w_rzedzie():
     assert q.evaluate("(()=>{const r=document.querySelector('#ct');return r.children.length>8&&r.scrollWidth>r.clientWidth&&new Set([...r.children].map(e=>e.offsetTop)).size==1})()")
     boki(q, "cele w rzędzie"); q.click("#ct > :last-child"); assert q.input_value("#cw"); c.close()
 
+def ustawienia_zwiniete():
+    """Mountained i ceny w ustawieniach są zwinięte, w nagłówku widać stan"""
+    c, q = bl_telefon(POBYT); q.add_init_script("window.__rozwin=false"); q.goto(B); q.click("#bk")
+    assert not q.is_visible("#me") and not q.is_visible("#tk") and "niepołączone" in q.inner_text("#umt") and "bez kluczy" in q.inner_text("#ucen"); boki(q, "ustawienia")
+    q.click("#ucen summary"); q.fill("#nk", "abc"); assert "nakordoni" in q.inner_text("#ucens"); q.click("#umt summary"); assert q.is_visible("#me"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete]:
     f(); print(" ", f.__name__, "ok")

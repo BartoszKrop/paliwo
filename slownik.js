@@ -2,6 +2,8 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "niepołączone": "not connected",
+    "bez kluczy": "no keys",
     "Spalanie": "Fuel use",
     "Podział": "Split",
     "Razem w przejazdach": "Total in rides",
@@ -358,6 +360,8 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "niepołączone": "nicht verbunden",
+    "bez kluczy": "keine Schlüssel",
     "Spalanie": "Verbrauch",
     "Podział": "Aufteilung",
     "Razem w przejazdach": "Fahrten insgesamt",

@@ -13,6 +13,8 @@ with P() as p:
         c.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"PLN":4.5}}))
         # innerText pomija to, czego przeglądarka nie rysuje (content-visibility), a testy czytają całą drogę
         c.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>.postoj,.dzien{content-visibility:visible!important}</style>'))")
+        # starsze testy wypełniają pola w ustawieniach od razu, więc sekcje otwierają się same (zwinięcie sprawdza nowe.py)
+        c.add_init_script("new MutationObserver(()=>window.__rozwin!==false&&document.querySelectorAll('#dlg details.ust:not([data-rozw])').forEach(d=>{d.dataset.rozw=1;d.open=true})).observe(document,{subtree:true,childList:true})")
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     def boki(q,gdzie):
         w=q.evaluate("innerWidth"); assert q.evaluate("document.documentElement.scrollWidth")<=w,gdzie

@@ -76,10 +76,13 @@ function statusMt() {
 export function czescMt() {
   const box = $("#mt"), k = mt.konto(), jest = k && k.stan !== "login", blad = e => { if (box.isConnected) $("#er").textContent = e.message; };
   box.dataset.stan = jest ? "konto" : "login";
+  /* stan w nagłówku sekcji; gdy trzeba się zalogować ponownie, sekcja jest otwarta */
+  $("#umts").textContent = !k ? _("niepołączone") : jest ? k.nick : _("Zaloguj się ponownie");
+  if (k && !jest) $("#umt").open = true;
   $("#mf")?.remove();
   if (!jest) {
     dlg.append(Object.assign(document.createElement("form"), { id: "mf", noValidate: true }));
-    box.innerHTML = `<h3 class="nagl">${IK.gory}<span>Mountained</span></h3>${
+    box.innerHTML = `${
       k ? `<div class="konto"><b>${esc(k.nick)}</b><span class="st bad" id="ms"></span><button type="button" class="lk" id="mw">${_("Wyloguj")}</button></div>` : ""}
     <div class="f"><label for="me">${_("E-mail")}</label><input class="in" id="me" form="mf" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="120"></div>
     <div class="f"><label for="mh">${_("Hasło")}</label><div class="ln"><input class="in" id="mh" form="mf" type="password" autocomplete="current-password" maxlength="200"><button class="btn" id="ml" form="mf">${_("Zaloguj")}</button></div></div>
@@ -97,7 +100,7 @@ export function czescMt() {
     };
     $("#mg").onclick = mt.google;
   } else {
-    box.innerHTML = `<h3 class="nagl">${IK.gory}<span>Mountained</span></h3><div class="konto"><b>${esc(k.nick)}</b><span id="ms"></span><button type="button" class="lk" id="mw">${_("Wyloguj")}</button></div>
+    box.innerHTML = `<div class="konto"><b>${esc(k.nick)}</b><span id="ms"></span><button type="button" class="lk" id="mw">${_("Wyloguj")}</button></div>
     <div class="lb">${_("Wyjazdy z Mountained")}</div><div id="mi"><p class="pusto">${_("Wczytuję…")}</p></div>`;
     listaMt();
   }

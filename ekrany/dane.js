@@ -23,8 +23,9 @@ export function backupForm() {
       ? `<div class="f"><label for="kd">${_("Kod do bazy")}</label><div class="ln"><input class="in" id="kd" type="password" readonly value="${esc(on)}"><button type="button" class="btn" id="ks">${_("Pokaż")}</button></div></div><span class="st" id="st" role="status"></span><div id="vs"><button type="button" class="lk" id="vb">${_("Starsze wersje")}</button></div>`
       : `<div class="f"><label for="kd">${_("Twój kod do bazy (min. 8 znaków)")}</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">${_("Połącz")}</button></div>${
       zly ? `<span class="st" id="st" role="status"></span>` : ""}</div>`
-      }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden><section id="mt"></section>
-    <section class="dzial"><h3 class="nagl">${IK.dystrybutor}<span>${_("Ceny w innych krajach")}</span></h3><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div><div class="f"><label for="nk">${_("Klucz nakordoni: Polska, Czechy, Szwajcaria, trasa w Niemczech (tylko w tym telefonie)")}</label><input class="in" id="nk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczNK())}"></div></section>
+      }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden>
+    <details class="dzial ust" id="umt"><summary class="nagl">${IK.gory}<span>Mountained</span><small id="umts"></small></summary><section id="mt"></section></details>
+    <details class="dzial ust" id="ucen"><summary class="nagl">${IK.dystrybutor}<span>${_("Ceny w innych krajach")}</span><small id="ucens"></small></summary><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div><div class="f"><label for="nk">${_("Klucz nakordoni: Polska, Czechy, Szwajcaria, trasa w Niemczech (tylko w tym telefonie)")}</label><input class="in" id="nk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczNK())}"></div></details>
     <section class="dzial"><h3 class="nagl">${IK.jezyk}<span>${_("Język")}</span></h3><div class="segm" id="jz" role="group" aria-label="${_("Język")}">${
       Object.entries(JEZYKI).map(([k, n]) => `<button type="button" lang="${k}" data-j="${k}" aria-pressed="${k === J}">${n}</button>`).join("")}</div></section>`,
     submit: () => {
@@ -36,8 +37,11 @@ export function backupForm() {
   });
   status();
   czescMt();
-  $("#tk").oninput = e => zapiszKlucz(e.target.value);
-  $("#nk").oninput = e => zapiszNK(e.target.value);
+  /* w nagłówku zwiniętej sekcji widać, co jest ustawione */
+  const klucze = () => { $("#ucens").textContent = [kluczDE() && "Tankerkönig", kluczNK() && "nakordoni"].filter(Boolean).join(", ") || _("bez kluczy"); };
+  klucze();
+  $("#tk").oninput = e => { zapiszKlucz(e.target.value); klucze(); };
+  $("#nk").oninput = e => { zapiszNK(e.target.value); klucze(); };
   const bring = (d, msg, whole) => {
     const old = JSON.stringify(S);
     d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });

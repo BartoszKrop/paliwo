@@ -3,6 +3,7 @@ import { num } from "../calc.js";
 import { klucz, zapiszCene } from "../droga.js";
 import { t } from "../jezyk.js";
 import { zapamietaj } from "../stacje.js";
+import { wpisane } from "./auto.js";
 import { odswiez, rysujListe, ustaw, pozycja } from "./arkusz.js";
 import { sel, kraj, stara, kiedyS, dni, kiedy, li } from "./format.js";
 import { WAL, ZAKRES } from "./karta.js";
@@ -11,7 +12,7 @@ import { poRuchu, obszar, dopytaj } from "./okolica.js";
 import { kurs, kursTeraz, MIEDZY, KOMORKI, P, zapisz } from "./pamiec.js";
 import { okienko, leci, szeroko } from "./podklad.js";
 import { zdejmijWybor, otworzPunkty, zmienPunkty, przesun } from "./punkty.js";
-import { zyje, auto } from "./stan.js";
+import { zyje } from "./stan.js";
 import { klikT, suwaj, zListy } from "./tankowanie.js";
 import { otworzSzukanie, gdzieJestem, wybierzMiejsce } from "./szukanie.js";
 import { jedz, policzRanking } from "./trasa.js";
@@ -158,31 +159,12 @@ export function podepnijCzynnosci(M) {
     await kurs(cu);
     if (zyje(M) && M.wybrana?.key === s.key) { M.wybrana = opisz(M, { ...s, cena: null, moja: false }); poCenie(M); }
   });
-  /* dane auta: suwak od razu pokazuje litry, plan liczy się po puszczeniu */
-  M.tresc.addEventListener("input",
-    e => {
-      const i = e.target;
-      if (i.id === "m-jest") {
-        i.style.setProperty("--p", (100 * i.value) / i.max + "%");
-        i.setAttribute("aria-valuetext", t("{n} litrów", { n: i.value }));
-        sel("#m-jest-o").textContent = i.value + " l";
-      }
-      if (i.id === "m-gdzie") suwaj(M, +i.value);
-      if (i.id === "m-cena") sel("#m-cb").textContent = "";
-    });
-  M.tresc.addEventListener("change", e => {
-    const i = e.target, a = auto(M);
-    if (!["m-bak", "m-l100", "m-jest"].includes(i.id)) return;
-    const v = num(i.value);
-    if (i.id === "m-bak" && v >= 10 && v <= 200) { a.jest = Math.min(v, a.jest); a.bak = Math.round(v); }
-    if (i.id === "m-l100" && v >= 1 && v <= 40) a.l100 = v;
-    if (i.id === "m-jest") a.jest = +i.value;
-    if (i.id !== "m-jest") i.value = li(i.id === "m-bak" ? a.bak : a.l100);
-    Object.assign(P, a); zapisz();
-    const o = M.tresc.querySelector("[data-auto]")?.open;
-    odswiez(M);
-    if (o) M.tresc.querySelector("[data-auto]").open = true;
-    if (i.id === "m-l100" && M.T && M.T.l) policzRanking(M, M.T);
+  M.tresc.addEventListener("input", e => {
+    const i = e.target;
+    if (wpisane(M, i)) return;
+    if (i.id === "m-gdzie") suwaj(M, +i.value);
+    if (i.id === "m-cena") sel("#m-cb").textContent = "";
   });
+  M.tresc.addEventListener("change", e => wpisane(M, e.target, true));
   M.tresc.addEventListener("wheel", e => { if (!szeroko(M) && M.poz !== "pelny" && M.wTym === M.poz && e.deltaY > 0) pozycja(M, "pelny"); }, { passive: true });
 }

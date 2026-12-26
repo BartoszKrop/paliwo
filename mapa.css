@@ -63,8 +63,10 @@
 .m-mapa .maplibregl-canvas-container{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 
 /* cała trasa do nawigacji */
-.m-google{margin:0 0 14px}
-.m-google .btn{display:grid;place-items:center;color:#14181A}
+.m-google{display:grid;gap:8px;margin:14px 0}
+.m-google .btn{display:grid;place-items:center;color:#14181A;text-align:center;overflow-wrap:anywhere;min-width:0}
+.m-google h4,.m-tresc .m-google p.m-gpod{margin:0}
+.m-gbez{color:var(--czerwony);font-weight:700}
 .m-tresc p.m-gpod{margin:8px 0 0}
 .m-tresc p.m-uwaga{margin:0 0 10px}
 .m-tresc .acts .m-przezst{flex-basis:100%}
@@ -87,7 +89,7 @@
 .m-nag>.ib{margin-left:-10px}.m-nag>.lk{flex:none;padding-inline:6px;margin-right:-6px}
 .m-tresc{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:2px var(--bok) calc(var(--dol) + 20px)}
 .m-tresc h3{font-size:var(--f17);font-weight:800;margin:22px 0 8px}
-.m-tresc>h3:first-child,.m-tresc>section:first-child h3{margin-top:4px}
+.m-tresc>h3:first-child,.m-tresc #m-p1 h3{margin-top:4px}
 .m-tresc .od{margin:-4px 0 10px}.m-tresc .m-pod{margin:12px 0 0}
 .m-tresc .pylon{margin-bottom:22px}
 .m-tresc .stacja small{line-height:1.35}
@@ -110,7 +112,7 @@
 .m-ono{display:inline-block;padding:.24em .4em .04em;border-radius:5px;background:var(--zolty);color:#14181A;font-weight:800;line-height:1.15}
 .m-klopot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding:10px 0 10px 14px;border-left:5px solid var(--czerwony);font-weight:600}
 .m-klopot p{flex:1 1 9rem;padding-top:.15em}
-.m-tresc>.pylon~.m-klopot{margin-top:14px}
+.m-tresc .pylon~.m-klopot{margin-top:14px}
 
 /* pływające nad arkuszem */
 .m-nad{position:absolute;left:0;right:0;bottom:calc(100% + 2px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 0;pointer-events:none;transition:opacity .15s,visibility .15s}
@@ -157,7 +159,7 @@
 /* plan tankowania: ta sama droga, co w wyjeździe */
 .m-suma{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-weight:600;font-size:var(--f17)}
 .m-suma b{font-size:min(2.75rem,12vw);font-weight:800;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
-.m-droga{list-style:none;margin:16px 0 14px;padding:10px 0;position:relative}
+.m-droga{list-style:none;margin:10px 0 14px;padding:10px 0;position:relative}
 .m-droga::before{content:"";position:absolute;left:0;top:0;bottom:0;width:60px;border-radius:6px;background:repeating-linear-gradient(#fff 0 14px,transparent 14px 26px) 50% 4px/3px 100% no-repeat,var(--asfalt)}
 .m-droga li{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:72px;padding:8px 0 8px 74px}
 .m-droga li+li::before{content:"";position:absolute;left:74px;right:0;top:0;border-top:1.5px solid var(--kreska)}
@@ -170,13 +172,38 @@
 .m-droga .m-kon{min-height:48px;display:block}
 .m-droga .m-kon small{font-size:var(--f13);color:var(--szary);font-weight:500}
 .m-droga .m-kon::after{content:"";position:absolute;left:21px;top:calc(50% - 9px);width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--tablica),0 0 0 3px var(--asfalt)}
-.m-auto{margin-top:8px;border-bottom:1.5px solid var(--kreska)}
-.m-auto summary{justify-content:space-between;color:var(--asfalt);line-height:1.25}
-.m-auto summary::after{flex:none;margin-right:6px}
-.m-pola{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:10px;align-items:end;padding:6px 0 14px}
+.m-auto{margin:6px 0 14px}
 .m-auto label{display:block;font-weight:700;margin-bottom:6px;line-height:1.25}
-.m-ile{display:flex!important;justify-content:space-between;gap:12px}
-.m-ile output{font-size:var(--f22);font-weight:800;font-variant-numeric:tabular-nums}
+.m-auto .m-ile{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0}
+.m-ile output{font-size:var(--f22);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m-naile{font-weight:600;line-height:1.3;margin-top:2px}
+.m-naile.malo{color:var(--czerwony);font-weight:700}
+.m-auto details{border:0}
+.m-auto summary{min-height:44px;gap:4px 12px;justify-content:space-between;font-size:var(--f15);font-weight:500;line-height:1.3}
+.m-auto summary::after{display:none}
+.m-auto summary span{min-width:0}
+.m-auto summary b{font-weight:700;color:var(--tablica);text-decoration:underline;text-underline-offset:.2em}
+.m-pola{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6.4rem,100%),1fr));gap:10px;align-items:start;padding:4px 0 10px}
+.m-pola>div{display:grid;grid-template-rows:1fr auto;height:100%}
+.m-pola label{align-self:end}
+.m-pola small{font-size:var(--f13);font-weight:600;color:var(--szary);padding-top:4px}
+
+/* pasek całej trasy: asfalt, postoje, pod nim na żółto zakresy tankowania */
+.m-trasap{margin:16px 2px 0}
+.m-pasd{position:relative;height:16px;border-radius:4px;background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 20px) 6px 50%/100% 2px no-repeat,var(--asfalt)}
+.m-pasd i{position:absolute;top:-3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--asfalt),0 0 0 2px var(--tlo)}
+.m-pasd .wyb{background:#fff;box-shadow:inset 0 0 0 6px var(--tablica),0 0 0 2px var(--tlo)}
+.m-pasd .nie{background:var(--czerwony)}
+.m-zakr{position:relative;height:calc(var(--n)*14px + 4px)}
+.m-zakr i{position:absolute;top:calc(var(--r)*14px + 6px);height:10px;min-width:10px;border-radius:3px}
+.m-zakr i,.m-zk i,.m-legenda i{background:var(--zolty);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-podp{position:relative;height:calc(var(--n)*1.1rem + .4rem);font-size:var(--f13);font-weight:700;font-variant-numeric:tabular-nums}
+.m-podp span{position:absolute;top:calc(var(--r)*1.1rem + .4em);transform:translateX(-50%);white-space:nowrap}
+.m-podsuw{margin:0 52px}
+.m-legenda{display:flex;align-items:center;gap:8px;font-size:var(--f15);font-weight:600;margin:2px 0 12px}
+.m-zk i,.m-legenda i{flex:none;width:16px;height:10px;border-radius:3px;margin-top:-.2em}
+.m-droga .m-zk{flex:1 0 100%;display:flex;align-items:center;gap:7px;font-size:var(--f13);font-weight:700;line-height:1.3}
+.m-ostrz{margin:0 0 12px;padding:10px 0 10px 14px}
 .m-suwak{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer}
 .m-suwak::-webkit-slider-runnable-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
 .m-suwak::-moz-range-track{height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),var(--tlo) calc(12.5% - 2px) 12.5%),linear-gradient(90deg,var(--asfalt) var(--p),#B9C2C6 var(--p))}
@@ -195,7 +222,7 @@
 .m-droga li:has(.lk:active){background:linear-gradient(90deg,transparent 68px,rgb(34 40 43/.08) 68px)}
 .m-droga .wyb>.ib{position:absolute;z-index:1;top:3px;right:-8px;color:var(--szary)}
 .m-droga .wyb>.v{align-self:flex-end}
-.m-droga .wyb .m-tw{margin-right:36px}
+.m-droga .wyb .m-zk{padding-right:36px}
 .m-droga .m-nie{color:var(--czerwony)!important;font-weight:700!important;font-size:var(--f15)!important}
 .m-tw{display:inline-flex;align-items:center;gap:5px;margin:0 0 5px;padding:.3em .55em .16em .4em;border-radius:5px;background:var(--tablica);color:#fff;font-size:var(--f13);font-weight:800;line-height:1.1}
 .m-ptak{flex:none;width:14px;height:14px;margin-top:-.15em}
@@ -208,7 +235,6 @@
 .m-roz p{padding-top:.2em}
 .m-dodajt{display:flex;align-items:center;justify-content:center;gap:8px}
 .m-dodajt svg{flex:none;width:20px;height:20px}.m-dodajt span{padding-top:.1em}
-.m-krotka{margin:0 0 8px}.m-krotka+*{margin-top:0}
 .m-opcje>div{display:flex;align-items:stretch}
 .m-opcje>div>button:first-child{flex:1;width:auto;min-width:0;padding-right:6px}
 .m-opcje>div>.ib{flex:none;display:grid;width:44px;height:auto;min-height:44px;padding:0;border-radius:0}
@@ -235,8 +261,8 @@
 .m-krok{display:flex;align-items:center;gap:4px;margin:8px -10px 0}
 .m-krok .m-suwak{flex:1;min-width:0}
 .m-krok .ib:first-child svg{transform:rotate(180deg)}
-.m-krok+.m-skala{gap:16px;padding:2px 0 14px}
-.m-krok+.m-skala span{min-width:0;overflow-wrap:anywhere}
+.m-skala{gap:16px;padding:2px 0 14px}
+.m-skala span{min-width:0;overflow-wrap:anywhere}
 
 /* stacja */
 .m-cena{border-radius:6px;padding:16px 16px 13px;background:var(--asfalt);color:#fff}

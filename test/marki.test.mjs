@@ -25,6 +25,6 @@ test("kandydaci do objazdu: limit, najpierw z planu, po całej trasie", () => {
 test("postój na średniej przenosi się na tanią stację, jeśli plan się domyka", () => {
   const o = { km: 900, bak: 50, jest: 10, l100: 6, zapas: 5 }, r = plan([{ km: 60, eur: 1.5, kraj: "CZ", srednia: true }, { km: 700, eur: 1.4, n: "Z ceną" }], o), t = { n: "Tank ONO", naKm: 75, kraj: "CZ", eur: 0 };
   const x = planPrzezTanie(r, () => [{ ...t, naKm: 95 }, t], o); /* 95 km jest już poza zasięgiem */
-  assert.deepEqual([x.postoje[0].n, x.postoje[0].km, x.postoje[0].eur, x.postoje[0].tania, x.postoje[1].n], ["Tank ONO", 75, 1.5, true, "Z ceną"]);
+  assert.deepEqual([x.postoje[0].n, x.postoje[0].km, x.postoje[0].eur, x.postoje[0].konkretna, x.postoje[1].n], ["Tank ONO", 75, 1.5, true, "Z ceną"]);
   assert.equal(planPrzezTanie(r, () => [], o), r); assert.equal(planPrzezTanie(null, () => [t], o), null);
 });

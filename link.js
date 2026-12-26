@@ -109,3 +109,18 @@ export function linkGoogle({ skad, cel, przez = [], stacje = [], od = 0, bezStar
   const q = [["api", 1], ...(bezStartu ? [] : [["origin", g(skad)]]), ["destination", g(cel)], ...(punkty.length ? [["waypoints", punkty.map(g).join("|")]] : []), ["travelmode", "driving"]];
   return { url: "https://www.google.com/maps/dir/?" + q.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), punkty, pominiete };
 }
+/* Cała trasa bez pomijania czegokolwiek: [{ od, do, url, punkty }]. Do MAX_G punktów jeden etap; dalej etap kończy się na najdalszym tankowaniu,
+   przed którym mieszczą się pozostałe punkty, a następny od niego rusza. Gdy na tyle punktów nie ma tankowania, kończy się na punkcie Przez. */
+export function etapyGoogle({ skad, cel, przez = [], stacje = [], bezStartu = false }) {
+  const l = [...przez.map((x, i) => ({ ...x, i, st: 0 })), ...stacje.map((x, i) => ({ ...x, i, st: 1, wyb: false }))].sort((a, b) => a.km - b.km || a.st - b.st || a.i - b.i), out = [];
+  let od = skad, i = 0;
+  const etap = (n, do_) => { out.push({ od, do: do_, ...linkGoogle({ skad: od, cel: do_, stacje: l.slice(i, i + n), bezStartu: bezStartu && !out.length }) }); od = do_; i += n + 1; };
+  while (l.length - i > MAX_G) {
+    let n = MAX_G;
+    while (n > 0 && !l[i + n].st) n--;
+    if (!l[i + n].st) n = MAX_G;
+    etap(n, l[i + n]);
+  }
+  etap(l.length - i, cel);
+  return out;
+}

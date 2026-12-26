@@ -1,5 +1,5 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-18";
+const V = "paliwo-19";
 /* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
@@ -7,8 +7,8 @@ const FILES = [
   "miejsca.js", "mountained.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "ui.js", "znaki.js", "paragon.js",
   "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/pola.js",
   "ekrany/przejazd.js", "ekrany/start.js", "ekrany/widok.js", "ekrany/wydatek.js", "ekrany/wyjazd.js", "ekrany/wyslij.js",
-  "mapa/arkusz.js", "mapa/czynnosci.js", "mapa/format.js", "mapa/karta.js", "mapa/kawalki.js", "mapa/mapa.js", "mapa/okolica.js",
-  "mapa/pamiec.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/tankowanie.js",
+  "mapa/arkusz.js", "mapa/auto.js", "mapa/czynnosci.js", "mapa/format.js", "mapa/karta.js", "mapa/kawalki.js", "mapa/mapa.js", "mapa/okolica.js",
+  "mapa/pamiec.js", "mapa/pasek.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/tankowanie.js",
   "mapa/trasa.js", "mapa/zbior.js", "mapa/znaki-mapy.js",
   ...["overpass", "overpass-mono"].flatMap(f => [`fonts/${f}-latin-wght-normal.woff2`, `fonts/${f}-latin-ext-wght-normal.woff2`])
 ];

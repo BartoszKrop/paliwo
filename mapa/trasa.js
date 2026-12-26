@@ -13,11 +13,11 @@ import {
 } from "./kawalki.js";
 import { blisko, komorka } from "./okolica.js";
 import { OBJ, kurs, TRASY, KOMORKI, SWIEZE, poznaj, PRZY, kursTeraz } from "./pamiec.js";
-import { policzPlan, taniePrzy, googleH, planH } from "./plan.js";
+import { policzPlan, doZmierzenia, planH } from "./plan.js";
 import { obejmij, widac, wPolu } from "./podklad.js";
 import { zyje, auto } from "./stan.js";
 import { pilnujWybranych, zmianaCelu } from "./tankowanie.js";
-import { bezCen, wszystkie, przyTrasie, Z_CENAMI, maDane } from "./zbior.js";
+import { bezCen, wszystkie, przyTrasie, zObj, Z_CENAMI, maDane } from "./zbior.js";
 
 export const LITRY = 30;
 export async function jedz(M) {
@@ -87,9 +87,8 @@ async function zapasTrasy(M, tr, ok) {
 async function policzObjazdy(M, tr, ok) {
   if (!ok() || tr.faza !== "gotowe" || !tr.osm || tr.objStan !== "czeka") return;
   tr.objStan = "trwa"; M.pam = null;
-  const l = bezCen(M), pl = policzPlan(M),
-    zPlanu = pl && pl.r0 ? pl.r0.postoje.filter(s => s.srednia).flatMap(s => taniePrzy(M, s).slice(0, 5)) : [],
-      k = kandydaci(l, tr.l.km, 66, [...new Set(zPlanu)]).filter(s => !tr.obj.has(s.key));
+  const l = bezCen(M), zPlanu = doZmierzenia(M).map(k => wszystkie(M).find(s => s.key === k)).filter(Boolean).map(s => l.find(x => x.key === s.key) || zObj(M, s)),
+      k = kandydaci(l, tr.l.km, 66, zPlanu).filter(s => !tr.obj.has(s.key));
   if (k.length) (await objazdy(M.skad, M.cel, k, tr.przez, tr.l.wezly)).forEach(s => { if (!s.szac) tr.obj.set(s.key, s.objazd); });
   tr.objStan = "";
   if (ok()) odswiez(M);
@@ -157,14 +156,16 @@ export function wTrasie(M) {
     }</div>${l.length > limit ? `<button type="button" class="btn m-wiecej" data-wiecej>${t("Pokaż wszystkie ({n})", { n: l.length })}</button>` : ""}${por}`
     : M.T.faza !== "gotowe" ? `<div class="m-szukam"><p class="pusto">${t("Szukam cen po drodze…")}</p></div>`
     : M.T.at === "blad" ? "" : `<p class="pusto">${t("Przy tej trasie nie ma stacji z ceną.")}</p>`;
+  const plan = planH(M, pl), cz = { p1: plan.p1, p2: plan.p2,
+    p0: `${M.uwaga ? `<p class="od m-uwaga">${esc(M.uwaga)}</p>` : ""}${offline()}${
+      M.T.at === "blad" ? klopot(l.length ? t("Nie udało się odświeżyć wszystkich cen.") : t("Nie udało się pobrać cen stacji."), "trasa") : ""}`,
+    p3: `${rk}${klopoty(M)}${bezCenTrasa(M)}${panelKrajow(M, kr)}${
+      M.T.osmStan === "blad" ? klopot(t("Nie udało się pobrać listy stacji."), "osm")
+        : M.T.osmStan === "zapas" && [...odc.keys()].some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : ""}${zrodla()}` };
   return {
     nag: naglowek(`${kmT(M.T.l.km)}, ${czas(M.T.l.min)}`, M.T.faza === "ceny" ? t("Szukam cen po drodze…") : ""),
-    tresc: `${M.uwaga ? `<p class="od m-uwaga">${esc(M.uwaga)}</p>` : ""}${googleH(M, pl)}${
-      offline() || (M.T.at === "blad" ? klopot(l.length ? t("Nie udało się odświeżyć wszystkich cen.") : t("Nie udało się pobrać cen stacji."), "trasa") : "")
-      }${!pl || (pl.r && !pl.l.length) ? rk + planH(M, pl) : planH(M, pl) + rk
-      }${klopoty(M)}${bezCenTrasa(M)}${panelKrajow(M, kr)}${
-        M.T.osmStan === "blad" ? klopot(t("Nie udało się pobrać listy stacji."), "osm")
-          : M.T.osmStan === "zapas" && [...odc.keys()].some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : ""}${zrodla()}`,
+    tresc: `<div id="m-p0">${cz.p0}</div><section aria-labelledby="m-ph"><div id="m-p1">${cz.p1}</div>${plan.auto}<div id="m-p2">${cz.p2}</div></section><div id="m-p3">${cz.p3}</div>`,
+    cz,
     stan: M.T.faza !== "gotowe" ? "" : `${t("Trasa {k} km.", { k: lb(M.T.l.km, 0) })} ${l[0] ? t("Najtaniej: {s}", { s: l[0].n }) : t("Brak stacji z ceną")}`
   };
 }

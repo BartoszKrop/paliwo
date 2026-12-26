@@ -17,7 +17,7 @@ import { policzPlan, doZmierzenia, planH } from "./plan.js";
 import { obejmij, widac, wPolu } from "./podklad.js";
 import { zyje, auto } from "./stan.js";
 import { pilnujWybranych, zmianaCelu } from "./tankowanie.js";
-import { stacjePLTrasa, klucz as kluczPL } from "../pl.js";
+import { stacjeNKTrasa, klucz as kluczNK, NK } from "../nk.js";
 import { bezCen, wszystkie, przyTrasie, zObj, Z_CENAMI, maDane } from "./zbior.js";
 
 export const LITRY = 30;
@@ -30,7 +30,7 @@ export async function jedz(M) {
   OBJ.set(id, tr.obj); M.wiecejG = {};
   M.wiecej = M.ruszyl = false;
   odswiez(M);
-  const swiat = Promise.all([granice().then(g => (M.gr = g)).catch(() => null), srednie(M), kurs("CHF"), kluczPL() ? kurs("PLN") : null]);
+  const swiat = Promise.all([granice().then(g => (M.gr = g)).catch(() => null), srednie(M), kurs("CHF"), ...(kluczNK() ? ["PLN", "CZK"].map(kurs) : [])]);
   try { tr.l = TRASY.get(id) || (await droga(M.skad, M.cel, M.przez)); TRASY.set(id, tr.l); }
   catch (e) { await swiat; if (ok()) { tr.faza = "blad"; tr.blad = e.message; odswiez(M); obejmij(M, [M.skad, ...M.przez, M.cel].map(m => [m.lng, m.lat])); } return; }
   if (!ok()) return;
@@ -51,9 +51,11 @@ export async function jedz(M) {
     if (l.length) { poznaj(r, l); KOMORKI.set(pam, { at: Date.now() }); } else dobrze = false;
   }
   if (!ok()) return;
-  if (kluczPL() && tr.odc.some(o => o.kraj === "PL")) {
-    const l = await stacjePLTrasa(tr.l, tr.odc, r);
-    if (l.length) poznaj(r, l, Date.now(), "PL"); else dobrze = false;
+  const zNK = kluczNK() ? Object.keys(NK).filter(k => tr.odc.some(o => o.kraj === k)) : [];
+  if (zNK.length) {
+    const { l, blad } = await stacjeNKTrasa(tr.l, tr.odc, r, zNK);
+    for (const k of zNK) poznaj(r, l.filter(s => s.kraj === k), Date.now(), k);
+    if (blad) dobrze = false;
   }
   if (!ok()) return;
   if (blisko(M, M.skad.lat, M.skad.lng, 0.2)) dobrze = (await komorka(M, M.skad.lat, M.skad.lng)) && dobrze;

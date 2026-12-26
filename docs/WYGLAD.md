@@ -6,7 +6,8 @@ Aplikacja jednej osoby (kierowcy), na telefonie, często na stacji, na mrozie, j
 | nazwa | hex | gdzie |
 |---|---|---|
 | `--tlo` | #E6EAEB | tło (zimny beton) |
-| `--asfalt` | #22282B | tekst, droga, wyświetlacz kwoty |
+| `--tekst` | #22282B | tekst i ciemne kreski |
+| `--asfalt` | #22282B | ciemne powierzchnie: droga, wyświetlacz kwoty, pylon |
 | `--tablica` | #0A4DA6 | tablice wyjazdów, elementy aktywne |
 | `--zolty` | #FFC800 | główny przycisk ekranu, czarny tekst; najtańsza stacja |
 | `--czerwony` | #CC1220 | skos „koniec”, oddajesz, usuwanie |

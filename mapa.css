@@ -1,5 +1,5 @@
 /* Mapa paliw: tablice nad mapą, pylony stacji, arkusz z listą. Tokeny z app.css. */
-#mapa{inset:0;width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:hidden;overflow:clip;background:#E9EDEE;--obw:inset 0 0 0 2px var(--asfalt)}
+#mapa{inset:0;width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;overflow:hidden;overflow:clip;background:#E9EDEE;--obw:inset 0 0 0 2px var(--tekst)}
 #mapa[open]{animation:none}
 #mapa::backdrop{background:var(--tlo)}
 .m-mapa{position:absolute!important;inset:0;isolation:isolate;font:inherit}
@@ -74,7 +74,7 @@
 .m-tresc .acts .m-przezst{flex-basis:100%}
 
 /* arkusz */
-.m-ark{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--h,47%);display:flex;flex-direction:column;background:var(--tlo);border-radius:14px 14px 0 0;transition:height .24s cubic-bezier(.2,.7,.2,1);border-top:2px solid var(--asfalt)}
+.m-ark{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--h,47%);display:flex;flex-direction:column;background:var(--tlo);border-radius:14px 14px 0 0;transition:height .24s cubic-bezier(.2,.7,.2,1);border-top:2px solid var(--tekst)}
 .m-ark.ciagnie{transition:none}
 .m-chwyt{flex:none;touch-action:none;user-select:none;-webkit-user-select:none;padding:0 var(--bok)}
 #m-uchwyt{display:grid;place-items:center;width:100%;height:24px;position:relative;border-radius:8px}
@@ -107,7 +107,7 @@
 .m-tresc .m-bez .od{margin:-4px 0 10px}
 .m-tresc>.m-bez:first-child .od{margin-top:0}
 .m-bez .m-wiecej{margin-top:10px}
-.m-filtr{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:10px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-filtr{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:10px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--tekst)}
 .m-filtr button{position:relative;text-align:center;min-width:0;min-height:40px;padding:.3em 6px .1em;border-radius:7px;font-weight:700;line-height:1.1}
 .m-filtr button::before{content:"";position:absolute;inset:-4px 0}
 .m-filtr [aria-pressed=true]{background:var(--asfalt);color:#fff;font-weight:800}
@@ -140,7 +140,7 @@
 .m-znak sup{font-size:.62em;position:relative;top:-.5em;vertical-align:baseline;line-height:0;margin-left:.06em}
 .m-znak>i{width:4px;height:9px;background:var(--asfalt);box-shadow:0 0 0 2px #fff;clip-path:inset(0 -2px -2px)}
 .m-znak svg{width:14px;height:14px;margin-top:-.2em}
-.m-znak.moja span{background:#fff;color:#14181A;box-shadow:inset 0 0 0 2px var(--asfalt),0 0 0 2px #fff}
+.m-znak.moja span{background:#fff;color:#14181A;box-shadow:inset 0 0 0 2px var(--tekst),0 0 0 2px #fff}
 .m-znak.znana{font-size:var(--f13);color:#14181A}
 .m-znak.znana span{background:var(--zolty);white-space:nowrap}
 .m-znak.znana>i{height:7px}
@@ -169,7 +169,7 @@
 .m-droga .m{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere}
 .m-droga b{display:block;font-size:var(--f17);font-weight:800;line-height:1.2}
 .m-droga small{display:block;font-size:var(--f13);font-weight:500;color:var(--szary);line-height:1.35}
-.m-droga small:nth-of-type(1){font-size:var(--f15);font-weight:600;color:var(--asfalt)}
+.m-droga small:nth-of-type(1){font-size:var(--f15);font-weight:600;color:var(--tekst)}
 .m-droga strong{font-weight:800}
 .m-droga .m-kon{min-height:48px;display:block}
 .m-droga .m-kon small{font-size:var(--f13);color:var(--szary);font-weight:500}
@@ -193,12 +193,12 @@
 /* pasek całej trasy: asfalt, postoje, pod nim na żółto zakresy tankowania */
 .m-trasap{margin:16px 2px 0}
 .m-pasd{position:relative;height:16px;border-radius:4px;background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 20px) 6px 50%/100% 2px no-repeat,var(--asfalt)}
-.m-pasd i{position:absolute;top:-3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--asfalt),0 0 0 2px var(--tlo)}
+.m-pasd i{position:absolute;top:-3px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px var(--tekst),0 0 0 2px var(--tlo)}
 .m-pasd .wyb{background:#fff;box-shadow:inset 0 0 0 6px var(--tablica),0 0 0 2px var(--tlo)}
 .m-pasd .nie{background:var(--czerwony)}
 .m-zakr{position:relative;height:calc(var(--n)*14px + 4px)}
 .m-zakr i{position:absolute;top:calc(var(--r)*14px + 6px);height:10px;min-width:10px;border-radius:3px}
-.m-zakr i,.m-zk i,.m-legenda i{background:var(--zolty);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-zakr i,.m-zk i,.m-legenda i{background:var(--zolty);box-shadow:inset 0 0 0 2px var(--tekst)}
 .m-podp{position:relative;height:calc(var(--n)*1.1rem + .4rem);font-size:var(--f13);font-weight:700;font-variant-numeric:tabular-nums}
 .m-podp span{position:absolute;top:calc(var(--r)*1.1rem + .4em);transform:translateX(-50%);white-space:nowrap}
 .m-podsuw{margin:0 52px}
@@ -253,7 +253,7 @@
 .m-opc small{display:block;font-size:var(--f13);font-weight:500;color:var(--szary);line-height:1.35;margin-top:2px}
 .m-opc .ib{color:var(--szary)}
 .m-slowo{font-size:var(--f15);font-weight:600;color:var(--szary);padding-top:.2em}
-.m-slowo.tanio{color:var(--asfalt);font-weight:800}
+.m-slowo.tanio{color:var(--tekst);font-weight:800}
 .m-pod1,.m-teraz{display:block;font-size:var(--f13);font-weight:800;line-height:1.3;margin-bottom:2px}
 .m-znak.znana.inna{color:#fff}.m-znak.znana.inna span{background:var(--asfalt)}
 .m-gdzie{display:block}
@@ -273,9 +273,9 @@
 .m-cena>div>i{font-size:var(--f30);font-weight:800}
 .m-cena p{display:flex;gap:8px;font-weight:600;color:#D3D9DC;margin-top:6px;line-height:1.3}
 .m-cena svg{flex:none;width:18px;height:18px}
-.m-cena.moja{background:#fff;color:#14181A;box-shadow:inset 0 0 0 3px var(--asfalt)}
+.m-cena.moja{background:#fff;color:#14181A;box-shadow:inset 0 0 0 3px var(--tekst)}
 .m-cena.moja p{color:var(--szary)}
-.m-ocena{border-radius:6px;padding:14px 16px 11px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--asfalt)}
+.m-ocena{border-radius:6px;padding:14px 16px 11px;background:var(--bialy);box-shadow:inset 0 0 0 2px var(--tekst)}
 .m-ocena b{display:block;font-size:var(--f30);font-weight:800;line-height:1.1;letter-spacing:-.01em}
 .m-ocena p{font-weight:600;line-height:1.3;margin-top:4px}
 .m-ocena.tanio{background:var(--zolty);color:#14181A;box-shadow:none}
@@ -300,12 +300,12 @@
 .m-wpis input::placeholder{color:#8B979D;opacity:1}
 .m-wpis select{flex:none;height:48px;max-width:45%;padding:.2em 30px 0 12px;border:0;border-radius:6px;font-weight:800;font-size:min(var(--f22),24px);color:#fff;background-color:#3A4347;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E");background-position:right 9px center;background-size:12px 8px}
 .m-wpis select:focus-visible{outline-color:var(--zolty);outline-offset:0;box-shadow:none}
-.m-wpis option{color:var(--asfalt);background:#fff}
+.m-wpis option{color:var(--tekst);background:#fff}
 
 /* szukanie miejsca */
 .m-gotowe{margin-top:14px!important}
 #m-ql .panel{margin:10px 0 0}
 .m-tresc .rodzaj{margin:4px 0 0}
 
-@media (min-width:760px){.m-ark{left:0;right:auto;width:400px;border-radius:0 14px 0 0;border-right:2px solid var(--asfalt)}.m-gora{left:416px}.m-nad{left:100%;right:auto;bottom:0;width:calc(100vw - 402px)}#m-uchwyt{display:none}#m-uchwyt+.m-nag{padding-top:14px}}
+@media (min-width:760px){.m-ark{left:0;right:auto;width:400px;border-radius:0 14px 0 0;border-right:2px solid var(--tekst)}.m-gora{left:416px}.m-nad{left:100%;right:auto;bottom:0;width:calc(100vw - 402px)}#m-uchwyt{display:none}#m-uchwyt+.m-nag{padding-top:14px}}
 @media (max-width:22.4rem){.m-tresc .kraj .m{flex-basis:4.6rem}.m-tresc .kraj small{line-height:1.25}.m-tablica b{font-size:var(--f17)}.m-tablica button{padding-left:13px}}

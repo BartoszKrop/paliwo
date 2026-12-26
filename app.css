@@ -500,3 +500,11 @@ a.btn{display:block;text-decoration:none}
 .pow .row{min-height:52px}
 .pow [aria-busy]{opacity:.5}
 .dlugi .rozlicz{display:block;width:100%;margin:10px 0 4px}
+/* przeglądy pobytu: przyciski nad drogą i słupki miesięcy */
+.przeg{display:flex;gap:8px;padding:12px var(--bok) 0}
+.przeg .btn{flex:1;margin:0;min-height:48px}
+.slupy{display:grid;gap:8px;padding:8px 0 16px}
+.slup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;background:var(--bialy);border-radius:10px;padding:10px 12px;min-height:64px}
+.slup .m,.slup .v{font-weight:800}
+.slup i{grid-column:1/-1;height:10px;border-radius:3px;background:var(--tablica)}
+.slup small{grid-column:1/-1;color:var(--szary)}

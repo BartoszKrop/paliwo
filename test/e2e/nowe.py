@@ -75,6 +75,12 @@ def ceny_bez_sieci():
     c.unroute("https://api.e-control.at/**"); c.route("https://api.e-control.at/**", lambda r: r.abort())
     q = c.new_page(); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja"); assert "Zapamiętane ceny, dziś o 10:00" in q.inner_text("#pw"); boki(q, "stare ceny"); c.close()
 
+def paliwo_miesiace():
+    """„Paliwo” w pobycie: suma i słupek na miesiąc z przejazdów"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] += [W("c%d" % i, "Laax", a, dt, fu={"km": km, "l": 5, "p": 2}) for i, a, dt, km in ((7, 10, "2027-03-01", 100), (8, 5, "2027-02-03", 50), (9, 5, "2027-02-04", 50))]
+    c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("#pp"); t = q.inner_text("#dlg").replace("\xa0", " ")
+    assert "20 €" in t and "200 km, 10 l" in t and q.locator(".slup").count() == 2; boki(q, "paliwo"); q.click("#dlg [data-m='2027-02']"); assert "Luty" in q.inner_text("#mm"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace]:
     f(); print(" ", f.__name__, "ok")

@@ -2,6 +2,7 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Razem w przejazdach": "Total in rides",
     "Zapamiętane ceny, {kiedy}": "Saved prices, {kiedy}",
     "Rozlicz {m}": "Settle {m}",
     "Dodano": "Added",
@@ -358,6 +359,7 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Razem w przejazdach": "Fahrten insgesamt",
     "Zapamiętane ceny, {kiedy}": "Gespeicherte Preise, {kiedy}",
     "Rozlicz {m}": "{m} abrechnen",
     "Dodano": "Hinzugefügt",

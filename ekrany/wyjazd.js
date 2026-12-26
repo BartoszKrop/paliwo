@@ -4,6 +4,7 @@ import { t as _, LOC } from "../jezyk.js";
 import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis, miesM } from "../pobyt.js";
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date, uid, toast } from "../ui.js";
+import { paliwoForm } from "./przeglad.js";
 import { odslon, dolicz } from "./ruch.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
@@ -99,6 +100,7 @@ export function tripView(caly) {
           }</small></span><span class="v">${fmt(Math.round(s.a * 100), t.cur)}</span></div><button class="btn maly" data-un="${esc(s.id)}">${_("Cofnij")}</button></div>`)
         .join("")}</details>` : ""}
   </section>` : ""}
+  ${m && caly.costs.some(jazda) ? `<div class="przeg"><button type="button" class="btn" id="pp">${_("Paliwo")}</button></div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
       costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
@@ -121,6 +123,7 @@ export function tripView(caly) {
     $("#mp").onclick = () => naMiesiac(caly, ms[poz + 1]);
     $("#mn").onclick = () => naMiesiac(caly, ms[poz - 1]);
     $("#mm").onclick = () => monthsForm(caly);
+    if ($("#pp")) $("#pp").onclick = () => paliwoForm(caly);
     if ($("#rz")) $("#rz").onclick = () => rozlicz(caly.id, m, xs);
     app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));

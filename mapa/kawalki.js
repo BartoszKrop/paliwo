@@ -45,7 +45,7 @@ export const grupa = (k, tyt, l, widoczne, wiersz) =>
       widoczne.length < l.length ? `<button type="button" class="btn m-wiecej" data-wg="${k}" aria-describedby="m-g${k}">${t("Pokaż więcej")}</button>` : ""}` : "";
 export const zrodla = od =>
   `<p class="zrodla">${od ? t("Odległości w linii prostej od: {m}.", { m: esc(od) }) + " " : ""
-  }${t("Źródła")}: E-Control, ${zew("https://creativecommons.tankerkoenig.de/", "Tankerkönig")} (CC BY 4.0), prix-carburants.gouv.fr, MIMIT, goriva.si, mzoe-gor.hr, ${t("Komisja Europejska")}, ${zew("https://openvan.camp/",
+  }${t("Źródła")}: E-Control, ${zew("https://creativecommons.tankerkoenig.de/", "Tankerkönig")} (CC BY 4.0), ${zew("https://nakordoni.eu", "Data by nakordoni.eu")}, prix-carburants.gouv.fr, MIMIT, goriva.si, mzoe-gor.hr, ${t("Komisja Europejska")}, ${zew("https://openvan.camp/",
     "OpenVan.camp")} (CC BY 4.0), ${
     zew("https://www.openstreetmap.org/copyright", "OpenStreetMap")}, OSRM, Frankfurter, Open-Meteo. ${zew("https://benzin.tcs.ch", t("Ceny w Szwajcarii (TCS)"))}</p>`;
 export const objazdT = s => t(s.szac ? "objazd ok. {k}" : "objazd {k}", { k: kmT(s.objazd) }).replaceAll(" ", "\u00a0");

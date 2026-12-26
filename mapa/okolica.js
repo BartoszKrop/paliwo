@@ -1,6 +1,7 @@
 /* Zakładka „W okolicy”: dopytaj(M) i obszar(M) pobierają ceny i stacje po ruchu mapy, okolica(M) zwraca listę. */
 import { klucze, daneObszar } from "../dane.js";
 import { stacjeDE, klucz as kluczDE } from "../de.js";
+import { stacjePL, klucz as kluczPL } from "../pl.js";
 import { krajPunktu, osmObszar, odl } from "../droga.js";
 import { t, ile } from "../jezyk.js";
 import { stacje } from "../stacje.js";
@@ -10,7 +11,7 @@ import { kmT, euro } from "./format.js";
 import {
   sredniaE, wierszS, zrodlo, ILE, grupa, wierszB, ocenaOd, naglowek, offline, klopot, klopoty, panelKrajow, zrodla
 } from "./kawalki.js";
-import { KOMORKI, SWIEZE, poznaj, MIEDZY } from "./pamiec.js";
+import { KOMORKI, SWIEZE, poznaj, MIEDZY, kurs } from "./pamiec.js";
 import { widac, daleko, obejmij, wPolu } from "./podklad.js";
 import { zyje } from "./stan.js";
 import { wszystkie, najt, maDane } from "./zbior.js";
@@ -22,10 +23,11 @@ const okr = x => Math.round(x * 20) / 20;
 /* zwraca true, gdy odpowiedź jest (świeża albo z pamięci) */
 export async function komorka(M, lat, lng) {
   const a = okr(lat), b = okr(lng), r = M.rodzaj, k = r + a + "," + b, x = KOMORKI.get(k);
-  const de = kluczDE() && M.gr && krajPunktu(M.gr, [lng, lat]) === "DE";
-  if (!de && !blisko(M, a, b)) return true;
+  const kraj = M.gr ? krajPunktu(M.gr, [lng, lat]) : "", de = kraj === "DE" && kluczDE(), pl = kraj === "PL" && kluczPL();
+  if (!de && !pl && !blisko(M, a, b)) return true;
   if (x && (x.p || Date.now() - x.at < (x.zle ? 3e4 : SWIEZE))) return x.p || !x.zle;
-  const p = (de ? stacjeDE(lat, lng, r) : stacje(a, b, r)).then(({ l, kiedy }) => { poznaj(r, l, de ? kiedy : Date.now(), de ? "DE" : "AT"); KOMORKI.set(k, { at: Date.now() }); return true; },
+  const pytaj = de ? stacjeDE(lat, lng, r) : pl ? kurs("PLN").then(() => stacjePL(lat, lng, r)) : stacje(a, b, r);
+  const p = pytaj.then(({ l, kiedy }) => { poznaj(r, l, de || pl ? kiedy : Date.now(), de ? "DE" : pl ? "PL" : "AT"); KOMORKI.set(k, { at: Date.now() }); return true; },
     () => { KOMORKI.set(k, { at: Date.now(), zle: true }); return false; });
   KOMORKI.set(k, { p });
   return p;

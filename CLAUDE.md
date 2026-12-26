@@ -51,9 +51,10 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - Tabela OSRM przyjmuje 100 współrzędnych: `objazdy()` pyta o najwyżej 95 minus punkty; jedno pytanie na trasę.
 - Overpass to tylko zapas, gdy gałąź `dane` nie odpowiada.
 - Tankerkönig (Niemcy, `de.js`): klucz tylko w telefonie (`paliwo.tk`), danych nie zapisywać w repo ani w pamięci telefonu. Pytania tylko po ruchu użytkownika, najwyżej raz na minutę. Działa na liście cen i w „W okolicy”, nie w planie trasy.
+- nakordoni.eu (Polska, `pl.js`, `/api/v2/data/fuel-cheapest`): klucz tylko w telefonie (`paliwo.nk`), ceny w PLN, obowiązkowy odnośnik „Data by nakordoni.eu”, 1000 pytań dziennie. Działa na liście, w „W okolicy” i w planie trasy. Dokumentacja: github.com/nakordoni/api, `docs/fuel-cheapest.md`.
 
 ## Zasady
-- Po każdej zmianie plików podbij `V` w `sw.js`; nowy moduł dopisz do `FILES` (pilnuje `test/pliki.test.mjs`).
+- Po każdej zmianie plików podbij `V` w `sw.js` i `WERSJA` w `ekrany/start.js`; nowy moduł dopisz do `FILES` (pilnuje `test/pliki.test.mjs`).
 - Każdy tekst przez `t()` (w ekranach `_()`), po polsku, z tłumaczeniem `en` i `de` w słowniku; testy wykryją brak i nieużywane. Zapisane nazwy są zawsze po polsku: na ekran `wn()`, do zapisu `doZapisu()`.
 - Tekst użytkownika i z sieci zawsze przez `esc()`.
 - Nie łam zapisanych danych: stare wpisy muszą się wczytać, usuwanie ma „Cofnij”.

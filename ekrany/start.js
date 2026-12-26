@@ -19,12 +19,14 @@ const ekipaS = t => {
   return l.length ? `<span class="tarcze" role="img" aria-label="${esc(l.map(nm).join(", "))}">${l.slice(0, n).map(tarcza).join("")}${
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
+/* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
+const WERSJA = 22;
 export function home() {
   ustawWidok({});
   pasek("#E6EAEB");
   const ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);
   app.className = "start";
-  app.innerHTML = `<header class="marka"><h1>Paliwo</h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
+  app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
   <div class="slupki">${ts.map(({ t, b, done }) => done
     ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(wn(t.name))}${
     t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">${_("Rozliczone")}</span></button>`

@@ -2,9 +2,10 @@
 import * as cloud from "./cloud.js";
 import { appMt } from "./ekrany/mountained.js";
 import { status } from "./ekrany/start.js";
-import { przejdz, render } from "./ekrany/widok.js";
+import { przejdz, render, zPrzodu } from "./ekrany/widok.js";
 import { t as _ } from "./jezyk.js";
 import * as mt from "./mountained.js";
+import { pobytNaStart } from "./pobyt.js";
 import { KEY, ustawS, data, S, utrwal, ustawNowych, uszkodzone } from "./stan.js";
 import { komunikat, dlg, wolne, gdyWolne } from "./ui.js";
 
@@ -15,6 +16,12 @@ addEventListener("storage", e => { if (e.key === KEY && e.newValue) { ustawS(JSO
 mt.init(appMt);
 /* powrót z Google czyści adres od razu, zanim render() szuka w nim wyjazdu; reszta w tle */
 const wrocil = mt.powrot();
+/* uruchomienie bez adresu otwiera od razu ostatni pobyt; „wstecz” prowadzi na start. Odświeżenie strony tego nie powtarza */
+try {
+  const swiezo = !sessionStorage.getItem("paliwo.sesja"), p = swiezo && !location.hash && !location.search && pobytNaStart();
+  sessionStorage.setItem("paliwo.sesja", "1");
+  if (p) { history.pushState(null, "", "#" + p.id); zPrzodu(); }
+} catch {}
 render();
 wrocil.then(x => x && komunikat(_("Połączono z Mountained")), e => komunikat(e.message));
 if (uszkodzone) {

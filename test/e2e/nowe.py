@@ -152,6 +152,16 @@ def podwojny_wpis():
     wpisz(); assert n() == 2 and "Zakupy" in q.inner_text("#dlg2"); boki(q, "dubel"); q.click("#dd0"); q.wait_for_selector("#dlg", state="hidden"); assert n() == 2
     q.wait_for_timeout(250); wpisz(); q.click("#dd1"); q.wait_for_selector("#dlg", state="hidden"); assert n() == 3; c.close()
 
+def dane_do_przelewu():
+    """„Oddane” komuś: numer telefonu zapamiętany przy osobie, trzy „Kopiuj”; do siebie ich nie ma"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] = [W("c1", "Zakupy", 30, "2027-03-10", sp=["me", "o"], by="o")]
+    c, q = bl_telefon(d); c.grant_permissions(["clipboard-read", "clipboard-write"]); q.goto(B + "#t1"); q.click("[data-pay='0']")
+    assert q.is_disabled("[data-kop=n]"); q.fill("#ptel", "+43 660 123"); q.press("#ptel", "Enter"); assert q.is_visible("#ptel") and S_(q)["ppl"][0]["tel"] == "+43 660 123" and not S_(q)["trips"][0]["settle"]
+    for k, v in (("n", "+43 660 123"), ("k", "15"), ("t", "Paliwo, Vaduz, marzec 2027")):
+        q.click("[data-kop=%s]" % k); assert q.evaluate("navigator.clipboard.readText()") == v, k
+    boki(q, "przelew"); q.reload(); assert S_(q)["ppl"][0]["tel"] == "+43 660 123"; c.close()
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("[data-pay='0']"); assert q.is_visible("#pa") and q.locator("#ptel").count() == 0; c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu]:
     f(); print(" ", f.__name__, "ok")

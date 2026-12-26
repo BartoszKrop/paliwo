@@ -2,7 +2,7 @@
 import { shares, miesiace, wMiesiacu, balances, r2, num } from "../calc.js";
 import { t as _, ile as liczba } from "../jezyk.js";
 import { miesM, zeMna, netto, miesN, lista, koniec, miesPobytu, trasy, naMiesiac } from "../pobyt.js";
-import { T, save } from "../stan.js";
+import { T, save, S } from "../stan.js";
 import { esc, tarcza, nm, fmt, wn, date, okno, cls, $, dlg, sign, uid, toast, inp, dopasuj } from "../ui.js";
 import { IK } from "../znaki.js";
 import { znakK } from "./wyjazd.js";
@@ -119,4 +119,31 @@ export function payForm(t, x) {
   const i = $("#pa");
   i.oninput = () => dopasuj(i);
   dopasuj(i);
+  if (x.to !== "me") przelewDo(t, x.to, i);
+}
+/* dane do przelewu w banku: numer telefonu odbiorcy (zapamiętany przy osobie), kwota i tytuł, każde do skopiowania */
+function przelewDo(t, kto, pa) {
+  const os = S.ppl.find(p => p.id === kto);
+  if (!os) return;
+  const tytul = ["Paliwo", wn(t.name), t.m ? miesM(t.m, true) : ""].filter(Boolean).join(", ");
+  dlg.querySelector(".stopka").insertAdjacentHTML("beforebegin", `<div class="f przel-do"><label for="ptel">${_("Telefon do przelewu (opcjonalnie)")}</label><input class="in" id="ptel" type="tel" autocomplete="off" maxlength="24" value="${
+    esc(os.tel || "")}"></div><div class="panel kopie">${[["n", _("Numer")], ["k", _("Kwota")], ["t", _("Tytuł")]].map(([k, co]) =>
+    `<div class="row"><span class="m">${co}<small id="kp${k}"></small></span><button type="button" class="btn maly" data-kop="${k}" aria-label="${_("Kopiuj")}: ${co}">${_("Kopiuj")}</button></div>`).join("")}</div>`);
+  const tel = $("#ptel"), co = { n: () => tel.value.trim(), k: () => pa.value.trim(), t: () => tytul },
+    pokaz = () => Object.entries(co).forEach(([k, f]) => { $("#kp" + k).textContent = f() || "–"; dlg.querySelector(`[data-kop="${k}"]`).disabled = !f(); });
+  tel.addEventListener("input", pokaz);
+  pa.addEventListener("input", pokaz);
+  /* Enter w numerze nie oznacza długu jako oddanego */
+  tel.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); tel.blur(); } };
+  tel.onchange = () => {
+    const v = tel.value.trim();
+    if (v) os.tel = v;
+    else delete os.tel;
+    save();
+  };
+  dlg.querySelectorAll("[data-kop]").forEach(b => (b.onclick = async () => {
+    try { await navigator.clipboard.writeText(co[b.dataset.kop]()); toast(_("Skopiowane")); }
+    catch { $("#er").textContent = _("Nie udało się skopiować"); }
+  }));
+  pokaz();
 }

@@ -532,3 +532,5 @@ a.btn{display:block;text-decoration:none}
 .duchy{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
 .duchy>.para{background:var(--tlo)}
 .dubel{display:grid;gap:8px;margin-top:14px}
+.kopie{margin-bottom:12px}
+.kopie small{overflow-wrap:anywhere}

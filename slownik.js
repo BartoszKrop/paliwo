@@ -2,6 +2,11 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Telefon do przelewu (opcjonalnie)": "Phone for transfer (optional)",
+    "Numer": "Number",
+    "Tytuł": "Title",
+    "Kopiuj": "Copy",
+    "Nie udało się skopiować": "Couldn't copy",
     "Taki wpis już jest": "This entry already exists",
     "To to samo, nie dodawaj": "Same one, don't add",
     "Dodaj drugi raz": "Add again",
@@ -363,6 +368,11 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Telefon do przelewu (opcjonalnie)": "Telefon für die Überweisung (optional)",
+    "Numer": "Nummer",
+    "Tytuł": "Verwendungszweck",
+    "Kopiuj": "Kopieren",
+    "Nie udało się skopiować": "Kopieren fehlgeschlagen",
     "Taki wpis już jest": "Diesen Eintrag gibt es schon",
     "To to samo, nie dodawaj": "Derselbe, nicht hinzufügen",
     "Dodaj drugi raz": "Noch einmal hinzufügen",

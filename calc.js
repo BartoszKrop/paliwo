@@ -128,7 +128,7 @@ export function readBackup(txt) {
     wsp = c => c && [c.lat, c.lng].every(x => typeof x === "number" && isFinite(x)) && Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180,
     pos = x => typeof x === "number" && isFinite(x) && x > 0;
   if (!d || d.app !== "paliwo" || !Array.isArray(d.ppl) || !Array.isArray(d.trips)) bad();
-  const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24), ...(p.u ? { u: str(p.u, 40) } : {}) } : bad())),
+  const ppl = d.ppl.map(p => (p && id(p.id) && p.n ? { id: p.id, n: str(p.n, 24), ...(p.u ? { u: str(p.u, 40) } : {}), ...(p.tel ? { tel: str(p.tel, 24) } : {}) } : bad())),
     known = new Set(["me", ...ppl.map(p => p.id)]);
   const trips = d.trips.map(t => {
     if (!t || !id(t.id) || !CUR.includes(t.cur) || ![t.ppl, t.costs, t.settle].every(Array.isArray)) bad();

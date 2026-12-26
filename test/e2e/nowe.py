@@ -128,6 +128,11 @@ def ustawienia_zwiniete():
     assert not q.is_visible("#me") and not q.is_visible("#tk") and "niepołączone" in q.inner_text("#umt") and "bez kluczy" in q.inner_text("#ucen"); boki(q, "ustawienia")
     q.click("#ucen summary"); q.fill("#nk", "abc"); assert "nakordoni" in q.inner_text("#ucens"); q.click("#umt summary"); assert q.is_visible("#me"); c.close()
 
+def paragon_na_gorze():
+    """w oknie wysyłania podgląd jest pod tytułem, a wybór osoby i języka pod nim, widoczny bez przewijania"""
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#sd"); q.wait_for_selector("#pg canvas")
+    y = lambda s: q.locator(s).bounding_box()["y"]; assert y("#pg") < y("#so") < y("#sj") < y("#wo"); boki(q, "wysyłanie"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze]:
     f(); print(" ", f.__name__, "ok")

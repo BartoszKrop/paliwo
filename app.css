@@ -332,7 +332,8 @@ dialog .panel h3{font-size:var(--f13);font-weight:700;color:var(--szary);padding
 dl{border-top:3px solid var(--tekst);padding:10px 0 8px}
 dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:3px 0}
 dt{font-weight:600}dd{font-size:min(1em,6.2vw);margin-left:auto;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.podglad{margin:14px 0 16px;min-height:300px;display:flex;justify-content:center}
+/* podgląd pod tytułem; wysokość stała, żeby wybór osoby i języka pod nim nie skakał, długi paragon przewija się w środku */
+.podglad{margin:4px 0 14px;height:min(46dvh,420px);overflow-y:auto;display:flex;justify-content:center}
 .podglad canvas{display:block;width:min(100%,300px);height:auto!important;align-self:flex-start}
 
 #toast{position:fixed;left:50%;bottom:calc(var(--dol) + 90px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);min-height:48px;padding:0 16px;border-radius:8px;background:var(--asfalt);color:#fff;font-weight:600;display:none;align-items:center;gap:16px;z-index:5}

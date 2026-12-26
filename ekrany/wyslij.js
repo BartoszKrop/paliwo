@@ -17,13 +17,13 @@ export function sendForm(t, wyb = "") {
     ogol = t.m ? wMiesiacu({ ...t, costs: t.costs.filter(c => kogo(c).some(p => p !== c.by)) }, t.m) : t, zakres = () => (wyb ? t : ogol);
   okno({
     title: _("Wyślij rozliczenie"),
-    body: `<div class="kafle" id="so"><button type="button" class="kaf" data-p="" aria-pressed="${!wyb}"><span class="tarcza wszyscy" aria-hidden="true">${ogol.ppl.length}</span><span>${t.m
+    body: `<div class="podglad" id="pg" tabindex="0"></div><div class="kafle" id="so"><button type="button" class="kaf" data-p="" aria-pressed="${!wyb}"><span class="tarcza wszyscy" aria-hidden="true">${ogol.ppl.length}</span><span>${t.m
       ? _("Cały miesiąc") : _("Wszyscy")}</span></button>${
       t.ppl.filter(p => p !== "me").map(p => kafel(p, p === wyb)).join("")
       }</div><div class="segm jw" id="sj" role="group" aria-label="${_("Język rozliczenia")}">${
         Object.entries(JEZYKI).map(([k, n]) =>
           `<button type="button" lang="${k}" data-j="${k}" aria-label="${n}" aria-pressed="${k === jezykW}">${k.toUpperCase()}</button>`).join("")
-        }</div><div class="podglad" id="pg"></div>`,
+        }</div>`,
     foot: `<button type="button" class="btn" id="wt">${_("Wyślij tekst")}</button><button type="button" class="btn pri" id="wo" disabled>${_("Wyślij obraz")}</button>`
   });
   const pg = $("#pg"), wo = $("#wo"),

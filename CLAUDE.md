@@ -50,7 +50,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - Nominatim tylko na wyraźne polecenie, najwyżej raz na sekundę; podpowiedzi przy pisaniu dają Open-Meteo i Photon.
 - Tabela OSRM przyjmuje 100 współrzędnych: `objazdy()` pyta o najwyżej 95 minus punkty; jedno pytanie na trasę.
 - Overpass to tylko zapas, gdy gałąź `dane` nie odpowiada.
-- Tankerkönig (Niemcy) nie jest podłączony. Gdyby wszedł: klucz tylko w telefonie użytkownika, a danych nie wolno zapisywać w repo.
+- Tankerkönig (Niemcy, `de.js`): klucz tylko w telefonie (`paliwo.tk`), danych nie zapisywać w repo ani w pamięci telefonu. Pytania tylko po ruchu użytkownika, najwyżej raz na minutę. Działa na liście cen i w „W okolicy”, nie w planie trasy.
 
 ## Zasady
 - Po każdej zmianie plików podbij `V` w `sw.js`; nowy moduł dopisz do `FILES` (pilnuje `test/pliki.test.mjs`).

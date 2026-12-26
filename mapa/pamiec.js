@@ -20,11 +20,11 @@ export const MIEDZY = { sesja: null, obszar: null };
 for (const r of ["p", "d"])
   for (const s of (P.st || {})[r] || [])
     if (isFinite(s.lat) && isFinite(s.lng) && s.cena > 0 && Date.now() - s.at < 7 * 864e5) ZNANE[r].set(klucz(s), { ...s, kraj: "AT", stare: true });
-export function poznaj(r, l, at = Date.now()) {
-  for (const { km, naKm, bok, ...s } of l) ZNANE[r].set(klucz(s), { ...s, kraj: "AT", at });
+export function poznaj(r, l, at = Date.now(), kraj = "AT") {
+  for (const { km, naKm, bok, ...s } of l) ZNANE[r].set(klucz(s), { ...s, kraj, at });
   P.st = {};
   for (const k of ["p", "d"])
-    P.st[k] = [...ZNANE[k].values()].filter(s => s.cena).sort((a, b) => b.at - a.at).slice(0, 150)
+    P.st[k] = [...ZNANE[k].values()].filter(s => s.cena && s.kraj === "AT").sort((a, b) => b.at - a.at).slice(0, 150)
       .map(({ n, m, adres, lat, lng, cena, at }) => ({ n, m, adres, lat, lng, cena, at }));
   zapisz();
 }

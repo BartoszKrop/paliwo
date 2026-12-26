@@ -1,4 +1,6 @@
 /* Lista cen paliw (pricesForm) i wejście do mapy (mapaPaliw, która doczytuje mapa/mapa.js dopiero przy otwarciu). */
+import { stacjeDE, klucz as kluczDE } from "../de.js";
+import { granice, krajPunktu } from "../droga.js";
 import { t as _ } from "../jezyk.js";
 import * as ceny from "../stacje.js";
 import { esc, okno2, $, dlg2, dlg, lb, cenaL, date, press, inp } from "../ui.js";
@@ -9,25 +11,26 @@ const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "
 const naklejka = k => `<span class="naklejka" aria-hidden="true">${esc(NAKLEJKA[k] || k)}</span>`;
 const zew = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
 const swiezeStacje = new Map();
+const wNiemczech = async m => !!kluczDE() && krajPunktu(await granice().catch(() => ({})), [m.lng, m.lat]) === "DE";
 /* uzyj(cena, waluta, skąd): tylko gdy okno otwarto z wpisu; cel = miejsce wybrane w przejeździe */
 function pricesForm(uzyj, cel) {
   let { rodzaj, miejsce } = ceny.pamiec(), kraje = null, kurs = null, seq = 0;
   if (cel) miejsce = { n: cel.n, lat: cel.lat, lng: cel.lng };
   okno2(_("Ceny paliw"),
     `<div class="rodzaj paliwa" id="pr" role="group" aria-label="${_("Paliwo")}"><button type="button" data-y="p" aria-pressed="false"><b>${_("Benzyna")}</b></button><button type="button" data-y="d" aria-pressed="false"><b>${_("Diesel")}</b></button></div>
-    <div id="pc"><h3>${_("Stacje w Austrii")}</h3>
+    <div id="pc"><h3>${kluczDE() ? _("Stacje w Austrii i Niemczech") : _("Stacje w Austrii")}</h3>
     <div class="ln szukaj"><input class="in" id="pm" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="${_("Miejscowość")}" aria-label="${_("Miejscowość")}" value="${esc(miejsce && !miejsce.tu
       ? miejsce.n : "")}"><button type="button" class="btn" id="pt" aria-pressed="${!!(miejsce && miejsce.tu)}">${IK.tutaj}<span>${_("Blisko mnie")}</span></button></div>
     <div id="ps"></div><div class="err" id="pe" role="alert"></div><div id="pl" aria-live="polite"></div>
     <h3>${_("Średnie w krajach")}</h3><div id="pk"></div>
     <a class="row obce" href="https://benzin.tcs.ch" target="_blank" rel="noopener noreferrer">${naklejka("CH")}<span class="m">${_("Stacje w Szwajcarii")}</span>${IK.strzalka}</a></div>
-    <p class="zrodla">${_("Źródła")}: E-Control, ${_("Komisja Europejska")}, ${zew("https://openvan.camp/", "OpenVan.camp")} (CC BY 4.0), Open-Meteo, ${
+    <p class="zrodla">${_("Źródła")}: E-Control, ${zew("https://creativecommons.tankerkoenig.de/", "Tankerkönig")} (CC BY 4.0), ${_("Komisja Europejska")}, ${zew("https://openvan.camp/", "OpenVan.camp")} (CC BY 4.0), Open-Meteo, ${
       zew("https://www.openstreetmap.org/copyright", "OpenStreetMap")}</p>`);
   const ps = $("#ps"), pe = $("#pe"), pl = $("#pl"), pk = $("#pk"), pm = $("#pm"),
     wez = d => { uzyj(+d.u, d.cu, d.n); dlg2.close(); document.querySelectorAll("dialog[open]").forEach(x => x !== dlg && x.close()); };
-  const pylon = l => {
+  const pylon = (l, de) => {
     const z = l.filter(s => s.cena), bez = l.length - z.length, blisko = Math.min(...l.map(s => s.km ?? 0)), naj = z.find(s => s.otwarte) || z[0];
-    if (!l.length || blisko > 40) return `<p class="pusto">${_("W pobliżu nie ma austriackich stacji")}</p>`;
+    if (!l.length || blisko > 40) return `<p class="pusto">${de ? _("W pobliżu nie ma stacji") : _("W pobliżu nie ma austriackich stacji")}</p>`;
     if (!z.length) return `<p class="pusto">${_("Żadna stacja w pobliżu nie podała ceny")}</p>`;
     return `<div class="pylon">${
       z.map((s, i) => `<div class="stacja${s === naj ? " naj" : ""}"><button type="button" data-i="${i}" aria-expanded="false"><span class="m"><b>${esc(s.n)}</b><small>${
@@ -46,7 +49,11 @@ function pricesForm(uzyj, cel) {
     let x = swiezeStacje.get(k);
     if (!x || Date.now() - x.kiedy > 6e5) {
       pl.innerHTML = `<p class="pusto">${_("Szukam stacji…")}</p>`;
-      try { swiezeStacje.set(k, (x = await ceny.stacje(miejsce.lat, miejsce.lng, rodzaj))); }
+      try {
+        const de = await wNiemczech(miejsce);
+        x = { ...(await (de ? stacjeDE : ceny.stacje)(miejsce.lat, miejsce.lng, rodzaj)), de };
+        swiezeStacje.set(k, x);
+      }
       catch (e) {
         if (my !== seq || !pl.isConnected) return;
         pl.innerHTML = `<div class="pusto"><p>${esc(e.message)}</p><button type="button" class="btn maly" id="pj2">${_("Spróbuj ponownie")}</button></div>`;
@@ -54,7 +61,7 @@ function pricesForm(uzyj, cel) {
         return;
       }
     }
-    if (my === seq && pl.isConnected) pl.innerHTML = pylon(x.l);
+    if (my === seq && pl.isConnected) pl.innerHTML = pylon(x.l, x.de);
   };
   const srednie = () => {
     if (!kraje || !rodzaj) return;

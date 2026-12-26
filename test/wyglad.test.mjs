@@ -14,3 +14,7 @@ test("ramka przycisku dodawania ma kontrast co najmniej 3 : 1", () => {
   const k = (L("#E6EAEB") + 0.05) / (L(hex) + 0.05);
   assert.ok(k >= 3, `${kolor}: ${k.toFixed(2)}`);
 });
+
+test("słupek z datą rośnie z tekstem telefonu", () => {
+  assert.doesNotMatch(css.match(/\n\.slupek[^\n]*\n\.slupek i[^\n]*\n\.slupek b[^\n]*/)[0], /(width|height|font-size|rows):\s*\d+px/);
+});

@@ -181,17 +181,17 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .hd h2{font-weight:800}
 .hd b{margin-left:auto;font-size:min(var(--f22),8vw);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .uwaga{color:var(--czerwony);font-weight:700;padding:0 var(--bok) 12px}
-.droga{position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
-.droga::before{content:"";position:absolute;left:var(--bok);top:0;bottom:0;width:56px;background:repeating-linear-gradient(#fff 0 18px,transparent 18px 34px) 50% 6px/4px 100% no-repeat,var(--asfalt)}
-.dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:64px;grid-template-columns:56px minmax(0,1fr);font-size:var(--f17);font-weight:800}
+.droga{--pas:max(56px,3.5rem);position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
+.droga::before{content:"";position:absolute;left:var(--bok);top:0;bottom:0;width:var(--pas);background:repeating-linear-gradient(#fff 0 18px,transparent 18px 34px) 50% 6px/4px 100% no-repeat,var(--asfalt)}
+.dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:64px;grid-template-columns:var(--pas) minmax(0,1fr);font-size:var(--f17);font-weight:800}
 .dzien>span:last-child{padding-top:.2em}
 .dzien>span:last-child::first-letter{text-transform:uppercase}
 .dzien:not(:first-child){margin-top:12px}
-.slupek{justify-self:center;width:38px;height:46px;border-radius:4px;overflow:hidden;background:var(--bialy);text-align:center;display:grid;grid-template-rows:18px 1fr;box-shadow:0 0 0 2px var(--asfalt)}
-.slupek i{background:var(--zielony);color:#fff;font-size:13px;line-height:1;padding-top:4px;font-weight:700}
-.slupek b{font-size:19px;line-height:1;font-weight:800;padding-top:7px;color:#14181A}
-.postoj{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:68px;padding:8px 0 8px 70px}
-.postoj .znak{position:absolute;left:6px;top:calc(50% - 22px);width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 2px var(--asfalt)}
+.slupek{justify-self:center;width:2.375rem;height:2.875rem;border-radius:4px;overflow:hidden;background:var(--bialy);text-align:center;display:grid;grid-template-rows:1.125rem 1fr;box-shadow:0 0 0 2px var(--asfalt)}
+.slupek i{background:var(--zielony);color:#fff;font-size:.8125rem;line-height:1;padding-top:.3em;font-weight:700}
+.slupek b{font-size:1.1875rem;line-height:1;font-weight:800;padding-top:.37em;color:#14181A}
+.postoj{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:68px;padding:8px 0 8px calc(var(--pas) + 14px)}
+.postoj .znak{position:absolute;left:calc((var(--pas) - 44px) / 2);top:calc(50% - 22px);width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 2px var(--asfalt)}
 .postoj .m{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere;padding-top:.15em}
 .postoj b{display:block;font-size:var(--f17);font-weight:700;line-height:1.2}
 .postoj:active .znak{transform:scale(.94)}

@@ -68,6 +68,8 @@ export function punkt(l, km) {
   const a = l.pts[i - 1], b = l.pts[i], d = l.cum[i] - l.cum[i - 1], t = d ? Math.max(0, Math.min(1, (km - l.cum[i - 1]) / d)) : 0;
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
 }
+/* kawałek linii trasy między kilometrami */
+export const wycinek = (l, od, do_) => [punkt(l, od), ...l.pts.filter((_, i) => l.cum[i] > od && l.cum[i] < do_), punkt(l, do_)];
 export function krajPunktu(gr, [x, y]) {
   for (const k of ["LI", ...Object.keys(gr).filter(z => z !== "LI")]) for (const r of gr[k] || []) {
     let w = false;
@@ -150,19 +152,21 @@ export async function objazdy(a, b, st, przez = [], w = null) {
 const zObjazdem = (s, litry, l100) => s.eur * (1 + (s.objazd * l100) / 100 / litry);
 export const ranking = (st, litry, l100) => st.filter(s => s.eur > 0).map(s => ({ ...s, razem: zObjazdem(s, litry, l100) })).sort((x, y) => x.razem - y.razem);
 
-/* Plan tankowania. postoje: [{ km, eur, ... }], bak i jest w litrach, zapas zostaje w baku zawsze.
+export const ZAPAS = 7; /* litry, domyślnie; właściciel zmienia je przy aucie */
+/* Plan tankowania. postoje: [{ km, eur, ... }], bak i jest w litrach, zapas zostaje w baku zawsze; dno = wyjątek: ile wolno mieć przed pierwszym tankowaniem.
    Zachłannie: do najbliższego tańszego miejsca w zasięgu, a gdy takiego nie ma, do pełna (albo do celu). null = nie da się dojechać. */
-export function plan(postoje, { km, bak, jest, l100, zapas = 5 }) {
+export function plan(postoje, { km, bak, jest, l100, zapas = ZAPAS, dno: d }) {
   const c = l100 / 100, st = [...postoje].filter(s => s.eur > 0 && s.km >= 0 && s.km < km).sort((a, b) => a.km - b.km || a.eur - b.eur).filter((s, i, a) => !i || s.km - a[i - 1].km > 0.01 || s.eur < a[i - 1].eur), out = [];
+  const prog = () => (out.length ? zapas : d ?? Math.min(zapas, jest)) - 1e-6;
   let paliwo = jest, gdzie = 0, koszt = 0;
   for (let i = 0; i < st.length; i++) {
     const s = st[i];
     paliwo -= (s.km - gdzie) * c; gdzie = s.km;
-    if (paliwo < Math.min(zapas, jest) - 1e-6) return null;
+    if (paliwo < prog()) return null;
     const doCelu = (km - s.km) * c + zapas, zasieg = s.km + (bak - zapas) / c, taniej = st.slice(i + 1).find(x => x.km <= zasieg && x.eur < s.eur), cel = taniej && (taniej.km - s.km) * c + zapas < doCelu ? (taniej.km - s.km) * c + zapas : doCelu, dolej = Math.min(bak, cel) - paliwo;
     if (dolej > 1e-6) { out.push({ ...s, litry: dolej, koszt: dolej * s.eur }); koszt += dolej * s.eur; paliwo += dolej; }
   }
-  return paliwo - (km - gdzie) * c < Math.min(zapas, jest) - 1e-6 ? null : { postoje: out, koszt, litry: out.reduce((a, x) => a + x.litry, 0) };
+  return paliwo - (km - gdzie) * c < (out.length ? prog() : Math.min(zapas, jest) - 1e-6) ? null : { postoje: out, koszt, litry: out.reduce((a, x) => a + x.litry, 0) };
 }
 /* ten sam plan bez postojów, które oszczędzają grosze: każdy musi się opłacić o `prog` euro */
 export function planOszczedny(postoje, o, prog = 2) {
@@ -178,7 +182,7 @@ export function planOszczedny(postoje, o, prog = 2) {
 const ULGA = 0.97;
 export function tanieDoPlanu(tanie, srednia, maxObjazd = 6) {
   const okna = new Map(), w = s => s.objazd - (s.ono ? 3 : 0);
-  for (const s of tanie) { const eur = srednia(s.kraj), k = s.kraj + Math.floor(s.naKm / 25); if (eur > 0 && s.objazd <= maxObjazd && (!okna.has(k) || w(s) < w(okna.get(k)))) okna.set(k, { ...s, km: s.naKm, eur: eur * ULGA, srednia: true, tania: true, ulga: true }); }
+  for (const s of tanie) { const eur = srednia(s.kraj), k = s.kraj + Math.floor(s.naKm / 25); if (eur > 0 && s.objazd <= maxObjazd && (!okna.has(k) || w(s) < w(okna.get(k)))) okna.set(k, { ...s, km: s.naKm, eur: eur * ULGA, srednia: true, konkretna: true, ulga: true }); }
   return [...okna.values()];
 }
 /* kwoty wracają do pełnej średniej: ulga służyła tylko wyborowi */
@@ -187,43 +191,87 @@ export function bezUlgi(r) {
   const postoje = r.postoje.map(({ ulga, ...s }) => (ulga ? { ...s, eur: s.eur / ULGA, koszt: s.koszt / ULGA } : s));
   return { ...r, postoje, koszt: postoje.reduce((a, s) => a + s.koszt, 0) };
 }
-/* postój na średniej krajowej przenosi się na tanią stację w pobliżu: dla(s) daje stacje od najlepszej; zostaje, gdy plan nadal się domyka tym samym kosztem (+3 euro) */
+/* postój na średniej krajowej przenosi się na konkretną stację ze swojego zakresu: dla(s, zakres) daje stacje od najlepszej, z ceną `eur`.
+   Pierwsza, która nie podnosi kosztu (+3 euro), a gdy takiej nie ma, najtańsza z tych, z którymi plan się domyka */
 export function planPrzezTanie(r, dla, o) {
   if (r) for (let i = 0; i < r.postoje.length; i++) {
     const s = r.postoje[i];
-    if (s.srednia && !s.tania) for (const c of dla(s)) {
-      const x = plan(r.postoje.map((p, j) => (j === i ? { ...c, km: c.naKm, eur: s.eur, srednia: true, tania: true } : p)), o);
-      if (x && x.postoje.length === r.postoje.length && x.koszt < r.koszt + 3) { r = x; break; }
+    if (!s.srednia || s.konkretna) continue;
+    let naj = null;
+    for (const c of dla(s, zakresy(r.postoje, o)[i])) {
+      const x = plan(r.postoje.map((p, j) => (j === i ? { ...c, km: c.naKm, eur: c.eur || s.eur, srednia: c.srednia ?? true, konkretna: true } : p)), o);
+      if (!x || x.postoje.length !== r.postoje.length) continue;
+      if (x.koszt < r.koszt + 3) { naj = x; break; }
+      if (!naj || x.koszt < naj.koszt) naj = x;
     }
+    if (naj) r = naj;
   }
   return r;
+}
+/* Gdzie wolno zatankować zamiast w postoju, przy litrach z planu: [{ od, do, przy, malo }] w km. do = dokąd starczy z zapasem po poprzednim postoju;
+   od = skąd z pełnym bakiem dojedzie się z zapasem do następnego postoju albo celu. przy = litry przy dojeździe, malo = mniej niż zapas */
+export function zakresy(postoje, { km, bak, jest, l100, zapas = ZAPAS, dno: d }) {
+  const c = l100 / 100;
+  let po = jest, gdzie = 0;
+  return postoje.map((s, i) => {
+    const dalej = postoje[i + 1]?.km ?? km, przy = po - (s.km - gdzie) * c, pozno = gdzie + Math.max(0, po - (i || przy >= zapas - 0.01 ? zapas : d ?? zapas)) / c,
+      z = { od: Math.min(s.km, Math.max(gdzie, dalej - (bak - zapas) / c)), do: Math.max(s.km, Math.min(pozno, dalej)), przy, malo: przy < zapas - 0.01 };
+    po = przy + s.litry; gdzie = s.km;
+    return z;
+  });
+}
+/* pierwszy odcinek bez stacji dłuższy niż zasięg z zapasem: { od, do, start: czy od miejsca startu }; kmy = kilometry prawdziwych stacji */
+export function luka(kmy, { km, bak, jest, l100, zapas = ZAPAS }) {
+  let gdzie = 0, start = true;
+  for (const x of [...kmy.filter(x => x >= 0 && x < km).sort((a, b) => a - b), km]) {
+    if (x - gdzie > (Math.max(0, (start ? jest : bak) - zapas) * 100) / l100 + 0.5) return { od: gdzie, do: x, start };
+    gdzie = x; start = false;
+  }
+  return null;
+}
+/* gdy z zapasem nie da się dojechać do żadnej stacji: tankowanie od razu, najdalej 15 km za najbliższą. Wynik ma `dno`, czyli plan wymaga ostrzeżenia */
+const TUZ = 15;
+export function planAwaryjny(miejsca, o, prog) {
+  const r = planOszczedny(miejsca, o, prog), c = o.l100 / 100, k0 = Math.min(...miejsca.filter(s => s.eur > 0 && s.km >= 0 && s.km < o.km).map(s => s.km));
+  if ((r && (o.jest >= (o.zapas ?? ZAPAS) || !r.postoje.length)) || !isFinite(k0)) return r;
+  /* stacja tuż obok jest w planie nawet z pustym bakiem: inaczej plan znikałby wtedy, gdy jest najbardziej potrzebny */
+  const dok = Math.max(k0 <= TUZ ? k0 : 0, Math.min(k0 + TUZ, (o.jest - dno(o.jest, o.zapas)) / c));
+  if (dok < k0) return r;
+  const d = o.jest - dok * c, x = planOszczedny(miejsca, { ...o, dno: d }, prog);
+  return x ? { ...x, dno: d } : r;
 }
 /* tankowania wybrane ręcznie. Litry: tyle, ile trzeba do celu z zapasem, a gdy i tak by starczyło, do pełna */
 const MIN_L = 5, MIN_WYB = 10; /* na wybranej stacji co najmniej 10 l, inaczej wybór nie miałby sensu */
 export const ileDolac = (paliwo, doCelu, bak) => { const l = Math.min(bak, doCelu) - paliwo; return Math.max(0, l >= MIN_L - 1e-6 ? l : bak - paliwo); };
 /* z prawie pustym bakiem do pierwszej stacji wolno naruszyć zapas: inaczej żadna nie byłaby osiągalna */
-export const dno = (jest, zapas = 5) => Math.min(zapas, Math.max(1, jest / 2));
+export const dno = (jest, zapas = ZAPAS) => Math.min(zapas, Math.max(1, jest / 2));
 /* ile litrów jest w baku na kilometrze `km`, przed tankowaniem w tym miejscu */
 export const wBaku = (postoje, km, { jest, l100 }) => jest + postoje.reduce((a, s) => a + (s.km < km - 0.01 ? s.litry : 0), 0) - (km * l100) / 100;
 /* Plan, w którym wybrane stacje są wiążące; miejsca = skąd wolno dobrać postój, gdy bez niego się nie dojedzie. dopasuj(r, od, o) poprawia taki
    dobrany kawałek (kilometry liczone od `od`). nie = wybrane, do których nie da się dojechać; brak = plan nie sięga celu */
 export function planZWybranymi(miejsca, wybrane, o, dopasuj = r => r) {
-  const { km, bak, l100, zapas = 5 } = o, c = l100 / 100, kol = wybrane.filter(s => s.km >= 0 && s.km <= km).sort((a, b) => a.km - b.km), postoje = [], nie = [];
-  let paliwo = o.jest, gdzie = 0;
-  const jedz = (cel, prog) => {
+  const { km, bak, l100, zapas = ZAPAS } = o, c = l100 / 100, kol = wybrane.filter(s => s.km >= 0 && s.km <= km).sort((a, b) => a.km - b.km), postoje = [], nie = [];
+  let paliwo = o.jest, gdzie = 0, d1;
+  const jedz = (cel, prog, uloz) => {
     const dl = cel - gdzie;
     if (paliwo - dl * c < prog - 1e-6) {
-      const so = { ...o, km: dl, jest: paliwo }, st = miejsca.filter(s => s.km >= gdzie && s.km < cel).map(s => ({ ...s, km: s.km - gdzie })), r = planOszczedny(st, so, 1e9);
+      const so = { ...o, km: dl, jest: paliwo }, st = miejsca.filter(s => s.km >= gdzie && s.km < cel).map(s => ({ ...s, km: s.km - gdzie })), r = uloz && uloz(st, so, 1e9);
       if (!r) return false;
+      if (r.dno != null) d1 = so.dno = r.dno;
       const d = dopasuj(r, gdzie, so);
       postoje.push(...d.postoje.map(s => ({ ...s, km: s.km + gdzie })));
       paliwo += d.litry;
+      /* postój dla jednego litra nie ma sensu: skoro już stajesz, to co najmniej MIN_WYB, o ile się zmieści */
+      const p = d.postoje.length && postoje.at(-1), wiecej = p ? Math.min(MIN_WYB - p.litry, bak - (paliwo - (p.km - gdzie) * c)) : 0;
+      if (wiecej > 0) { p.litry += wiecej; p.koszt = p.litry * p.eur; paliwo += wiecej; }
     }
     paliwo -= dl * c; gdzie = cel;
     return true;
   };
+  /* najpierw z zapasem, choćby z dodatkowym postojem; przed pierwszym tankowaniem w ostateczności poniżej zapasu */
+  const dojedz = (cel, wprost) => jedz(cel, zapas, planOszczedny) || (!postoje.length && ((wprost && jedz(cel, dno(o.jest, zapas))) || jedz(cel, zapas, planAwaryjny)));
   kol.forEach((s, i) => {
-    if (!jedz(s.km, postoje.length ? zapas : dno(o.jest, zapas))) return nie.push(s);
+    if (!dojedz(s.km, true)) return nie.push(s);
     const doCelu = (km - s.km) * c + zapas, dalej = kol.slice(i + 1);
     let litry = ileDolac(paliwo, doCelu, bak);
     /* następna wybrana też ma sens: zostaje na nią trochę litrów, byle do niej dojechać */
@@ -237,8 +285,8 @@ export function planZWybranymi(miejsca, wybrane, o, dopasuj = r => r) {
     postoje.push({ ...s, litry, koszt: litry * (s.eur || 0) });
     paliwo += litry;
   });
-  const brak = !jedz(km, Math.min(zapas, o.jest));
-  return { postoje, koszt: postoje.reduce((a, s) => a + s.koszt, 0), litry: postoje.reduce((a, s) => a + s.litry, 0), nie, brak };
+  const brak = !dojedz(km);
+  return { postoje, koszt: postoje.reduce((a, s) => a + s.koszt, 0), litry: postoje.reduce((a, s) => a + s.litry, 0), nie, brak, dno: d1 };
 }
 /* o ile euro r jest droższy od planu automatycznego; paliwo, które zostaje w baku ponad tamten plan, się nie liczy. null = nie ma czego porównać */
 export const roznica = (r, auto) =>

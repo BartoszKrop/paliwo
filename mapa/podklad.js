@@ -1,5 +1,6 @@
 /* Mapa MapLibre: silnik() i styl() doczytują pliki, wczytajMape(M) tworzy mapę i jej zdarzenia, wczytajTlo(M) tło; widoczny obszar, przesuwanie, warstwy trasy i kropek. */
 import { klucze } from "../dane.js";
+import { wycinek } from "../droga.js";
 import { t } from "../jezyk.js";
 import { spokoj } from "../ui.js";
 import { wys, rysujListe } from "./arkusz.js";
@@ -66,6 +67,9 @@ export const punktG = (s, p) => ({ type: "Feature", geometry: { type: "Point", c
 const zbior = f => ({ type: "FeatureCollection", features: f });
 const dane = (M) => ({
   "m-linia": zbior(M.tryb === "trasa" && M.T && M.T.l ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: M.T.l.pts } }] : []),
+  /* zakres otwartego postoju; gdy nic nie jest otwarte, mapa zostaje czysta */
+  "m-zakres": zbior(M.tryb === "trasa" && M.T?.l && M.tank?.z && M.widok !== "lista"
+    ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: wycinek(M.T.l, M.tank.z.od, M.tank.z.do) } }] : []),
   "m-kropki": zbior(M.kropki),
   "m-konce": zbior([...(M.tryb === "trasa" && M.cel ? [punktG(M.skad, { t: "k" }), punktG(M.cel, { t: "k" })]
     : M.tryb === "okolica" && !M.ja ? [punktG(M.dom, { t: "k" })] : []),
@@ -79,6 +83,7 @@ const WARSTWY = [
     paint: { "line-color": "#22282B", "line-width": zoomem(6, 10) } },
   { id: "m-pasy", type: "line", source: "m-linia", layout: { "line-join": "round" },
     paint: { "line-color": "#fff", "line-width": zoomem(1.2, 1.8), "line-dasharray": [5, 5] } },
+  { id: "m-zakres", type: "line", source: "m-zakres", layout: { "line-join": "round" }, paint: { "line-color": "#FFC800", "line-width": zoomem(4, 7) } },
   { id: "m-kropki", type: "circle", source: "m-kropki",
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 7.5, ["case", ["get", "c"], 5, 0], 9.5, ["case", ["get", "c"], 5, 3],
       13, ["case", ["get", "c"], 7, 5.5]],

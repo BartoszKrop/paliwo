@@ -2,6 +2,7 @@
 import { t } from "../jezyk.js";
 import { MAX_PRZEZ } from "../link.js";
 import { zFokusem, press } from "../ui.js";
+import { odswiezAuto } from "./auto.js";
 import { sel } from "./format.js";
 import { stacjaH } from "./karta.js";
 import { okolica } from "./okolica.js";
@@ -24,13 +25,18 @@ export function rysujListe(M) {
   /* nic nie skacze, gdy nic się nie zmieniło; w polach z kursorem lista czeka */
   const pisze = M.tresc.contains(document.activeElement) && document.activeElement.matches("input,select") && M.ostatni.widok === M.widok;
   if (w.nag !== M.ostatni.nag) zFokusem(M.nag, () => (M.nag.innerHTML = M.ostatni.nag = w.nag));
+  /* w planie trasy podmieniają się kawałki wokół danych auta: suwak pod palcem i kursor w polu zostają */
+  if (w.cz && M.ostatni.cz && M.ostatni.widok === M.widok && sel("#m-auto")) {
+    for (const k of ["p0", "p1", "p2", "p3"]) if (w.cz[k] !== M.ostatni.cz[k]) zFokusem(M.tresc, () => (sel("#m-" + k).innerHTML = w.cz[k]));
+    odswiezAuto(M);
+    M.ostatni.tresc = w.tresc;
+  }
+  M.ostatni.cz = w.cz;
   if (w.tresc !== M.ostatni.tresc && !(pisze && M.widok === "szukaj")) {
-    const o = {}, sk = M.tresc.scrollTop, stary = document.activeElement, poz2 = pisze && stary.type !== "range" ? [stary.selectionStart, stary.value] : null;
-    for (const x of ["data-auto"]) { const e = M.tresc.querySelector(`[${x}]`); if (e) o[x] = e.open; }
+    const sk = M.tresc.scrollTop, stary = document.activeElement, poz2 = pisze && stary.type !== "range" ? [stary.selectionStart, stary.value] : null;
     const wart = M.widok === "stacja" && M.ostatni.widok === M.widok && M.ostatni.st === M.wybrana.key && !M.wybrana.moja && !(M.wybrana.cena > 0)
       ? M.tresc.querySelector("#m-cena")?.value : null;
     zFokusem(M.tresc, () => (M.tresc.innerHTML = M.ostatni.tresc = w.tresc));
-    for (const [x, on] of Object.entries(o)) { const e = M.tresc.querySelector(`[${x}]`); if (e) e.open = on; }
     if (wart) M.tresc.querySelector("#m-cena").value = wart;
     if (poz2 && document.activeElement.id === stary.id) {
       document.activeElement.value = poz2[1];

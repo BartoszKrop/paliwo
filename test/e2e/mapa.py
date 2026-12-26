@@ -3,6 +3,14 @@
 import os, re
 from wspolne_mapa import *
 
+def google(q, przez=0):
+    # każdy postój z planu i każdy punkt Przez jest w linkach, najwyżej 3 punkty pośrednie w etapie, etapy się stykają
+    l = [{k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(h).query).items()} for h in q.eval_on_selector_all(".m-google a", "l=>l.map(e=>e.href)")]
+    w = [x.get("waypoints", "").split("|") if x.get("waypoints") else [] for x in l]; n = q.locator(".m-droga [data-p]").count()
+    assert all(len(x) <= 3 for x in w) and sum(map(len, w)) + len(l) - 1 == n + przez, (w, n, przez); assert all(a["destination"] == b_["origin"] for a, b_ in zip(l, l[1:]))
+    if n: assert re.match(rf"{n}\s\w+: ", q.locator(".m-google .m-gpod").first.inner_text()), tx(q, ".m-google")
+    assert q.locator(".m-gbez").count() == 0, tx(q, ".m-google"); return l
+
 def okolica():
     # w okolicy
     for w, h in ((390, 844), (320, 640)):
@@ -65,7 +73,7 @@ def punkty():
         q.click("#m-dodaj"); assert "Przez co jedziesz?" in tx(q, "#m-nag"); f10(q, f"{w}-2-wybor"); boki(q, "przez"); q.click("[data-wstecz]"); dodaj(q, "Laax"); cisza(q, st); assert int(re.match(r"\d+", tx(q, "#m-h"))[0]) > km0 and tx(q, "#m-punkty b") == "Laax" and G(q)["waypoints"] == "46.8208,9.265"; assert q.locator(".m-punkt").count() == 1; znaki(q); boki(q, "1 punkt"); f10(q, f"{w}-3-jeden")
         # nowy punkt trafia między właściwe miejsca, nie na koniec
         for n in ("Bludenz", "St. Anton", "Feldkirch", "Innsbruck"): dodaj(q, n)
-        cisza(q, st); assert tx(q, "#m-punkty b") == "Laax, Feldkirch, Bludenz, St. Anton, Innsbruck", tx(q, "#m-punkty b"); assert not q.is_visible("#m-dodaj"); assert q.locator(".m-tablica").bounding_box()["height"] < 125; assert len(G(q)["waypoints"].split("|")) == 3 and "Google przyjmuje najwyżej 3 punkty, pominięto: " in tx(q, ".m-google") and "Innsbruck" in tx(q, ".m-google"); znaki(q); boki(q, "5 punktów"); f10(q, f"{w}-4-piec")
+        cisza(q, st); assert tx(q, "#m-punkty b") == "Laax, Feldkirch, Bludenz, St. Anton, Innsbruck", tx(q, "#m-punkty b"); assert not q.is_visible("#m-dodaj"); assert q.locator(".m-tablica").bounding_box()["height"] < 125; assert "pominięto" not in tx(q, ".m-google") and "Etap 2: " in tx(q, ".m-google") and "Innsbruck" in tx(q, ".m-google"); google(q, 5); znaki(q); boki(q, "5 punktów"); f10(q, f"{w}-4-piec")
         # stacja: przez nią do celu, z punktami za nią
         q.evaluate("document.querySelector('.pylon [data-s]').click()"); q.wait_for_selector(".m-cena"); assert "Nawiguj przez tę stację do celu" in tx(q); g = G(q, ".acts a.btn"); assert len(g["waypoints"].split("|")) == 3 and g["destination"] == "46.9655,11.0076" and "pominięto" in tx(q); boki(q, "stacja przez"); f10(q, f"{w}-5-stacja"); q.click("[data-wstecz]")
         q.click("#m-punkty"); q.wait_for_selector("ol.m-lista"); assert q.locator("ol.m-lista li").count() == 5 and "Najwyżej 5 punktów" in tx(q); assert q.evaluate("[...document.querySelectorAll('ol.m-lista button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})"); boki(q, "lista punktów"); f10(q, f"{w}-6-lista")
@@ -83,14 +91,14 @@ def punkty():
         # wklejony link: z przeciągniętym punktem, skrócony, bez trasy
         c, q, st = telefon(w, h); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.fill("#m-q", "https://maps.app.goo.gl/AbC123"); q.wait_for_selector("text=Nie udało się otworzyć skróconego linku"); f10(q, f"{w}-8-skrocony"); boki(q, "skrócony"); q.fill("#m-q", "https://www.google.com/maps/place/Praga"); q.wait_for_selector("text=nie ma trasy, którą")
         q.fill("#m-q", "Trasa: https://www.google.com/maps/dir/47.141,9.5209/Bludenz,+Austria/Praga/@47.1,9.9,9z/data=!3m1!4b1!4m17!4m16!1m5!3m4!1m2!1d9.65!2d47.22!3s0x1:0x2!1m5!1m1!1s0x3:0x4!2m2!1d9.8222!2d47.1536!1m2!1m1!1s0x5:0x6!3e0?hl=pl"); q.wait_for_selector("#m-google"); q.wait_for_function("document.querySelector('#m-punkty b').textContent==='Nenzing <i>, Bludenz'"); assert tx(q, "#m-skad") == "Vaduz" and tx(q, "#m-cel") == "Praga" and {"47.22,9.65", "47.1536,9.8222"} <= set(G(q)["waypoints"].split("|")), G(q); cisza(q, st); boki(q, "link"); f10(q, f"{w}-9-link")
-        q.wait_for_selector(".m-droga"); st_ = G(q); assert "Po drodze" in tx(q, ".m-google") and "Austria" not in tx(q, ".m-google"), st_; assert not st["obce"]; c.close()
+        q.wait_for_selector(".m-droga"); st_ = G(q); google(q, 2); assert "Po drodze" in tx(q, ".m-google") and "Austria" not in tx(q, ".m-google"), st_; assert not st["obce"]; c.close()
     c, q, st = telefon(320, 640, jez="de-AT"); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("#m-google"); dodaj(q, "Feldkirch"); dodaj(q, "Bludenz"); cisza(q, st); assert "In Google Maps öffnen" in tx(q) and not re.search("[ąćęłńśźż]", tx(q)); boki(q, "de przez"); f10(q, "de-320-dwa"); q.click("#m-punkty"); boki(q, "de lista"); f10(q, "de-320-lista"); c.close()
 
 def plan():
     # długa trasa: Praga i dalej Warszawa
     c, q, st = telefon(); otworz(q, rodzaj="p"); q.wait_for_selector(".naj"); q.click("[data-tryb=trasa]"); q.fill("#m-q", "Pra"); q.wait_for_selector("#m-ql .row"); assert "<img" in tx(q, "#m-ql") and q.locator("#m-ql img").count() == 0; foto(q, "390-20-szukanie"); q.press("#m-q", "Enter"); q.wait_for_selector(".m-droga"); cisza(q, st)
     L = lambda: [x.replace("\u00a0", " ") for x in q.locator(".m-droga [data-p]").all_inner_texts()]
-    x = L(); assert "Rankweil, Austria, 1,599 €" in x[0] and not any("Niemcy" in y for y in x), x; assert all(k in tx(q) for k in ("Liechtenstein", "Austria", "Niemcy", "Czechy"))
+    x = L(); assert "Rankweil, Austria, " in x[0] and "1,599 €" in x[0] and "Zatankuj przed" in x[0] and not any("Niemcy" in y for y in x), x; assert all(k in tx(q) for k in ("Liechtenstein", "Austria", "Niemcy", "Czechy"))
     q.click("[data-szukaj=cel]"); q.fill("#m-q", "Warsz"); q.wait_for_selector("#m-ql .row"); q.click("#m-ql .row >> nth=0"); q.wait_for_function("document.querySelector('.m-droga')?.innerText.includes('Polska')"); cisza(q, st); x = L(); assert "Rankweil" in x[0] and "Tank ONO" in x[-2] and "Czechy, zwykle tanio, " in x[-2] and "objazd" in x[-2] and "średnia w kraju 1,54 €" in x[-2] and "ok. " in x[-2] and not any("Niemcy" in y for y in x) and "Polska" in x[-1] and "średnia w kraju 1,30 €" in x[-1] and re.search("Auchan|Carrefour", x[-1]), x
     # nawigacja prowadzi przez tanie stacje z planu; jedno zapytanie o objazdy na trasę, najwyżej 100 współrzędnych
     assert "Tank ONO" in tx(q, ".m-google") and st["ile"]["tabela"] <= 5, (tx(q, ".m-google"), st["ile"]); assert all(u.count(";") < 100 for k, u in st["url"] if k == "tabela")
@@ -104,8 +112,8 @@ def plan():
     q.locator("[data-g4=p] .row", has_text="autostrada").first.click(); q.wait_for_selector(".m-ocena"); assert "Zwykle drogo" in tx(q, ".m-ocena") and "przy autostradzie" in tx(q, ".m-ocena") and "Kilometr" in tx(q) and not q.is_visible("#m-cena") and q.is_visible("#m-zm"); assert wys(q) > 200; boki(q, "droga"); q.click("[data-wstecz]"); q.evaluate("document.querySelector('#m-tresc').scrollTop=0"); q.click("#m-uchwyt"); q.click("#m-uchwyt"); q.wait_for_timeout(400)
     assert re.search(r"ok\. \d+ €", tx(q, ".m-suma")) and "3 postoje" in tx(q, ".m-suma"); assert q.locator(".m-postoj").count() >= 1; znaki(q); foto(q, "390-21-warszawa"); q.locator(".m-postoj").last.click(); q.wait_for_timeout(400); assert "Polska" in q.evaluate("document.activeElement.innerText") and q.locator("#m-x").bounding_box()["y"] == 10 and q.locator(".m-droga [data-p]").last.bounding_box()["y"] < 700; foto(q, "390-22-warszawa-plan"); boki(q, "warszawa")
     # auto: suwak i pola zmieniają plan i zostają w telefonie
-    s0 = tx(q, ".m-suma"); q.click(".m-auto summary"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_function("s=>document.querySelector('.m-suma').innerText.replaceAll('\u00a0',' ')!==s", arg=s0); assert "w nim 50 l" in tx(q, ".m-auto summary"); q.fill("#m-bak", "60"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "6,5"); q.press("#m-l100", "Tab"); assert "Bak 60 l, w nim 50 l, pali 6,5 l/100 km" in tx(q, ".m-auto summary"); assert q.locator(".m-auto[open]").count() == 1; foto(q, "390-23-auto"); assert q.evaluate("JSON.parse(localStorage['paliwo.mapa']).bak") == 60
-    q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector("text=Z tym bakiem nie da się"); q.click("#m-uchwyt"); q.click("#m-odwroc"); q.wait_for_function("document.querySelector('#m-skad').textContent==='Warszawa'"); assert not st["obce"]; c.close()
+    google(q); s0 = tx(q, ".m-suma"); q.click(".m-auto summary"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_function("s=>document.querySelector('.m-suma').innerText.replaceAll('\u00a0',' ')!==s", arg=s0); assert tx(q, "#m-jest-o") == "50 l"; q.fill("#m-bak", "60"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "6,5"); q.press("#m-l100", "Tab"); assert "bak 60 l, pali 6,5 l/100 km, zapas 7 l" in tx(q, ".m-auto summary"); assert q.locator(".m-auto details[open]").count() == 1; foto(q, "390-23-auto"); assert q.evaluate("JSON.parse(localStorage['paliwo.mapa']).bak") == 60
+    q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector("text=Z tym bakiem nie "); q.click("#m-uchwyt"); q.click("#m-odwroc"); q.wait_for_function("document.querySelector('#m-skad').textContent==='Warszawa'"); assert not st["obce"]; c.close()
     c, q, st = telefon(320, 640); otworz(q, rodzaj="d", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); foto(q, "320-21-warszawa"); q.click("#m-uchwyt"); foto(q, "320-22-warszawa-plan"); boki(q, "warszawa 320"); c.close()
 
 def wlochy():
@@ -127,7 +135,7 @@ def jezyki():
     for jez, kod, Z in (("de-AT", "de", ("Günstig in der Nähe", "Am günstigsten mit Umweg", "Tankplan", "1,609 € pro Liter")), ("en-GB", "en", ("Cheapest nearby", "Cheapest including detour", "Fuel plan", "€1.609 per litre"))):
         for w, h in ((390, 844), (320, 640)):
             f = lambda n: (foto(q, f"{kod}-{w}-{n}"), boki(q, f"{kod} {n}")); c, q, st = telefon(w, h, jez=jez); otworz(q, rodzaj="p", zPrzejazdu=True); q.wait_for_selector(".naj"); cisza(q, st); assert Z[0] in tx(q, "#m-nag"); f("1-okolica"); q.click(".naj button"); q.wait_for_selector(".m-cena"); f("2-stacja"); q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200)
-            otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); assert Z[1] in tx(q) and Z[2] in tx(q); f("3-trasa"); q.click("#m-uchwyt"); f("4-plan"); q.evaluate("document.querySelector('#m-tresc').scrollTop=9999"); f("5-dol"); q.evaluate("document.querySelector('.m-auto').open=true;document.querySelector('.m-auto').scrollIntoView()"); f("6-auto"); q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200)
+            otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); assert Z[1] in tx(q) and Z[2] in tx(q); f("3-trasa"); q.click("#m-uchwyt"); f("4-plan"); q.evaluate("document.querySelector('#m-tresc').scrollTop=9999"); f("5-dol"); q.evaluate("document.querySelector('.m-auto details').open=true;document.querySelector('.m-auto').scrollIntoView()"); f("6-auto"); q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200)
             otworz(q, rodzaj="p", dom=MD); q.wait_for_selector(".naj"); cisza(q, st); print(kod, tx(q, ".naj").replace("\n", " | ")); f("7-mediolan"); q.click("#m-uchwyt"); f("8-mediolan-lista"); assert not re.search("[ąćęłńśźż]", tx(q)), "polski tekst"; assert not st["obce"]; c.close()
 
 def cena():
@@ -193,7 +201,7 @@ def tankowanie():
         i = next(i for i, x in enumerate(x0) if "Tank ONO" in x); n = st["ile"]["tabela"]; q.locator(".m-droga [data-p]").nth(i).click(position={"x": 90, "y": 20}); q.wait_for_selector("[data-opcja]"); cisza(q, st)
         assert st["ile"]["tabela"] <= n + 1, "jedno pytanie o objazdy na otwarcie"; o = [x.replace("\u00a0", " ") for x in q.locator("[data-opcja]").all_inner_texts()]; assert "Tank ONO" in o[0] and len(o) <= 8, o; assert q.locator(".m-pod1").count() == 1; duze("[data-opcja],[data-info]"); f("03-opcje")
         assert q.locator(".m-znak").count() >= 1; znaki(q)
-        if pl: assert "Gdzie tankujesz?" in tx(q, "#m-nag") and re.search(r"około \d+\. km, dolej ok\. \d+ l", tx(q, "#m-nag")) and "Najlepsza propozycja" in o[0], tx(q, "#m-nag")
+        if pl: assert "Gdzie tankujesz?" in tx(q, "#m-nag") and re.search(r"Zatankuj (między \d+\. a|przed|około) \d+\. km, dolej ok\. \d+ l", tx(q, "#m-nag")) and "Najlepsza propozycja" in o[0], tx(q, "#m-nag")
         q.click("#m-uchwyt"); f("04-opcje-pelne"); q.click("#m-uchwyt"); q.click("#m-uchwyt"); n = st["ile"]["tabela"]
         # karta z opcji i powrót na listę, potem wybór innej stacji klawiaturą
         q.locator("[data-info]").nth(1).click(); q.wait_for_selector("[data-tankuj]"); f("05-karta"); q.keyboard.press("Escape"); q.wait_for_selector("[data-opcja]"); assert q.evaluate("'info' in document.activeElement.dataset")
@@ -201,7 +209,7 @@ def tankowanie():
         assert q.locator(".m-droga .wyb").count() == 1 and q.locator(".m-postoj.wybor").count() == 1 and not any(x == x0[i] for x in x1) and ("Twój wybór" if pl else "Deine Wahl") in " ".join(x1), x1; duze("[data-bezt]"); f("06-plan-wybor"); g = ",".join(str(round(float(v), 5)) for v in k.split(",")); la, ln = map(float, k.split(",")); W = lambda: [tuple(map(float, p.split(","))) for p in G().get("waypoints", "").split("|") if p]; jest = lambda: any(abs(a - la) < 2e-4 and abs(b_ - ln) < 2e-4 for a, b_ in W()); assert jest(), G()
         q.evaluate("document.querySelector('#m-tresc').scrollTop=0"); q.click("#m-uchwyt"); q.click("#m-uchwyt"); f("07-trasa-wybor"); q.locator(".m-roz").scroll_into_view_if_needed(); assert q.locator(".m-roz p").count() == 0, tx(q, ".m-roz")  # tu dolewa się tylko tyle, by dojechać do tańszej: różnica poniżej 1 euro; f("07b-roznica")
         # zmiana baku przelicza plan i nie gubi wyboru
-        q.evaluate("document.querySelector('.m-auto').open=true"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_timeout(300); assert q.locator(".m-droga .wyb").count() == 1
+        q.evaluate("document.querySelector('.m-auto details').open=true"); q.focus("#m-jest"); q.keyboard.press("End"); q.wait_for_timeout(300); assert q.locator(".m-droga .wyb").count() == 1
         # własne tankowanie suwakiem
         q.locator("[data-dodajt]").click(); q.wait_for_selector("#m-gdzie"); q.focus("#m-gdzie"); a = tx(q, "#m-gk"); q.keyboard.press("ArrowRight"); assert tx(q, "#m-gk") != a and tx(q, "#m-gk") in q.get_attribute("#m-gdzie", "aria-valuetext").replace("\u00a0", " "); q.evaluate("()=>{const i=document.querySelector('#m-gdzie');i.value=300;i.dispatchEvent(new Event('input',{bubbles:true}))}"); assert "km 300" in tx(q, "#m-gk"); q.click("[data-krok='5']"); assert "km 305" in tx(q, "#m-gk"); f("08-suwak"); duze("[data-krok],[data-pokaz]")
         q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); cisza(q, st); f("09-opcje-wlasne"); q.click("[data-wstecz]"); assert "km 305" in tx(q, "#m-gk"); q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); q.locator("[data-opcja]").first.click(); q.wait_for_function("document.querySelectorAll('.m-droga .wyb').length===2"); cisza(q, st); assert len(W()) <= 3 and jest(); q.wait_for_timeout(300); f("10-dwie")
@@ -209,16 +217,53 @@ def tankowanie():
         q.locator("[data-bezt]").first.click(); assert q.locator(".m-droga .wyb").count() == 1 and ("Usunięto z planu" if pl else "Aus dem Plan entfernt") in q.text_content("#m-stan")
         q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga .wyb"); cisza(q, st); q.click("[data-autoplan]"); assert q.locator(".m-droga .wyb").count() == 0; assert not st["obce"]; c.close()
     # krótka trasa: planu nie ma, własne tankowanie jest; karta stacji, punkt Przez i nowy cel
-    kod, w = "pl", 390; c, q, st = telefon(); otworz(q, rodzaj="p", cel=LA); q.wait_for_selector("[data-dodajt]"); cisza(q, st); assert q.locator(".m-auto").count() == 0; f("20-krotka"); q.click("[data-dodajt]"); f("21-krotka-suwak"); q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); f("22-krotka-opcje"); q.locator("[data-opcja]").nth(1).click(); q.wait_for_selector(".m-droga .wyb"); assert q.locator("[data-autoplan]").count() == 0; f("23-krotka-plan")
+    kod, w = "pl", 390; c, q, st = telefon(); otworz(q, rodzaj="p", cel=LA); q.wait_for_selector("[data-dodajt]"); cisza(q, st); assert "Starczy do celu" in tx(q) and q.locator(".m-droga").count() == 0; f("20-krotka"); q.click("[data-dodajt]"); f("21-krotka-suwak"); q.click("[data-pokaz]"); q.wait_for_selector("[data-opcja]"); f("22-krotka-opcje"); q.locator("[data-opcja]").nth(1).click(); q.wait_for_selector(".m-droga .wyb"); assert q.locator("[data-autoplan]").count() == 0; f("23-krotka-plan")
     # punkt Przez: stacja przy starcie zostaje w planie
     q.click("#m-dodaj"); q.locator(".m-gotowe .chip", has_text="Feldkirch").first.click(); q.wait_for_selector(".m-droga .wyb"); cisza(q, st); assert q.locator(".m-droga .wyb").count() == 1 and q.locator(".m-uwaga").count() == 0
     q.locator("[data-bezt]").click(); assert q.locator(".m-droga").count() == 0; q.evaluate("document.querySelector('.m-bez [data-s]').click()"); q.click("[data-tankuj]"); q.wait_for_selector(".m-droga .wyb"); n_ = q.locator(".m-droga .wyb b").inner_text()
     q.click("[data-szukaj=cel]"); q.click("text=Sölden"); q.wait_for_selector("text=Najtaniej z objazdem"); assert q.locator(".wyb").count() == 0, "nowy cel czyści wybór"; c.close()
     # wybrana poza zasięgiem: zostaje w planie i jest powiedziane, dlaczego
     c, q, st = telefon(); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector("[data-zmien]"); cisza(q, st); q.locator("[data-zmien]").last.click(); q.wait_for_selector("[data-opcja]"); q.locator("[data-opcja]").first.click(); q.wait_for_selector(".wyb")
-    q.evaluate("document.querySelector('.m-auto').open=true"); q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector(".m-nie"); assert q.locator(".wyb").count() == 1 and "nie dojedziesz" in tx(q).lower(); q.click("#m-uchwyt"); f("30-nie"); q.click("#m-uchwyt"); q.click("#m-uchwyt")
+    q.evaluate("document.querySelector('.m-auto details').open=true"); q.fill("#m-bak", "12"); q.press("#m-bak", "Tab"); q.fill("#m-l100", "30"); q.press("#m-l100", "Tab"); q.wait_for_selector(".m-nie"); assert q.locator(".m-droga .wyb").count() == 1 and "nie dojedziesz" in tx(q).lower(); q.click("#m-uchwyt"); f("30-nie"); q.click("#m-uchwyt"); q.click("#m-uchwyt")
     # po dodaniu punktu trasa omija wybraną: znika z informacją
     q.click("#m-dodaj"); q.locator(".m-gotowe .chip", has_text="Innsbruck").first.click(); q.wait_for_selector(".m-uwaga"); assert "za daleko od nowej trasy" in tx(q, ".m-uwaga") and q.locator(".wyb").count() == 0; c.close()
 
+def zakres():
+    # zakres tankowania, dane auta na żywo, zapas, ostrzeżenia, opcje tylko z zakresu; zrzuty w /tmp/shots14
+    S14 = "/tmp/shots14/"; os.makedirs(S14, exist_ok=True)
+    def ustaw(v, puść=True): q.evaluate("([v,p])=>{const i=document.querySelector('#m-jest');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));if(p)i.dispatchEvent(new Event('change',{bubbles:true}))}", [v, puść]); q.wait_for_timeout(120)
+    Z = lambda: [x.replace("\u00a0", " ") for x in q.locator(".m-zk").all_inner_texts()]; licz = lambda x: list(map(int, re.findall(r"\d+", x)))
+    for kod, w, h in (("pl", 390, 844), ("pl", 320, 640), ("de", 320, 640)):
+        def f(n): boki(q, n); q.wait_for_timeout(500); q.screenshot(path=f"{S14}{kod}-{w}-{n}.png")
+        def gora(s): q.evaluate("s=>{const t=document.querySelector('#m-tresc');t.scrollTop+=document.querySelector(s).getBoundingClientRect().top-t.getBoundingClientRect().top-6}", s)
+        pl = kod == "pl"; c, q, st = telefon(w, h, jez="pl-PL" if pl else "de-AT"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector("[data-zmien]"); cisza(q, st); assert q.is_visible("#m-jest") and not q.is_visible("#m-bak"); f("01-trasa"); google(q)
+        q.click("#m-uchwyt"); f("02-plan"); gora(".m-trasap"); f("03-postoje"); n = len(Z()); assert n == q.locator(".m-droga [data-p]").count() == q.locator(".m-trasap .m-zakr i").count() and n >= 2, Z(); z0 = licz(Z()[0])[-1]; g0 = [x["origin"] + x.get("waypoints", "") for x in google(q)]; s0 = tx(q, ".m-suma"); url = len(st["url"])
+        # w trakcie przesuwania ten sam suwak, bez sieci; plan, zakres i link już nowe
+        q.evaluate("document.querySelector('#m-jest').znak=1;document.querySelector('#m-tresc').scrollTop=0"); q.focus("#m-jest"); ustaw(12, False); assert q.evaluate("document.querySelector('#m-jest').znak===1&&document.activeElement.id==='m-jest'") and tx(q, "#m-jest-o") == "12 l" and len(st["url"]) == url; assert licz(Z()[0])[-1] < z0 and tx(q, ".m-suma") != s0, (Z(), z0); google(q)
+        ustaw(12); assert q.evaluate("document.querySelector('#m-jest').znak===1") and len(st["url"]) == url; q.wait_for_timeout(1000); assert tx(q, ".m-suma b") in q.text_content("#m-stan").replace("\u00a0", " "), q.text_content("#m-stan")
+        ustaw(4); assert q.locator(".m-ostrz").count() == 1 and "57 km" in tx(q, ".m-ostrz") and q.locator(".m-droga .m-nie").count() == 1; f("04-malo"); q.click(".m-ostrz [data-zmien]"); q.wait_for_selector("[data-opcja]"); cisza(q, st); f("05-malo-opcje"); q.click("[data-wstecz]")
+        ustaw(0); assert q.locator(".m-ostrz").count() == 1 and q.locator(".m-droga [data-p]").count() >= 1
+        ustaw(50); assert q.locator(".m-ostrz").count() == 0; q.evaluate("document.querySelector('#m-tresc').scrollTop=0"); f("06-pelny"); google(q); ustaw(25); assert tx(q, ".m-suma") == s0 and [x["origin"] + x.get("waypoints", "") for x in google(q)] == g0
+        # zapas: większy przybliża zakres; stary zapis bez pola ma 7
+        assert q.evaluate("JSON.parse(localStorage['paliwo.mapa']).zapas") is None and q.input_value("#m-zapas") == "7"; q.click(".m-auto summary"); q.focus("#m-zapas"); q.fill("#m-zapas", "15"); q.wait_for_timeout(120); assert licz(Z()[0])[-1] < z0 and q.evaluate("document.activeElement.id") == "m-zapas"; assert "214" in tx(q, "#m-zapas-o"); f("07-pola"); q.fill("#m-zapas", "99"); q.press("#m-zapas", "Tab"); assert q.input_value("#m-zapas") == "15"; q.fill("#m-zapas", "7"); q.press("#m-zapas", "Tab"); assert tx(q, ".m-suma") == s0
+        # opcje: cały zakres i tylko on; po wyborze zmiana paliwa nie gubi stacji
+        i = max(range(n), key=lambda j: (lambda v: v[-1] - v[0] if len(v) > 1 else 0)(licz(Z()[j]))); v = licz(Z()[i]); a, b_ = (v[0], v[-1]) if len(v) > 1 else (0, v[0]); q.locator("[data-zmien]").nth(i).click(); q.wait_for_selector("[data-opcja]"); cisza(q, st); f("08-opcje")
+        while q.locator("[data-wiecejo]").count(): q.click("[data-wiecejo]")
+        k = [int(re.search(r"km\s(\d+)", x)[1]) for x in q.locator("[data-opcja]").all_inner_texts()]; assert all(a - 3 <= x <= b_ + 3 for x in k), (a, b_, k)
+        if b_ - a > 200: assert max(k) - min(k) > 80, k
+        q.locator("[data-opcja]").nth(min(2, len(k) - 1)).click(); q.wait_for_selector(".wyb"); ustaw(35); assert q.locator(".m-droga .wyb").count() == 1; q.evaluate("document.querySelector('#m-tresc').scrollTop=0"); gora(".m-trasap"); f("09-wybor"); google(q)
+        q.locator("[data-dodajt]").click(); q.wait_for_selector("#m-gdzie"); assert q.locator(".m-podsuw .m-zakr i").count() >= 1; f("10-suwak"); q.click("[data-wstecz]"); q.click("[data-autoplan]"); ustaw(25)
+        # krótka trasa: plan na początku, a gdy nie starcza, zwykły plan
+        q.click("#m-x"); q.wait_for_selector("#mapa", state="detached"); q.wait_for_timeout(200); otworz(q, rodzaj="p", cel=SO); q.wait_for_selector("[data-dodajt]"); cisza(q, st); assert ("Starczy do celu" if pl else "Reicht bis ans Ziel") in tx(q, "section") or not pl; assert q.evaluate("document.querySelector('.m-suma').getBoundingClientRect().top<document.querySelector('.stacja').getBoundingClientRect().top"); f("11-krotka"); ustaw(9); assert q.locator(".m-droga [data-p]").count() >= 1; f("12-krotka-malo"); google(q); assert not st["obce"]; c.close()
+    # odcinek bez stacji dłuższy niż zasięg
+    kod, w = "pl", 390; c, q, st = telefon(); q.evaluate("localStorage['paliwo.mapa']=JSON.stringify({bak:12,l100:30,jest:12})"); otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-ostrz"); cisza(q, st); assert re.search(r"Między \d+\. a \d+\. km nie ma stacji", tx(q, "section").replace(" ", " ")), tx(q, "section"); q.screenshot(path=S14 + "pl-390-13-luka.png"); c.close()
+    # 200 % tekstu i stacje bez nazwy na całej drodze: każda jest w linku
+    c, q, st = telefon(320, 640); q.evaluate("document.documentElement.style.fontSize='200%'"); stare = dict(KAFLE)
+    try:
+        for k in KAFLE: KAFLE[k] = [[*x[:2], "", "", 0, 0, *x[6:]] for x in KAFLE[k]]
+        otworz(q, rodzaj="p", cel=WA); q.wait_for_selector("[data-zmien]"); cisza(q, st); assert "Stacja" in tx(q, ".m-google"); google(q); boki(q, "200%"); q.evaluate("document.querySelector('#m-uchwyt').click()"); q.wait_for_timeout(500); q.screenshot(path=S14 + "200-plan.png"); q.evaluate("document.querySelector('.m-trasap').scrollIntoView()"); q.screenshot(path=S14 + "200-pasek.png")
+    finally: KAFLE.update(stare)
+    c.close()
+
 if __name__ == "__main__":
-    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono, tankowanie)})
+    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono, tankowanie, zakres)})

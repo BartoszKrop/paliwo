@@ -2,13 +2,13 @@
    Darmowy plan: 1000 pytań o paliwo dziennie, 2 na sekundę. Przy danych musi być odnośnik „Data by nakordoni.eu”. */
 import { t as _ } from "./jezyk.js";
 import { odl, punkt, przy } from "./droga.js";
-const KEY = "paliwo.nk", SWIEZE = 36e5, ODSTEP = 600, PROMIEN = 15;
-let pamiec = [], kolej = Promise.resolve(), zlyKlucz = "";
+const KEY = "paliwo.nk", SWIEZE = 36e5, ODSTEP = 600, PROMIEN = 15, ODMOWA = 3e5;
+let pamiec = [], kolej = Promise.resolve(), zlyKlucz = "", odmowy = new Map();
 export const klucz = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
 export function zapiszKlucz(k) {
   const v = String(k || "").trim().slice(0, 60);
   try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {}
-  pamiec = []; zlyKlucz = "";
+  pamiec = []; zlyKlucz = ""; odmowy.clear();
 }
 /* waluta kraju i sensowny zakres ceny litra: spoza niego to błąd w danych */
 export const NK = { PL: ["PLN", 2, 20], CZ: ["CZK", 15, 90], CH: ["CHF", 0.5, 5], LI: ["CHF", 0.5, 5], DE: ["EUR", 0.5, 5] };
@@ -37,12 +37,22 @@ export async function stacjeNK(lat, lng, rodzaj, kraj) {
   const jest = pamiec.find(x => x.id === id && teraz - x.at < SWIEZE);
   if (jest) return wynik(jest);
   if (!k || k === zlyKlucz) throw zly();
+  /* odmowę dla kraju pamiętamy chwilę, żeby trasa nie pytała o niego kilkanaście razy */
+  const odmowa = odmowy.get(kraj);
+  if (odmowa && teraz - odmowa.at < ODMOWA) throw new Error(odmowa.tekst);
   let r, j;
   try {
     r = await pobierz(`https://nakordoni.eu/api/v2/data/fuel-cheapest?lat=${(+lat).toFixed(3)}&lon=${(+lng).toFixed(3)}&radius_km=${PROMIEN}&fuel_type=${rodzaj === "d" ? "diesel" : "e5"}&limit=20`);
-    j = await r.json();
+    j = await r.json().catch(() => null);
   } catch { throw new Error(_("Nie udało się pobrać cen")); }
-  if (r.status === 401 || r.status === 403) { zlyKlucz = k; throw zly(); }
+  if (r.status === 401) { zlyKlucz = k; throw zly(); }
+  /* 403 to nie zły klucz (np. niezatwierdzony kraj): pokazujemy, co odpowiedzieli, a inne kraje działają dalej */
+  if (r.status === 403) {
+    const powod = txt([j?.error?.code, j?.error?.message].filter(Boolean).join(": "), 300) || "403";
+    const tekst = _("Nakordoni odmówił cen dla kraju {kraj}. Ich odpowiedź: {powod}", { kraj, powod });
+    odmowy.set(kraj, { at: teraz, tekst });
+    throw new Error(tekst);
+  }
   if (!j || !j.ok) throw new Error(_("Nie udało się pobrać cen"));
   const x = { id, at: teraz, l: czytajNK(j.data?.stations, rodzaj, kraj) };
   pamiec = [x, ...pamiec.filter(y => y.id !== id)].slice(0, 80);

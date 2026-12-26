@@ -39,3 +39,12 @@ test("„Oddane” kliknięte na dwóch telefonach bez sieci to jedna spłata", 
   /* wcześniejsza, już wspólna spłata nie jest dublem nowej */
   assert.equal(merge(wyj([s("s0")]), wyj([s("s0"), s("s1")]), wyj([s("s0")])).trips[0].settle.length, 2);
 });
+
+test("ta sama nowa osoba z dwóch telefonów to jedna osoba", () => {
+  const stan = (pid, cid) => ({ app: "paliwo", ppl: pid ? [{ id: pid, n: "Kuba" }] : [], trips: [{ id: "t", name: "A", cur: "EUR", at: 1,
+    ppl: pid ? ["me", pid] : ["me"], costs: cid ? [{ id: cid, w: "X", a: 4, cu: "EUR", dt: "2026-12-01", by: pid, sh: { me: 2, [pid]: 2 }, at: 1 }] : [], settle: [] }] });
+  const m = merge(stan(), stan("k1", "c1"), stan("k2", "c2"));
+  assert.deepEqual(m.ppl.map(p => p.id), ["k2"]);
+  assert.deepEqual(m.trips[0].ppl.sort(), ["k2", "me"]);
+  assert.ok(m.trips[0].costs.every(c => c.by === "k2" && c.sh.k2 === 2));
+});

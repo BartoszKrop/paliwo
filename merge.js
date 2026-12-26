@@ -36,15 +36,15 @@ export function trip(b, m, t) {
   return o;
 }
 export function merge(base, mine, theirs) {
-  if (!base) {
-    /* pierwsze połączenie telefonu: „Ola” stąd i „Ola” z bazy to ta sama osoba */
-    let s = J(mine);
-    for (const p of mine.ppl) {
-      const q = theirs.ppl.find(x => x.n.toLowerCase() === p.n.toLowerCase());
-      if (q && q.id !== p.id && !mine.ppl.some(x => x.id === q.id)) s = s.replaceAll(J(p.id), J(q.id));
-    }
-    mine = JSON.parse(s);
+  /* „Ola” dopisana tutaj i „Ola” z bazy, obie spoza wspólnego stanu (albo przy pierwszym połączeniu), to ta sama osoba */
+  const znane = map(base?.ppl);
+  let txt = J(mine);
+  for (const p of mine.ppl) {
+    if (znane.has(p.id)) continue;
+    const q = theirs.ppl.find(x => !znane.has(x.id) && x.n.toLowerCase() === p.n.toLowerCase());
+    if (q && q.id !== p.id && !mine.ppl.some(x => x.id === q.id)) txt = txt.replaceAll(J(p.id), J(q.id));
   }
+  mine = JSON.parse(txt);
   const b = base || {}, ppl = map(theirs.ppl);
   mine.ppl.forEach(p => { if (!ppl.has(p.id) || !same(p, map(b.ppl).get(p.id))) ppl.set(p.id, p); });
   return { app: "paliwo", ppl: [...ppl.values()], trips: list(b.trips, mine.trips, theirs.trips, trip) };

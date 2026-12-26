@@ -488,3 +488,7 @@ a.btn{display:block;text-decoration:none}
 .duze .zn .znak{width:60px;height:60px}
 .znaki.rzad{position:relative;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .rzad .zn{flex:0 0 4.75rem}
+/* „Powtórz” w nowym przejeździe */
+.pow:not(:empty){margin-bottom:14px}
+.pow .row{min-height:52px}
+.pow [aria-busy]{opacity:.5}

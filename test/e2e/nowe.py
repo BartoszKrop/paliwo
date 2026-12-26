@@ -32,6 +32,20 @@ def skrot():
     n.go_back(); n.wait_for_selector(".slupki"); assert n.evaluate("location.hash") == ""; n.reload(); n.wait_for_selector(".slupki")
     n.evaluate("localStorage['paliwo.ostatni']=JSON.stringify({id:'t1',at:Date.now()-8*864e5})"); s = c.new_page(); s.goto(B); s.wait_for_selector(".slupki"); c.close()
 
+def powtorka_trasy():
+    """„Powtórz”: trzy ostatnie pary (cel, skład) z dzisiejszą ceną; dotknięcie zapisuje i daje „Cofnij”, bez ceny wypełnia formularz"""
+    J = lambda i, w, dt, sp, **k: W(i, w, 2.5, dt, sp=sp, at=int(i[1:]), fu={"km": 24, "l": 6.5, "p": 1.111, "r": 1, "c": {"lat": 46.8, "lng": 9.26, "k": "CH"}}, **k)
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] = [J("c1", "Laax", "2027-03-01", ["me", "o"]), J("c2", "Laax", "2027-03-02", ["me", "o"]),
+        J("c3", "Laax", "2027-03-03", ["me", "k"]), J("c4", "Chur", "2027-03-04", ["me"], by="o"), J("c5", "Arosa", "2027-03-05", ["me", "k"])]
+    moja = {"46.8000,9.2600": {"n": "BP", "lat": 46.8, "lng": 9.26, "kraj": "CH", "p": {"cena": 1.5, "cu": "EUR", "at": 1805356800000}}}
+    c, q = bl_telefon(d); c.add_init_script("localStorage['paliwo.moje']=" + json.dumps(json.dumps(moja)) + ";localStorage['paliwo.ceny']=JSON.stringify({rodzaj:'p'})")
+    q.goto(B + "#t1"); q.click("#ar"); q.wait_for_function("[...document.querySelectorAll('[data-pow] .v')].filter(e=>e.textContent.includes('2,34')).length==3")
+    assert [t.split("\n")[0] for t in q.locator("[data-pow]").all_inner_texts()] == ["Arosa", "Chur", "Laax"] and "płaci Ola" in q.inner_text("[data-pow='1']"); boki(q, "powtórz")
+    q.click("[data-pow='1']"); x = S_(q)["trips"][0]["costs"][-1]; assert (x["w"], x["by"], x["a"], x["fu"]["p"], x["sp"], x["dt"]) == ("Chur", "o", 2.34, 1.5, ["me"], "2027-03-18")
+    q.click("#toast button"); assert len(S_(q)["trips"][0]["costs"]) == 5; c.close()
+    c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("#ar"); q.click("[data-pow='0']")
+    q.wait_for_function("document.querySelector('#er').textContent!=''"); assert q.input_value("#cw") == "Arosa" and q.input_value("#fk") == "12" and len(S_(q)["trips"][0]["costs"]) == 5; c.close()
 
-for f in [znaki, start, skrot]:
+
+for f in [znaki, start, skrot, powtorka_trasy]:
     f(); print(" ", f.__name__, "ok")

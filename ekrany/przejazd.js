@@ -9,6 +9,7 @@ import { T, ustawNowych, S, save } from "../stan.js";
 import { today, wn, okno, esc, inp, doZapisu, $, dlg, lb, fmt, cenaL, press } from "../ui.js";
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
+import { powtorz } from "./powtorz.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
   sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, rate, kwoty,
@@ -45,7 +46,7 @@ export function rideForm(t, c) {
     szuka = { km: false, p: false }, nr = { km: 0, p: 0, pole: 0 }, zMapy = 0, czeka = false, szczegoly = false;
   okno({
     title: c ? _("Edytuj przejazd") : _("Przejazd"),
-    body: `${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
+    body: `${c ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
     <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
       ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
@@ -362,6 +363,27 @@ export function rideForm(t, c) {
     }
   });
   if (!c) ustalSpalanie();
+  if (!c) powtorz(t, $("#powt"), {
+    start: dom(), rodzaj,
+    /* bez dzisiejszej ceny wypełnia formularz tym przejazdem; resztę widać i można wpisać */
+    nieUda: x => {
+      sel.clear();
+      x.sp.forEach(p => sel.add(g.wez(p)));
+      by.clear();
+      by.add(g.wez(x.by));
+      if (x.by !== "me") $("#pb").click();
+      g.rysuj();
+      zmiana();
+      rt = !!x.fu.r;
+      press($("#ft"), rt);
+      fk.value = inp(rt ? r2(x.fu.km / 2) : x.fu.km);
+      reczne.km = true;
+      naCel({ n: wn(x.w), lat: x.fu.c.lat, lng: x.fu.c.lng, kraj: x.fu.c.k });
+      fl.value = inp(x.fu.l);
+      policz();
+      $("#er").textContent = _("Nie udało się pobrać ceny, wpisz ją");
+    }
+  });
   sum();
   if (!c) { kursCHF(); k.pobierz(); poloz(); }
 }

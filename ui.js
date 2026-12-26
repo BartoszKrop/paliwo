@@ -84,7 +84,7 @@ export function okno2(title, body) {
   gdzieKomunikat();
 }
 dlg2.addEventListener("click", e => { if (e.target === dlg2) dlg2.close(); });
-dlg2.addEventListener("close", () => { if (!dlg2.open) { kom.remove(); dlg2.innerHTML = ""; gdzieKomunikat(); } dalej(); });
+dlg2.addEventListener("close", () => { if (!dlg2.open) { kom.remove(); gdzieKomunikat(); setTimeout(() => { if (!dlg2.open) dlg2.innerHTML = ""; }, 200); } dalej(); });
 /* mapa paliw to osobne okno: po nim też mogą ruszyć czekające wiadomości */
 document.addEventListener("close", e => { if (e.target !== dlg && e.target !== dlg2) dalej(); }, true);
 let dirty = false, skad = null;

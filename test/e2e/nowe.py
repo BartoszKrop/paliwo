@@ -53,6 +53,13 @@ def zapis_widac():
         ile = q.evaluate("document.getAnimations().filter(a=>a.effect.target.closest&&a.effect.target.closest('.droga')).length"); assert (ile > 0) == (ruch != "reduce"), (ruch, ile)
         q.wait_for_function("!document.querySelector('.licz')"); c.close()
 
+def okno_zjezdza():
+    """okno po zamknięciu jeszcze przez chwilę zjeżdża; przy ograniczonym ruchu znika od razu"""
+    for ruch in ("no-preference", "reduce"):
+        c, q = bl_telefon(POBYT); q.emulate_media(reduced_motion=ruch); q.goto(B + "#t1"); q.click("#ad"); q.wait_for_timeout(300)
+        w = q.evaluate("new Promise(ok=>{const d=document.querySelector('#dlg');d.close();requestAnimationFrame(()=>requestAnimationFrame(()=>ok(getComputedStyle(d).display)))})")
+        assert (w != "none") == (ruch != "reduce"), (ruch, w); q.wait_for_function("getComputedStyle(document.querySelector('#dlg')).display=='none'"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza]:
     f(); print(" ", f.__name__, "ok")

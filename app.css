@@ -215,9 +215,14 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 
 /* okno */
 dialog{position:fixed;inset:auto 0 0;margin:0 auto;border:0;padding:0;width:100%;max-width:560px;max-height:calc(100dvh - var(--gora) - 20px);border-radius:14px 14px 0 0;background:var(--tlo);color:var(--tekst);overflow:hidden auto;overscroll-behavior:contain}
-dialog[open]{animation:wjazd .22s cubic-bezier(.2,.7,.2,1)}
-@keyframes wjazd{from{transform:translateY(100%)}}
-dialog::backdrop{background:rgb(20 24 26/.6)}
+/* okno wjeżdża od dołu i tak samo zjeżdża; display i overlay czekają do końca ruchu */
+dialog{transform:translateY(100%);transition:transform .16s cubic-bezier(.4,0,1,1),overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open]{transform:none;transition:transform .22s cubic-bezier(.2,.7,.2,1),overlay .22s allow-discrete,display .22s allow-discrete}
+dialog:not([open]){pointer-events:none}
+@starting-style{dialog[open]{transform:translateY(100%)}}
+dialog::backdrop{background:rgb(20 24 26/0);transition:background-color .16s,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open]::backdrop{background:rgb(20 24 26/.6)}
+@starting-style{dialog[open]::backdrop{background:rgb(20 24 26/0)}}
 dialog form,.tresc{padding:8px var(--bok) 0}
 .tresc{padding-bottom:calc(var(--dol) + 16px)}
 #mf{display:none}

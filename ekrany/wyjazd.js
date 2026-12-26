@@ -1,9 +1,10 @@
 /* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
 import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
 import { t as _, LOC } from "../jezyk.js";
-import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu } from "../pobyt.js";
+import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis } from "../pobyt.js";
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date } from "../ui.js";
+import { odslon, dolicz } from "./ruch.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
 import { znakMt, linkedForm, foreignCost } from "./mountained.js";
@@ -45,7 +46,9 @@ export function tripView(caly) {
     zalegle = ms.filter(x => x !== m).map(x => ({ m: x, xs: zeMna(wMiesiacu(caly, x)) })).filter(x => x.xs.length),
     /* skos rysuje się tylko wtedy, gdy właśnie oddano ostatni dług */
     nowy = done && tenSam && !bylo.done && t.settle.length > bylo.settle;
-  ustawWidok({ id: t.id, m, kwota: suma, done, settle: t.settle.length });
+  const dodany = nowyWpis.id;
+  nowyWpis.id = null;
+  ustawWidok({ id: t.id, m, kwota: suma, my, done, settle: t.settle.length });
   if (m) uzytoPobytu(t.id);
   pasek(done ? "#FFFFFF" : "#0A4DA6");
   let day = "";
@@ -104,7 +107,11 @@ export function tripView(caly) {
       .join("")}</details>` : ""}
   <div class="bar">${m ? `<div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>${_("Przejazd")}</span></button><button class="btn pri" id="ad">${IK.wozek}<span>${_("Wydatek")}</span></button></div>`
     : `<button class="btn pri" id="ad">${_("Dodaj wydatek")}</button>`}</div>`;
-  if (suma && tenSam && bylo.kwota && bylo.kwota !== suma) przewin($("#ile"), bylo.kwota);
+  if (suma && tenSam && bylo.kwota && bylo.kwota !== suma) {
+    if (dodany) dolicz($("#ile"), Math.abs(bylo.my), Math.abs(my), t.cur);
+    else przewin($("#ile"), bylo.kwota);
+  }
+  if (dodany) odslon(app.querySelector(`[data-c="${CSS.escape(dodany)}"]`));
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
   $("#ad").onclick = () => costForm(caly);

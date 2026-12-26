@@ -141,6 +141,8 @@ button.row:active .m{color:var(--tablica)}
 .kwota{position:relative;width:max-content;font-size:min(var(--f56),calc((var(--sz) - 44px)/(var(--n)*.57)));font-weight:800;line-height:1.1;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:-.03em}
 .leci>span:first-child{opacity:0}
 .rol{position:absolute;inset:0;display:flex}
+.licz{position:absolute;inset:0;display:flex}
+.licz::after{content:attr(data-t)}
 .cyfra{height:1.1em;overflow:hidden}
 .cyfra>span,.cyfra i{display:block}
 .cyfra i{height:1.1em}

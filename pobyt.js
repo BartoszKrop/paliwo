@@ -30,6 +30,8 @@ export const kolejno = t => [...new Set(["me", ...[...t.costs].sort(nowsze).flat
 export const ostatniePaliwo = () => S.trips.flatMap(t => t.costs.filter(c => c.fu)).sort(nowsze)[0];
 /* wybrany miesiąc pobytu, do zamknięcia aplikacji */
 export const wybrany = {};
+/* wpis dodany przed chwilą: ekran wyjazdu raz pokaże, gdzie trafił */
+export const nowyWpis = { id: null };
 export const miesPobytu = t => wybrany[t.id] || teraz();
 export const lista = t => [...new Set([...miesiace(t, teraz()), miesPobytu(t)])].sort().reverse();
 export const naMiesiac = (t, m) => { wybrany[t.id] = m; if (dlg.open) dlg.close(); render(); };

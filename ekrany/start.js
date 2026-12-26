@@ -3,7 +3,7 @@ import { balances } from "../calc.js";
 import * as cloud from "../cloud.js";
 import { t as _ } from "../jezyk.js";
 import * as mt from "../mountained.js";
-import { kolejno, pobytKoniec, koniec, pobyty, biezacyPobyt } from "../pobyt.js";
+import { kolejno, pobytKoniec, koniec, pobyty, biezacyPobyt, nowyWpis } from "../pobyt.js";
 import * as ceny from "../stacje.js";
 import { S, T } from "../stan.js";
 import { esc, nm, tarcza, wn, fmt, $, dlg } from "../ui.js";
@@ -32,6 +32,7 @@ function dodajDo(id, forma) {
   $("#gd").onchange = e => dodajDo(e.target.value, forma);
 }
 export function home() {
+  nowyWpis.id = null;
   ustawWidok({});
   pasek("#E6EAEB");
   const ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);

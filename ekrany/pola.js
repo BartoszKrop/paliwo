@@ -1,7 +1,7 @@
 /* Wspólne części okna wydatku i przejazdu: kwota z kursem (ekran, kwoty, rate), wybór osób (grupa, wybor), ostatnie składy, zapiszKoszt(). */
 import { CUR, num, r2 } from "../calc.js";
 import { t as _ } from "../jezyk.js";
-import { dzien, nowsze, jazda, kogo, wybrany, kolejno } from "../pobyt.js";
+import { dzien, nowsze, jazda, kogo, wybrany, kolejno, nowyWpis } from "../pobyt.js";
 import { S, KEY, T, save, nowi, ustawNowych } from "../stan.js";
 import { today, inp, esc, lb, $, fmt, dopasuj, uid, dlg, toast, tarcza, press, nm } from "../ui.js";
 import { kafel } from "./osoby.js";
@@ -100,7 +100,7 @@ export function zapiszKoszt(t, o) {
   }
   ustawNowych([]);
   if (i >= 0) x.costs[i] = o;
-  else x.costs.push(o);
+  else { x.costs.push(o); nowyWpis.id = o.id; }
   if (x.mies) wybrany[x.id] = o.dt.slice(0, 7);
   save();
 }

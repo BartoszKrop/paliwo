@@ -46,6 +46,13 @@ def powtorka_trasy():
     c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("#ar"); q.click("[data-pow='0']")
     q.wait_for_function("document.querySelector('#er').textContent!=''"); assert q.input_value("#cw") == "Arosa" and q.input_value("#fk") == "12" and len(S_(q)["trips"][0]["costs"]) == 5; c.close()
 
+def zapis_widac():
+    """po zapisie nowy wpis rozsuwa drogę, a kwota dolicza; przy ograniczonym ruchu nic się nie rusza"""
+    for ruch in ("no-preference", "reduce"):
+        c, q = bl_telefon(POBYT); q.emulate_media(reduced_motion=ruch); q.goto(B + "#t1"); q.click("#ad"); q.click("[data-k0=Parking]"); q.fill("#ca", "9"); q.click("dialog .pri")
+        ile = q.evaluate("document.getAnimations().filter(a=>a.effect.target.closest&&a.effect.target.closest('.droga')).length"); assert (ile > 0) == (ruch != "reduce"), (ruch, ile)
+        q.wait_for_function("!document.querySelector('.licz')"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac]:
     f(); print(" ", f.__name__, "ok")

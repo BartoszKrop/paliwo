@@ -10,7 +10,7 @@ czyste=lambda x:x.replace("\u00a0"," ")
 okno_otwarte=lambda:z.evaluate("document.querySelector('dialog').open")
 # pobyt bez osób; krótki wyjazd bez osób nie przejdzie
 z.click("#nt"); assert on("[data-y='0']"); z.fill("#tn","Vaduz"); z.select_option("#tc","EUR"); z.click("dialog .pri"); assert "chociaż jedną" in z.inner_text("#er")
-z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#ar"); assert V()["mies"]==1 and V()["ppl"]==["me"] and "Marzec 2027" in z.inner_text("#mm")
+z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#mm"); assert V()["mies"]==1 and V()["ppl"]==["me"] and "Marzec 2027" in z.inner_text("#mm")
 # przejazd z dwiema nowymi osobami dopisanymi w oknie; reszta wpisu zostaje, do wyjazdu trafiają przy zapisie
 z.click("#ar"); assert on("#ft") and "24" not in z.inner_text("#ct"); z.fill("#cw","Feldkirch"); z.fill("#fk","24"); z.click("dialog .pri"); assert "spalanie" in z.inner_text("#er") and z.is_visible("#fl") and not z.is_visible("#fp")
 z.fill("#fl","7,2"); z.click("dialog .pri"); assert "cenę" in z.inner_text("#er") and z.is_visible("#fp"); z.fill("#fp","1,82"); assert z.input_value("#ca")=="6,29" and "48 km" in z.inner_text("#su")
@@ -47,8 +47,8 @@ p0=V(); z.click("#ed"); z.click("[data-y='0']"); z.click("dialog .pri"); p1=V();
 z.click("[data-c] >> text=Feldkirch >> nth=0"); assert z.input_value("#fk")=="24"; z.click("dialog .pri"); assert len(V()["costs"])==4 and all("fu" in c for c in V()["costs"] if c["w"]!="Zakupy")
 # „+ Osoba” w zwykłym wyjeździe: kwoty osób przeżywają dopisanie
 z.click("#ad"); z.click("[data-k0=Paliwo]"); z.fill("#ca","10"); z.click("#cm"); z.fill("#cz input >> nth=0","4"); z.click("#cn"); z.fill("#cqi","Lena"); z.press("#cqi","Enter"); assert z.input_value("#cz input >> nth=0")=="4"; z.fill("#cz .am:last-child input","6"); z.click("dialog .pri"); assert len(V()["ppl"])==4 and list(V()["costs"][-1]["sh"].values())==[4,6]
-z.click("#ed"); z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#ar"); assert V()["mies"]==1 and [y.get("m") for y in V()["settle"]]==["2027-02"]
-z.click("#bk"); z.wait_for_selector("#nt"); assert "Z każdym" not in z.inner_text("#app"); z.click("[data-t]"); z.wait_for_selector("#ar")
+z.click("#ed"); z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#mm"); assert V()["mies"]==1 and [y.get("m") for y in V()["settle"]]==["2027-02"]
+z.click("#bk"); z.wait_for_selector("#nt"); assert "Z każdym" not in z.inner_text("#app"); z.click("[data-t]"); z.wait_for_selector("#mm")
 # pod drogą cały pobyt z każdym, za wszystkie miesiące; zwinięty zostaje zwinięty; osoba otwiera się w tym pobycie
 def razem(): return czyste(z.inner_text("#d3"))
 assert z.evaluate("document.querySelector('#d3').open") and "Razem z każdym" in razem() and z.evaluate("document.querySelector('#d3').getBoundingClientRect().top>=document.querySelector('.droga').getBoundingClientRect().bottom-1"); r0=razem(); z.click("#mp"); assert "Luty" in z.inner_text("#mm") and razem()==r0
@@ -63,7 +63,7 @@ dd={"app":"paliwo","ppl":pp,"fuel":{},"rates":{},"trips":[{"id":"v","name":"Dona
 for f in(1,2):
     z=pobyt_telefon(320,640,dd); z.evaluate(f"document.documentElement.style.fontSize='{f*100}%'")
     def ok(n): z.wait_for_timeout(300); boki(z,f"pobyt {n} x{f}"); z.screenshot(path=f"/tmp/320-p-{n}-{f}.png")
-    ok("start"); z.click("[data-t]"); z.wait_for_selector("#ar"); ok("ekran"); z.click("#mm"); ok("miesiace"); z.click("#cx"); z.click(".ekipa button >> nth=1"); ok("osoba"); z.click("#cx")
+    ok("start"); z.click("[data-t]"); z.wait_for_selector("#mm"); ok("ekran"); z.click("#mm"); ok("miesiace"); z.click("#cx"); z.click(".ekipa button >> nth=1"); ok("osoba"); z.click("#cx")
     z.click("#ar"); ok("przejazd"); n=z.locator("#cq [data-p]").count(); assert n==7,n; z.click("#cqw"); assert z.locator("#cq [data-p]").count()==11 and not z.is_visible("#cqw"); z.click("#cq [data-n]"); z.fill("#cqi","Ż"); z.click("#pb"); z.click("#fb"); ok("przejazd-pelny"); z.click("#cx")
     z.click("#ad"); z.click("[data-k0=Zakupy]"); ok("wydatek"); z.click("#cx"); z.click("#sd"); z.wait_for_selector("#pg canvas"); ok("wyslij"); z.click("#cx"); z.click("#ed"); ok("edycja"); z.click("#cx"); z.context.close()
 z=pobyt_telefon(390,480,dd); z.click("[data-t]"); z.click("#ar"); z.wait_for_timeout(300)
@@ -95,7 +95,7 @@ class Sieć:
 def trasa_tel(w=390,h=844,d=None,rodzaj=None):
     s=Sieć(); c,q=telefon(viewport={"width":w,"height":h},service_workers="block",timezone_id="Europe/Berlin"); s.trasa(c); c.clock.set_fixed_time(datetime.datetime(2027,3,18,10,0)); q.set_default_timeout(6000)
     d=d or {"app":"paliwo","ppl":[{"id":"o","n":"Ola"},{"id":"k","n":"Kuba"}],"fuel":{},"rates":{},"trips":[{"id":"v","name":"Vaduz","cur":"EUR","mies":1,"at":1,"ppl":["me","o","k"],"costs":[],"settle":[]}]}
-    q.add_init_script("if(!localStorage['paliwo.v1']){localStorage['paliwo.v1']="+json.dumps(json.dumps(d))+(f";localStorage['paliwo.ceny']='{{\"rodzaj\":\"{rodzaj}\"}}'" if rodzaj else "")+"}"); q.goto(B+"#v"); q.wait_for_selector("#ar"); q.wait_for_function("document.fonts.ready.then(()=>1)"); return s,q
+    q.add_init_script("if(!localStorage['paliwo.v1']){localStorage['paliwo.v1']="+json.dumps(json.dumps(d))+(f";localStorage['paliwo.ceny']='{{\"rodzaj\":\"{rodzaj}\"}}'" if rodzaj else "")+"}"); q.goto(B+"#v"); q.wait_for_selector("#mm"); q.wait_for_function("document.fonts.ready.then(()=>1)"); return s,q
 if "trasa_tylko" not in globals():
     s,z=trasa_tel(); C=lambda:z.evaluate("JSON.parse(localStorage['paliwo.v1']).trips[0].costs"); T0=lambda:z.evaluate("JSON.parse(localStorage['paliwo.v1']).trips[0]"); tx=lambda x:z.inner_text(x).replace("\u00a0"," "); w=lambda x:z.input_value(x)
     def jest(js,co=""): 
@@ -127,7 +127,7 @@ if "trasa_tylko" not in globals():
     # inny tekst po wyborze: tamte kilometry znikają, ostatnia cena zostaje; wolny tekst działa bez wyboru
     z.fill("#cw","Las"); assert w("#fk")=="" and w("#fp")=="1,649"; z.fill("#fk","5"); z.click("dialog .pri"); assert C()[-1]["w"]=="Las" and "c" not in C()[-1]["fu"] and C()[-1]["fu"]["km"]==10
     # trasa nie działa: kilometry ręcznie, cena jest; cena nie działa: ostatnia
-    z.evaluate("()=>{const c=JSON.parse(localStorage['paliwo.ceny']);delete c.trasy;localStorage['paliwo.ceny']=JSON.stringify(c)}"); z.reload(); z.wait_for_selector("#ar"); s.off={"trasa"}; z.click("#ar"); z.type("#cw","Blud"); z.click("#cp [data-j]"); z.wait_for_selector("text=wpisz kilometry"); pole("#fp","1,649"); z.fill("#fk","30"); assert not z.is_visible("#ke") and w("#ca")=="7,12"; z.click("#cx")
+    z.evaluate("()=>{const c=JSON.parse(localStorage['paliwo.ceny']);delete c.trasy;localStorage['paliwo.ceny']=JSON.stringify(c)}"); z.reload(); z.wait_for_selector("#mm"); s.off={"trasa"}; z.click("#ar"); z.type("#cw","Blud"); z.click("#cp [data-j]"); z.wait_for_selector("text=wpisz kilometry"); pole("#fp","1,649"); z.fill("#fk","30"); assert not z.is_visible("#ke") and w("#ca")=="7,12"; z.click("#cx")
     s.off={"stacje"}; z.click("#ar"); z.type("#cw","Blud"); z.click("#cp [data-j]"); pole("#fk","29,8"); pole("#fp","1,649"); assert "ostatnia cena" in tx("#ps0"); z.click("#cx"); s.off=set()
     # data zmieniona w trakcie, start zmieniony raz: zostaje, a znana trasa liczy się od nowa
     z.context.clock.set_fixed_time(datetime.datetime(2027,3,21,11,0)); z.click("#ar"); z.click("#dom-b"); z.context.grant_permissions(["geolocation"]); z.context.set_geolocation({"latitude":47.16,"longitude":9.51}); z.click("#dom-k [data-z=tu]"); jest("document.querySelector('#dom-n').textContent==='Moje położenie'"); assert "dom" not in T0(); z.click("#dom-z"); assert w("#dom-x")=="Akademik"; z.fill("#dom-x","Mój dom"); z.press("#dom-x","Enter"); assert T0()["dom"]=={"n":"Mój dom","lat":47.16,"lng":9.51} and not z.is_visible("#dom-u") and z.evaluate("document.querySelector('dialog').open"); z.click("#ct >> text=Feldkirch"); pole("#fk","13,1"); z.click("dialog .pri"); z.click("#ar"); jest("document.querySelector('#dom-n').textContent==='Mój dom'"); z.click("#ct >> text=Feldkirch"); pole("#fk","13,1"); z.click("#cx")

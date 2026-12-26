@@ -11,7 +11,7 @@ def stel(d,gps=None,rodzaj="p",w=390,h=844,moje=None,atrapa=False,slow=None):
     # wolne położenie: odpowiada dopiero na window.puscGps()
     if slow: z.add_init_script("window.gps=0;navigator.geolocation.getCurrentPosition=ok=>{gps++;window.puscGps=()=>ok({coords:{latitude:%s,longitude:%s}})}"%slow)
     if moje: z.evaluate("m=>localStorage['paliwo.moje']=JSON.stringify(m)",moje)
-    z.reload(); z.wait_for_selector("#ar"); return s,z
+    z.reload(); z.wait_for_selector("#mm"); return s,z
 def rowne(z,i,v):
     try: z.wait_for_function("([i,v])=>document.querySelector(i).value===v",arg=[i,v])
     except Exception: raise AssertionError((i,v,z.input_value(i),z.inner_text("#ps0")))

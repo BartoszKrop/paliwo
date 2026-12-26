@@ -31,7 +31,7 @@ for loc,j in(("de-AT","de"),("en-GB","en")):
             assert not z,(j,w,n,"złamane",z)
             if pelny: h=q.evaluate("document.querySelector('dialog[open]').scrollHeight"); q.set_viewport_size({"width":w,"height":min(h+60,2400)}); q.wait_for_timeout(150); q.screenshot(path=f"{ZRZ}/{j}-{w}-{n}.png"); q.set_viewport_size({"width":w,"height":844})
         assert q.evaluate("document.documentElement.lang")==j
-        ekr("start"); q.click("#nt"); ekr("nowy"); q.click("#cx"); q.click("[data-t=v]"); q.wait_for_selector("#ar"); ekr("pobyt")
+        ekr("start"); q.click("#nt"); ekr("nowy"); q.click("#cx"); q.click("[data-t=v]"); q.wait_for_selector("#mm"); ekr("pobyt")
         q.click(".ekipa button >> nth=1"); ekr("osoba"); q.click("#cx"); q.click("#mm"); ekr("miesiace"); q.click("#cx")
         q.click("#ar"); q.click("#dom-b"); ekr("start-przejazdu"); q.click("#dom-b"); ekr("przejazd",True)
         dz="," if j=="de" else "."; inny="." if j=="de" else ","

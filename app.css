@@ -8,7 +8,8 @@
   --sz:min(100vw,560px);--bok:14px;--gora:env(safe-area-inset-top);--dol:env(safe-area-inset-bottom);color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--tlo)}
+/* układ zwarty: tekst 90% rozmiaru ustawionego w telefonie (procent, więc ustawienie dalej działa), odstępy mniejsze; przyciski min. 44px */
+html{font-size:90%;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--tlo)}
 body{margin:0;color:var(--tekst);font:500 var(--f15)/1.35 "Overpass Variable",-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0;text-align:inherit}
@@ -43,7 +44,7 @@ i{font-style:normal}
 /* tablice */
 .tablica,.szyld{position:relative;background:var(--tablica);color:#fff}
 .tablica::before,.szyld::before{content:"";position:absolute;inset:4px;border:3px solid currentColor;border-radius:10px;pointer-events:none}
-.tablica{border-radius:14px;width:100%;padding:20px 20px 17px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.tablica{border-radius:14px;width:100%;padding:17px 18px 15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .tablica:active{background:#083E87}
 .nazwa{font-size:var(--f30);font-weight:800;line-height:1.1;letter-spacing:-.01em;overflow-wrap:anywhere;padding-top:.1em}
 .lewo{flex:1 1 9.5rem;min-width:0;display:grid;gap:8px}
@@ -61,7 +62,7 @@ i{font-style:normal}
 .tablica.biala:active{background:var(--kreska)}
 .gdzie{display:flex;align-items:center;gap:10px;margin:0 0 8px}
 .gdzie label{color:var(--szary);font-size:var(--f15)}
-.gdzie select{flex:1;min-width:0;min-height:44px;font:inherit;font-weight:800;color:var(--tekst);background:var(--bialy);border:2px solid var(--szary);border-radius:8px;padding:0 10px}
+.gdzie select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:max(16px,1em);font-weight:800;color:var(--tekst);background:var(--bialy);border:2px solid var(--szary);border-radius:8px;padding:0 10px}
 .tablica.koniec{padding:15px 20px 12px;justify-content:space-between}
 .tablica.koniec:active{--h:var(--kreska);background:var(--kreska)}
 .tablica.koniec .nazwa{font-size:var(--f22);flex:0 1 auto;min-width:0}
@@ -108,7 +109,7 @@ dialog>form>.st,.f .st{display:block;padding:0;margin:8px 0}
 dialog>form>.st{margin:-10px 0 0}
 
 /* wiersze */
-.row{flex:1 1 auto;min-width:0;width:100%;min-height:54px;padding:8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:var(--f17)}
+.row{flex:1 1 auto;min-width:0;width:100%;min-height:48px;padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:var(--f17)}
 .row>.m{flex:1 1 5.5rem;min-width:0;overflow-wrap:anywhere;font-weight:700;padding-top:.2em;line-height:1.2}
 .row small,.postoj small{display:block;font-size:var(--f13);font-weight:500;color:var(--szary);line-height:1.3;margin-top:2px}
 .v{margin-left:auto;font-weight:800;font-size:min(var(--f17),6.2vw);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:.2em;line-height:1.2}
@@ -190,14 +191,14 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .uwaga{color:var(--czerwony);font-weight:700;padding:0 var(--bok) 12px}
 .droga{--pas:max(56px,2.5rem);position:relative;flex:1;padding:14px var(--bok) calc(var(--dol) + 32px + 5rem)}
 .droga::before{content:"";position:absolute;left:var(--bok);top:0;bottom:0;width:var(--pas);background:repeating-linear-gradient(#fff 0 18px,transparent 18px 34px) 50% 6px/4px 100% no-repeat,var(--asfalt)}
-.dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:64px;grid-template-columns:var(--pas) minmax(0,1fr);font-size:var(--f17);font-weight:800}
+.dzien{position:relative;display:grid;column-gap:14px;align-items:center;width:100%;min-height:56px;grid-template-columns:var(--pas) minmax(0,1fr);font-size:var(--f17);font-weight:800}
 .dzien>span:last-child{padding-top:.2em}
 .dzien>span:last-child::first-letter{text-transform:uppercase}
-.dzien:not(:first-child){margin-top:12px}
+.dzien:not(:first-child){margin-top:8px}
 .slupek{justify-self:center;width:2.375rem;height:2.875rem;border-radius:4px;overflow:hidden;background:var(--bialy);text-align:center;display:grid;grid-template-rows:1.125rem 1fr;box-shadow:0 0 0 2px var(--asfalt)}
 .slupek i{background:var(--zielony);color:#fff;font-size:.8125rem;line-height:1;padding-top:.3em;font-weight:700}
 .slupek b{font-size:1.1875rem;line-height:1;font-weight:800;padding-top:.37em;color:#14181A}
-.postoj{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:68px;padding:8px 0 8px calc(var(--pas) + 14px)}
+.postoj{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:60px;padding:6px 0 6px calc(var(--pas) + 14px)}
 .postoj .znak{position:absolute;left:calc((var(--pas) - 44px) / 2);top:calc(50% - 22px);width:44px;height:44px;border-radius:6px;box-shadow:0 0 0 2px var(--asfalt)}
 .postoj .m{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere;padding-top:.15em}
 .postoj b{display:block;font-size:var(--f17);font-weight:700;line-height:1.2}
@@ -232,9 +233,9 @@ dialog form,.tresc{padding:8px var(--bok) 0}
 .kto{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .kto .tarcza{margin-top:-.25em;font-size:var(--f17);min-width:2.75rem;height:2rem}
 .kto svg{width:20px;height:20px;margin-top:-.2em}
-.f{margin-bottom:18px}
+.f{margin-bottom:14px}
 .f>label,.lb,.trzy label{display:block;font-size:var(--f15);font-weight:700;margin-bottom:6px;line-height:1.25}
-.in{width:100%;min-width:0;min-height:48px;padding:.6em 12px .4em;border:2px solid var(--szary);border-radius:6px;background-color:var(--bialy);font-size:var(--f17);font-weight:600;line-height:1.2;outline:0}
+.in{width:100%;min-width:0;min-height:48px;padding:.6em 12px .4em;border:2px solid var(--szary);border-radius:6px;background-color:var(--bialy);font-size:max(16px,var(--f17));font-weight:600;line-height:1.2;outline:0}
 .in:focus{border-color:var(--tablica);box-shadow:0 0 0 1px var(--tablica)}
 .in::placeholder{color:var(--szary);font-weight:500;opacity:1}
 .in:disabled{opacity:1;color:var(--szary);background-color:transparent;border-color:var(--slup)}
@@ -242,7 +243,7 @@ select{appearance:none;-webkit-appearance:none;background:no-repeat right 12px c
 select.in{padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%2322282B' stroke-width='2.5'/%3E%3C/svg%3E")}
 input[type=date]{-webkit-appearance:none;appearance:none}
 .ln{display:flex;gap:8px}.ln>.in{flex:1 1 0}.ln .btn{flex:none;min-height:48px}
-.ekran{background:var(--asfalt);color:#fff;border-radius:6px;padding:10px 14px;margin-bottom:16px}
+.ekran{background:var(--asfalt);color:#fff;border-radius:6px;padding:8px 14px;margin-bottom:12px}
 .ekran .ln{align-items:center;gap:4px}
 .ekran input{flex:1 1 0;min-width:0;height:4.25rem;padding:.2em 0 0;border:0;background:none;outline:0;box-shadow:none;color:#fff;font-weight:800;font-size:min(var(--f56),calc((var(--sz) - 160px)/(var(--n,3)*.64)));line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums;caret-color:var(--zolty)}
 .ekran input::placeholder{color:#8B979D;opacity:1}

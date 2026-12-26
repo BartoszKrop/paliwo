@@ -133,6 +133,17 @@ def paragon_na_gorze():
     c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#sd"); q.wait_for_selector("#pg canvas")
     y = lambda s: q.locator(s).bounding_box()["y"]; assert y("#pg") < y("#so") < y("#sj") < y("#wo"); boki(q, "wysyłanie"); c.close()
 
+MALE = "[...document.querySelectorAll('#app button,dialog[open] button')].filter(e=>{const r=e.getBoundingClientRect();return r.height&&r.height<43.5}).map(e=>e.className+' '+e.id+' '+Math.round(e.getBoundingClientRect().height))"
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze]:
+
+def zwarty():
+    """zwarty układ: tekst 90%, pola co najmniej 16px, przyciski dalej po 44px"""
+    c, q = bl_telefon(POBYT)
+    for adres, klik in (("", None), ("#t1", None), ("#t1", "#ad"), ("#t1", "#ar")):
+        q.goto(B + adres); q.reload(); q.wait_for_selector("#app button"); klik and q.click(klik); q.wait_for_timeout(250)
+        assert q.evaluate(MALE) == [], (adres, klik, q.evaluate(MALE))
+    assert q.evaluate("getComputedStyle(document.documentElement).fontSize") == "14.4px" and q.eval_on_selector("#cw", "e=>parseFloat(getComputedStyle(e).fontSize)") >= 16; c.close()
+
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty]:
     f(); print(" ", f.__name__, "ok")

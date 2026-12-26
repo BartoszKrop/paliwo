@@ -27,3 +27,15 @@ test("tryb miesięczny włączony tutaj nie ginie przy scalaniu", () => {
   assert.equal(merge(b, st([c("c1")], { mies: 1 }), st([c("c1"), c("c2")])).trips[0].mies, 1);
   assert.equal(merge(st([], { mies: 1 }), st([]), st([], { mies: 1 })).trips[0].mies, undefined);
 });
+
+test("„Oddane” kliknięte na dwóch telefonach bez sieci to jedna spłata", () => {
+  const wyj = settle => ({ app: "paliwo", ppl: [{ id: "o", n: "Ola" }], trips: [{ id: "t", name: "A", cur: "EUR", at: 1, ppl: ["me", "o"],
+    costs: [{ id: "c", w: "X", a: 20, cu: "EUR", dt: "2026-12-01", by: "me", sp: ["me", "o"], at: 1 }], settle }] });
+  const s = id => ({ id, from: "o", to: "me", a: 10, at: 2 });
+  const m = merge(wyj([]), wyj([s("s1")]), wyj([s("s2")]));
+  assert.deepEqual(m.trips[0].settle.map(x => x.id), ["s2"]);
+  /* dwie równe spłaty zapisane na jednym telefonie zostają */
+  assert.equal(merge(wyj([]), wyj([s("s1"), s("s3")]), wyj([])).trips[0].settle.length, 2);
+  /* wcześniejsza, już wspólna spłata nie jest dublem nowej */
+  assert.equal(merge(wyj([s("s0")]), wyj([s("s0"), s("s1")]), wyj([s("s0")])).trips[0].settle.length, 2);
+});

@@ -14,11 +14,21 @@ function list(base, mine, theirs, both = (b, m, t) => (same(m, b) ? t : m)) {
   }
   return out;
 }
+/* „Oddane” kliknięte niezależnie na dwóch telefonach (ta sama para, kwota i miesiąc) to jeden przelew: zostaje ten z bazy */
+function bezDubli(base, mine, theirs, out) {
+  const B = map(base), M = map(mine), T = map(theirs), klucz = s => [s.from, s.to, Math.round(s.a * 100), s.m || ""].join(" ");
+  const z = (theirs || []).filter(s => !B.has(s.id) && !M.has(s.id)).map(klucz), zbedne = new Set();
+  for (const s of mine || []) {
+    const i = !B.has(s.id) && !T.has(s.id) ? z.indexOf(klucz(s)) : -1;
+    if (i >= 0) { z.splice(i, 1); zbedne.add(s.id); }
+  }
+  return out.filter(s => !zbedne.has(s.id));
+}
 export function trip(b, m, t) {
   const o = { ...t }, B = b || {};
   for (const k of ["name", "cur", "at", "mies", "dom", "mt", "mtb"]) o[k] = same(m[k], B[k]) ? t[k] : m[k];
   o.costs = list(B.costs, m.costs, t.costs);
-  o.settle = list(B.settle, m.settle, t.settle);
+  o.settle = bezDubli(B.settle, m.settle, t.settle, list(B.settle, m.settle, t.settle));
   const ids = a => (a || []).map(id => ({ id })), need = new Set(["me"]);
   o.costs.forEach(c => [c.by, ...(c.sh ? Object.keys(c.sh) : c.sp)].forEach(p => need.add(p)));
   o.settle.forEach(s => need.add(s.from).add(s.to));

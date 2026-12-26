@@ -116,6 +116,12 @@ def final_rozliczenia():
         c.close()
     c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#rz"); q.wait_for_function("!document.querySelector('.duchy')"); c.close()
 
+def cele_w_rzedzie():
+    """cele przejazdu w jednym przewijanym rzędzie, wszystkie"""
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#ar")
+    assert q.evaluate("(()=>{const r=document.querySelector('#ct');return r.children.length>8&&r.scrollWidth>r.clientWidth&&new Set([...r.children].map(e=>e.offsetTop)).size==1})()")
+    boki(q, "cele w rzędzie"); q.click("#ct > :last-child"); assert q.input_value("#cw"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie]:
     f(); print(" ", f.__name__, "ok")

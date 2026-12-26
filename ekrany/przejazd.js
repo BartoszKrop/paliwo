@@ -40,7 +40,7 @@ export function rideForm(t, c) {
   const g = grupa(t, [...sel, ...by]);
   const dni = op ? Math.round((Date.parse(today()) - Date.parse(op.dt)) / 864e5) : 0,
     zapas = c ? { typ: "zapis", cena: fu.p, cu: c.cu } : op ? { typ: "ost", cena: op.fu.p, cu: op.cu } : null;
-  let rt = c ? !!fu.r : true, skadJ = null /* start; null = jeszcze szuka położenia */, nrS = 0, wiecej = false, rodzaj = ceny.pamiec().rodzaj,
+  let rt = c ? !!fu.r : true, skadJ = null /* start; null = jeszcze szuka położenia */, nrS = 0, rodzaj = ceny.pamiec().rodzaj,
     cel = fu && fu.c ? { n: wn(c.w), lat: fu.c.lat, lng: fu.c.lng, kraj: fu.c.k } : null, cena = zapas,
     /* wpisane ręcznie w tym oknie; wyczyszczenie pola oddaje je z powrotem automatowi */
     reczne = { km: false, l: !!c, p: false, cu: false, a: !!c && Math.abs(c.a - fuelCost(fu.km, fu.l, fu.p)) > 0.005, fr: false },
@@ -52,7 +52,7 @@ export function rideForm(t, c) {
     <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
       ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
-    <div id="cel"><div class="cele" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div><button type="button" class="lk" id="cwi">${_("Więcej")}</button></div></div>
+    <div id="cel"><div class="cele rzad" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div></div></div>
     <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu
       ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${
       _("Spalanie, l/100 km").replace("100 km", "100\u00a0km")
@@ -323,13 +323,7 @@ export function rideForm(t, c) {
     ustalSpalanie();
     byl === cel ? sum() : policz();
   });
-  const kafelki = () => {
-    const ile = wiecej || tr.length < 10 ? tr.length : 8;
-    $("#ct").innerHTML = tr.slice(0, ile).map((x, i) => drogowskaz(`data-r="${i}"`, wn(x.w), x.nowy ? x.c.k : lb(r2(x.km), 2) + " km")).join("");
-    $("#cwi").hidden = ile === tr.length;
-  };
-  kafelki();
-  $("#cwi").onclick = () => { wiecej = true; kafelki(); $("#ct").children[8].focus({ preventScroll: true }); };
+  $("#ct").innerHTML = tr.map((x, i) => drogowskaz(`data-r="${i}"`, wn(x.w), x.nowy ? x.c.k : lb(r2(x.km), 2) + " km")).join("");
   $("#ct").onclick = e => {
     const b = e.target.closest("[data-r]"), x = b && tr[b.dataset.r];
     if (!x) return;

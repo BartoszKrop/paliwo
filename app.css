@@ -416,7 +416,8 @@ a.btn{display:block;text-decoration:none}
 .zx svg{width:18px;height:18px}
 /* gotowe miejsca: małe niebieskie drogowskazy */
 .cele{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(8.75rem,100%),1fr));gap:8px}
-#cel .cele{margin-top:8px}
+#cel .cele{margin-top:8px;display:flex;position:relative;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+#cel .drg{flex:0 0 auto;min-width:8rem;justify-content:space-between}
 #cwi{display:block;margin-bottom:-8px}
 .drg{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:48px;min-width:0;padding:7px 12px 5px;border-radius:7px;background:var(--tablica);color:#fff;font-weight:700;line-height:1.15}
 .drg::before{content:"";position:absolute;inset:2.5px;border:1.5px solid;border-radius:5px;pointer-events:none}

@@ -499,3 +499,4 @@ a.btn{display:block;text-decoration:none}
 .pow:not(:empty){margin-bottom:14px}
 .pow .row{min-height:52px}
 .pow [aria-busy]{opacity:.5}
+.dlugi .rozlicz{display:block;width:100%;margin:10px 0 4px}

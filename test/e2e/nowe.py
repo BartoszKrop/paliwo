@@ -60,6 +60,12 @@ def okno_zjezdza():
         w = q.evaluate("new Promise(ok=>{const d=document.querySelector('#dlg');d.close();requestAnimationFrame(()=>requestAnimationFrame(()=>ok(getComputedStyle(d).display)))})")
         assert (w != "none") == (ruch != "reduce"), (ruch, w); q.wait_for_function("getComputedStyle(document.querySelector('#dlg')).display=='none'"); c.close()
 
+def rozlicz_miesiac():
+    """„Rozlicz marzec”: wszystkie spłaty miesiąca jednym dotknięciem, „Cofnij” zdejmuje je razem"""
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#rz"); s = S_(q)["trips"][0]["settle"]
+    assert len(s) == 2 and {x["m"] for x in s} == {"2027-03"} and q.locator("#rz").count() == 0 and "Miesiąc rozliczony" in q.inner_text("#app")
+    q.click("#toast button"); assert S_(q)["trips"][0]["settle"] == [] and q.is_visible("#rz"); boki(q, "rozlicz"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac]:
     f(); print(" ", f.__name__, "ok")

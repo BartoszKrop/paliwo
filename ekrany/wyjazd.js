@@ -1,9 +1,9 @@
 /* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
 import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
 import { t as _, LOC } from "../jezyk.js";
-import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis } from "../pobyt.js";
+import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis, miesM } from "../pobyt.js";
 import { T, save } from "../stan.js";
-import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date } from "../ui.js";
+import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date, uid, toast } from "../ui.js";
 import { odslon, dolicz } from "./ruch.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
@@ -79,6 +79,7 @@ export function tripView(caly) {
   ${total || t.settle.length || zalegle.length ? `<section class="dlugi">
     ${mine.map(x => przelew(t, x, xs.indexOf(x))).join("")}
     ${rest.length ? `<h3>${_("Między innymi osobami")}</h3>${rest.map(x => przelew(t, x, xs.indexOf(x))).join("")}` : ""}
+    ${m && xs.length ? `<button class="btn rozlicz" id="rz">${_("Rozlicz {m}", { m: miesM(m) })}</button>` : ""}
     ${zalegle.length ? `<h3>${zalegle.every(x => x.m < m) ? _("Zaległe") : _("Inne miesiące")}</h3>${
       zalegle.map(x => {
         const v = netto(x.xs);
@@ -120,6 +121,7 @@ export function tripView(caly) {
     $("#mp").onclick = () => naMiesiac(caly, ms[poz + 1]);
     $("#mn").onclick = () => naMiesiac(caly, ms[poz - 1]);
     $("#mm").onclick = () => monthsForm(caly);
+    if ($("#rz")) $("#rz").onclick = () => rozlicz(caly.id, m, xs);
     app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
   }
@@ -129,6 +131,13 @@ export function tripView(caly) {
   app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
   app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
   app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
+}
+/* wszystkie brakujące spłaty miesiąca naraz; pojedyncze są dalej pod wierszami */
+function rozlicz(id, m, xs) {
+  const at = Date.now(), nowe = xs.map(x => ({ id: uid(), from: x.from, to: x.to, a: x.v / 100, at, m })), ids = new Set(nowe.map(x => x.id));
+  T(id).settle.push(...nowe);
+  save();
+  toast(_("Miesiąc rozliczony"), _("Cofnij"), () => { const x = T(id); if (x) { x.settle = x.settle.filter(y => !ids.has(y.id)); save(); } });
 }
 /* dzień: słupek kilometrowy z zieloną górą */
 const slupek = d => `<h3 class="dzien"><span class="slupek" aria-hidden="true"><i>${esc(date(d, { month: "short" }).replace(".",

@@ -73,7 +73,7 @@ def ceny_bez_sieci():
     c.route("https://api.e-control.at/**", lambda r: r.fulfill(json=stacja)); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja")
     assert q.locator("#pw").count() == 0 and "Shell" in q.evaluate("localStorage['paliwo.lista']"); q.close()
     c.unroute("https://api.e-control.at/**"); c.route("https://api.e-control.at/**", lambda r: r.abort())
-    q = c.new_page(); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja"); assert "Zapamiętane ceny, dziś o 10:00" in q.inner_text("#pw"); boki(q, "stare ceny"); c.close()
+    q = c.new_page(); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja"); assert "Zapamiętane ceny, dziś o 10:00" in q.inner_text("#pw") and q.is_visible("#pj2"); boki(q, "stare ceny"); c.close()
 
 def paliwo_miesiace():
     """„Paliwo” w pobycie: suma i słupek na miesiąc z przejazdów"""

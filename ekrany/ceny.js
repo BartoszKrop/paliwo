@@ -64,7 +64,7 @@ function pricesForm(uzyj, cel) {
   const wczytaj = async () => {
     if (!miejsce || !rodzaj) return void (pl.innerHTML = "");
     const my = ++seq, k = [miejsce.lat, miejsce.lng, rodzaj].join();
-    let x = swiezeStacje.get(k), zPamieci = false;
+    let x = swiezeStacje.get(k), blad = "";
     if (!x || Date.now() - x.kiedy > 6e5) {
       pl.innerHTML = `<p class="pusto">${_("Szukam stacji…")}</p>`;
       try {
@@ -76,7 +76,7 @@ function pricesForm(uzyj, cel) {
       catch (e) {
         if (my !== seq || !pl.isConnected) return;
         x = pamietane(miejsce, rodzaj, k);
-        zPamieci = !!x;
+        blad = e.message;
         if (!x) {
           pl.innerHTML = `<div class="pusto"><p>${esc(e.message)}</p><button type="button" class="btn maly" id="pj2">${_("Spróbuj ponownie")}</button></div>`;
           $("#pj2").onclick = wczytaj;
@@ -86,8 +86,10 @@ function pricesForm(uzyj, cel) {
     }
     if (my !== seq || !pl.isConnected) return;
     /* stara cena nie udaje dzisiejszej: nad listą i we wpisie widać, z kiedy jest */
-    const stare = zPamieci || !navigator.onLine ? kiedy(x.kiedy) : "";
-    pl.innerHTML = (stare ? `<p class="od" id="pw">${_("Zapamiętane ceny, {kiedy}", { kiedy: esc(stare) })}</p>` : "") + pylon(x.l, x.obce, stare);
+    const stare = blad || !navigator.onLine ? kiedy(x.kiedy) : "";
+    pl.innerHTML = (stare ? `<p class="od" id="pw">${blad ? esc(blad) + ". " : ""}${_("Zapamiętane ceny, {kiedy}", { kiedy: esc(stare) })}</p>` : "") +
+      (blad ? `<button type="button" class="btn maly" id="pj2">${_("Spróbuj ponownie")}</button>` : "") + pylon(x.l, x.obce, stare);
+    if (blad) $("#pj2").onclick = wczytaj;
   };
   const srednie = () => {
     if (!kraje || !rodzaj) return;

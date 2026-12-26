@@ -1,5 +1,5 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-19";
+const V = "paliwo-20";
 /* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",

@@ -138,7 +138,7 @@ def wys(q):
     # po ustaniu animacji arkusza
     a = -1
     for _ in range(40):
-        b_ = q.locator("#m-ark").bounding_box()["height"]
+        b_ = q.evaluate("(()=>{const a=document.querySelector('#m-ark'),r=a.getBoundingClientRect();return Math.round(Math.min(r.height,a.parentNode.getBoundingClientRect().bottom-r.top))})()")
         if b_ == a and b_ == q.evaluate("parseFloat(document.querySelector('#m-ark').style.getPropertyValue('--h'))"): return b_
         a = b_; q.wait_for_timeout(120)
     return a

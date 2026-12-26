@@ -86,11 +86,20 @@ export const wys = (M, p) => {
     Math.max(h - g - 90, h * 0.55));
   return Math.max(h * (h < 700 ? 0.42 : 0.47), Math.min(zwin, h * 0.6));
 };
+/* na telefonie arkusz jest zawsze wysoki na całość, a widać z niego h pikseli (mapa.css); obok mapy (szeroko) ma po prostu h */
+function wysokosc(M, h, caly) {
+  M.widac = h;
+  M.ark.style.setProperty("--h", h + "px");
+  M.ark.style.setProperty("--caly", Math.max(h, caly) + "px");
+}
+/* odstęp pod listą tyle, ile arkusza chowa się pod ekranem; poza klatkami przeciągania, bo to już układanie strony */
+const odstep = M => M.tresc.style.setProperty("--pod", szeroko(M) ? "0px" : Math.max(0, parseFloat(M.ark.style.getPropertyValue("--caly")) - M.widac) + "px");
 export function ustaw(M) {
   const p = M.widok === "szukaj" ? "pelny" : M.widok === "stacja" || M.widok === "punkty" || M.widok === "suwak" || !M.rodzaj ? "tresc" : M.poz;
   if (M.ark.classList.contains("ciagnie")) return; /* palec trzyma arkusz: odpowiedź z sieci mu go nie wyrywa */
   M.celH = Math.round(wys(M, p));
-  M.ark.style.setProperty("--h", M.celH + "px");
+  wysokosc(M, M.celH, Math.round(wys(M, "pelny")));
+  odstep(M);
   M.ark.classList.toggle("cala", p === "pelny" && !szeroko(M));
   M.wTym = p;
   /* duży tekst na małym ekranie: przyciski nad arkuszem nie wchodzą na górne tablice */
@@ -108,7 +117,7 @@ export function podepnijArkusz(M) {
   /* przeciąganie: palcem za całość, dopóki nie jest rozwinięty; myszą za górę */
   {
     let g = null, poCiagu = false;
-    const start = (x, y, cel) => { poCiagu = false; g = { x, y, h: M.ark.offsetHeight, w: M.chwyt.contains(cel), t: 0, y1: y, on: null, t0: performance.now() }; };
+    const start = (x, y, cel) => { poCiagu = false; g = { x, y, h: M.widac, w: M.chwyt.contains(cel), t: 0, y1: y, on: null, t0: performance.now() }; };
     const ciag = (x, y) => {
       if (!g) return false;
       const dy = y - g.y, dx = x - g.x;
@@ -119,13 +128,15 @@ export function podepnijArkusz(M) {
       }
       if (!g.on) return false;
       const n = performance.now(); g.v = (y - g.y1) / Math.max(1, n - (g.t1 || g.t0)); g.y1 = y; g.t1 = n;
-      M.ark.style.setProperty("--h", Math.max(60, Math.min(wys(M, "pelny"), g.h - dy)) + "px");
+      /* granice liczone raz na przeciągnięcie, żeby ruch palca nie układał strony */
+      g.max ||= Math.round(wys(M, "pelny"));
+      wysokosc(M, Math.round(Math.max(60, Math.min(g.max, g.h - dy))), g.max);
       return true;
     };
     const stop = () => {
       if (g && g.on) {
         M.ark.classList.remove("ciagnie"); poCiagu = true;
-        const h = M.ark.offsetHeight, l = ["zwin", "pol", "pelny"].map(p => [p, wys(M, p)]), i = l.findIndex(x => x[0] === M.poz);
+        const h = M.widac, l = ["zwin", "pol", "pelny"].map(p => [p, wys(M, p)]), i = l.findIndex(x => x[0] === M.poz);
         const szybko = Math.abs(g.v || 0) > 0.45 && performance.now() - g.t1 < 80;
         pozycja(M, szybko ? (l.filter(x => (g.v < 0 ? x[1] > g.h + 4 : x[1] < g.h - 4)).sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h))[0] || l[i])[0]
           : l.sort((a, b) => Math.abs(a[1] - h) - Math.abs(b[1] - h))[0][0]);

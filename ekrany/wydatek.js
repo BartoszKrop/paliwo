@@ -9,7 +9,7 @@ import { KAT, znak } from "../znaki.js";
 import { linkCen, mapaPaliw, wpiszCene } from "./ceny.js";
 import {
   sklady, grupa, ekran, poleOsob, poleSkladow, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, kwoty, wybor,
-  skladyKlik
+  skladyKlik, poOsobie
 } from "./pola.js";
 
 export function costForm(t, c) {
@@ -75,7 +75,7 @@ export function costForm(t, c) {
     if (am) {
       const x = g.ids.reduce((q, p) => q + (num(kw[p]) || 0), 0), d = Math.round(((a || 0) - x) * 100);
       s = !(a > 0) ? "" : d > 0 ? _("Brakuje {a}", { a: fmt(d, cu) }) : d < 0 ? _("Za dużo o {a}", { a: fmt(-d, cu) }) : _("Zgadza się");
-    } else if (a > 0 && n > 1) s = _("po {a}", { a: fmt(Math.round((a / n) * 100), cu) });
+    } else if (a > 0 && n > 1) s = poOsobie(a, n, cu);
     $("#su").textContent = s;
     k.pokaz();
   };

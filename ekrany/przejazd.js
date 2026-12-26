@@ -12,7 +12,7 @@ import { mapaPaliw } from "./ceny.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
   sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, rate, kwoty,
-  wybor, skladyKlik
+  wybor, skladyKlik, poOsobie
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
@@ -124,7 +124,7 @@ export function rideForm(t, c) {
   const sum = () => {
     const a = num(ca.value), cu = cc.value, zl = SYM[cu] || cu, [km, l, p] = polaTrasy(rt), wyl = km > 0 && l > 0 && p > 0 ? fuelCost(km, l, p) : 0;
     $("#su").textContent = !(km > 0) ? "\u00a0"
-      : [opisTrasy(km, l), a > 0 && sel.size > 1 ? _("po {a}", { a: fmt(Math.round((a / sel.size) * 100), cu) }) : "",
+      : [opisTrasy(km, l), a > 0 && sel.size > 1 ? poOsobie(a, sel.size, cu) : "",
       reczne.a && wyl && Math.abs(wyl - a) > 0.005 ? _("z trasy {a}", { a: fmt(Math.round(wyl * 100), cu) }) : ""].filter(Boolean).join(", ");
     $("#px").innerHTML = `${
       p > 0 ? cenaL(p, _("{cu} za litr", { cu: esc(zl) })).replace("</sup>", `</sup><em>${esc(zl)}</em>`)

@@ -46,5 +46,33 @@ def mapaoff():
     c.close()
 
 
-for f in [pusto, kopia, mapaoff]:
+TRZY = {"app": "paliwo", "ppl": [{"id": "o", "n": "Ola"}, {"id": "k", "n": "Kuba"}], "trips": [{"id": "t1", "name": "Vaduz", "cur": "EUR", "at": 1, "ppl": ["me", "o", "k"], "costs": [], "settle": []}]}
+
+
+def grosz():
+    """„po …” nie udaje dokładnej kwoty, gdy się nie dzieli"""
+    c, q = bl_telefon(TRZY, adres="#t1"); q.goto(B + "#t1"); q.click("#ad"); tx = lambda: q.inner_text("#su").replace("\u00a0", " ")
+    q.fill("#ca", "10"); assert tx() == "po ok. 3,33 €", tx()
+    q.fill("#ca", "9"); assert tx() == "po 3 €", tx(); c.close()
+
+
+def skos():
+    """czerwony skos zaczyna się pod przełącznikiem miesiąca także przy długiej nazwie"""
+    d = {**DANE, "trips": [{**DANE["trips"][0], "name": "Vaduz i Feldkirch co tydzień", "mies": 1, "settle": [{"id": "s1", "from": "o", "to": "me", "a": 5, "at": 1, "m": "2027-03"}]}]}
+    c, q = bl_telefon(d); q.goto(B + "#t1"); q.wait_for_selector(".szyld.koniec")
+    gora, dol = q.evaluate("""()=>{const s=document.querySelector('.szyld.koniec'),p=s.querySelector('.pod-mies');
+      return [p?p.getBoundingClientRect().top:s.getBoundingClientRect().top+parseFloat(getComputedStyle(s,'::after').top),s.querySelector('.mies').getBoundingClientRect().bottom]}""")
+    assert gora >= dol, (gora, dol); boki(q, "skos"); c.close()
+
+
+def cofnij():
+    """„Cofnij” da się nacisnąć także po otwarciu okna"""
+    c, q = bl_telefon(); q.goto(B + "#t1"); ile = lambda: len(q.evaluate("JSON.parse(localStorage['paliwo.v1'])")["trips"][0]["costs"])
+    q.click("[data-c]"); q.click("#dl"); assert ile() == 0; q.click("#ad"); q.wait_for_timeout(350)
+    q.click("#toast button", timeout=2000); assert ile() == 1
+    # okno rysowane od nowa nie gubi komunikatu
+    q.click("#cx"); q.click("[data-c]"); q.click("#dl"); q.click("[data-o] >> nth=0"); q.wait_for_timeout(350); q.click("#toast button", timeout=2000); assert ile() == 1; c.close()
+
+
+for f in [pusto, kopia, mapaoff, grosz, skos, cofnij]:
     f(); print(" ", f.__name__, "ok")

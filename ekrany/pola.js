@@ -30,6 +30,11 @@ export const poleDaty = c =>
 export const stopka = c =>
   `${c ? `<button type="button" class="btn bad" id="dl">${_("Usuń")}</button>` : ""}<button class="btn pri">${c ? _("Zapisz") : _("Dodaj")}</button>`;
 export const opisTrasy = (km, l) => (km > 0 ? lb(km, 3) + " km" + (l > 0 ? ", " + lb((km * l) / 100, 1) + " l" : "") : "");
+/* „po 3,33 €”; gdy nie dzieli się równo, ktoś płaci grosz więcej, więc „po ok.” */
+export const poOsobie = (a, n, cu) => {
+  const g = Math.round(a * 100), x = { a: fmt(Math.round(g / n), cu) };
+  return g % n ? _("po ok. {a}", x) : _("po {a}", x);
+};
 export const polaTrasy = rt => { const [km, l, p] = ["#fk", "#fl", "#fp"].map(x => num($(x).value)); return [r2(km * (rt ? 2 : 1)), l, p]; };
 /* kwota, waluta, kurs, data; odRazu = pokaż ostatni znany kurs, zanim nowy dojdzie z sieci */
 export function kwoty(t, c, sum, odRazu) {

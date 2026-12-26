@@ -7,11 +7,12 @@ POBYT = {"app": "paliwo", "ppl": OSOBY, "trips": [{"id": "t1", "name": "Vaduz", 
 
 
 def znaki():
-    """nowy wydatek: najpierw znak, potem kwota z osobami z ostatniego razu"""
+    """nowy wydatek: najpierw znak, potem kwota z osobami z ostatniego razu; znaki w jednym rzędzie"""
     c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#ad")
     assert q.is_visible("#kat") and not q.is_visible("#ca") and not q.is_visible("dialog .pri"); boki(q, "znaki"); q.click("[data-k0=Parking]")
     assert q.evaluate("document.activeElement.id") == "ca" and q.input_value("#cw") == "Parking"
     assert sorted(q.eval_on_selector_all("#cq [aria-pressed=true]", "l=>l.map(e=>e.dataset.p)")) == ["me", "o"]
+    assert q.evaluate("(()=>{const r=document.querySelector('#cs'),b=r.querySelector('[aria-pressed=true]').getBoundingClientRect(),x=r.getBoundingClientRect();return r.scrollWidth>r.clientWidth&&b.left>=x.left&&b.right<=x.right&&new Set([...r.children].map(e=>e.offsetTop)).size==1})()")
     q.fill("#ca", "4"); q.click("dialog .pri"); assert S_(q)["trips"][0]["costs"][-1]["sp"] == ["me", "o"]
     q.click("[data-c=c2]"); assert q.is_visible("#ca") and q.locator("#kat").count() == 0; c.close()
 

@@ -476,7 +476,9 @@ a.btn{display:block;text-decoration:none}
 .nagl.pierw{margin-top:4px}
 .jw{max-width:300px;margin:14px auto 0}
 @media (max-width:22.4rem){.zn{letter-spacing:-.03em}}
-/* nowy wydatek: najpierw duże znaki */
+/* nowy wydatek: najpierw duże znaki, w oknie kwoty jeden przewijany rząd */
 .znaki.duze{grid-template-columns:repeat(auto-fill,minmax(min(6.5rem,100%),1fr));gap:10px 8px}
 .duze .zn{min-height:104px;justify-content:center;background:var(--bialy);font-size:var(--f15)}
 .duze .zn .znak{width:60px;height:60px}
+.znaki.rzad{position:relative;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.rzad .zn{flex:0 0 4.75rem}

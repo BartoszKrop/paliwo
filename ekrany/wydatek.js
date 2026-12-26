@@ -29,7 +29,7 @@ export function costForm(t, c) {
     title: c ? _("Edytuj wydatek") : _("Nowy wydatek"),
     body: `${c ? "" : `<div class="znaki duze" id="kat">${KAT.map(k => kafelekK(k, "data-k0", wn(k.n))).join("")}${
       kafelekK({ n: "" }, "data-k0", _("Inne"))}</div>`}<div id="dalej"${c ? "" : " hidden"}>${ekran(c, cu0)}
-    <div class="znaki" id="cs">${KAT.map(k => kafelekK(k, "data-k", wn(k.n))).join("")}</div>
+    <div class="znaki rzad" id="cs">${KAT.map(k => kafelekK(k, "data-k", wn(k.n))).join("")}</div>
     <div class="f"><label for="cw">${_("Nazwa")}</label><input class="in" id="cw" maxlength="60" value="${esc(wn(c ? c.w : t.mies ? "Zakupy" : "Paliwo"))}"></div>
     <div id="fw"><button type="button" class="lk" id="fb">${_("Policz z trasy")}</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">${_("Kilometry")}</label><input class="in" id="fk" inputmode="decimal" value="${fu
       ? inp(rt ? r2(fu.km / 2) : fu.km)
@@ -81,6 +81,11 @@ export function costForm(t, c) {
     $("#su").textContent = s;
     k.pokaz();
   };
+  /* wybrany znak na środku przewijanego rzędu */
+  const pokazZnak = () => {
+    const r = $("#cs"), b = r.querySelector("[aria-pressed=true]");
+    if (b) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2;
+  };
   const ui = () => {
     $("#fw").hidden = !isFuel();
     $("#ff").hidden = !fuel;
@@ -91,6 +96,7 @@ export function costForm(t, c) {
     if ($("#cg")) $("#cg").hidden = am;
     $("#cm").textContent = am ? _("Po równo") : _("Po kwotach");
     $("#cs").querySelectorAll("button").forEach(b => press(b, b.dataset.k === nazwa()));
+    pokazZnak();
     sum();
   };
   /* wpisane kwoty przeżywają dopisanie kolejnej osoby */

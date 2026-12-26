@@ -34,5 +34,13 @@ def kopia():
     wczytaj(); q.click("#ko-z"); assert ile() == 2; c.close()
 
 
-for f in [pusto, kopia]:
+def mapaoff():
+    """biblioteka mapy zostaje w telefonie po pierwszym otwarciu mapy"""
+    c, q = bl_telefon(sw="allow"); c.route("**/tiles.openfreemap.org/**", lambda r: r.abort())
+    q.goto(B); q.evaluate("navigator.serviceWorker.ready.then(()=>1)"); q.reload(); q.wait_for_function("navigator.serviceWorker.controller!==null")
+    q.click("#pal")
+    q.wait_for_function("Promise.all(['js','css'].map(x=>caches.match('lib/maplibre-gl-5.24.2.'+x))).then(a=>a.every(Boolean))", timeout=15000); c.close()
+
+
+for f in [pusto, kopia, mapaoff]:
     f(); print(" ", f.__name__, "ok")

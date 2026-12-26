@@ -1,6 +1,6 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
 const V = "paliwo-24";
-/* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
+/* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się i zapisuje z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
   "app.js", "stan.js", "pobyt.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js", "de.js", "nk.js",
@@ -19,5 +19,12 @@ self.addEventListener("fetch", e => {
   const root = [new URL("./", location).pathname, new URL("index.html", location).pathname].includes(new URL(e.request.url).pathname);
   if (e.request.mode === "navigate" && !root) return;
   const key = root ? "./" : e.request;
-  e.respondWith(caches.open(V).then(c => c.match(key)).then(m => m || fetch(e.request)));
+  e.respondWith(caches.open(V).then(async c => {
+    const m = await c.match(key);
+    if (m) return m;
+    const r = await fetch(e.request);
+    /* biblioteka mapy nie jest w FILES (duża): zostaje po pierwszym pobraniu, więc mapa rusza też bez zasięgu */
+    if (r.status === 200 && new URL(e.request.url).pathname.includes("/lib/")) e.waitUntil(c.put(e.request, r.clone()));
+    return r;
+  }));
 });

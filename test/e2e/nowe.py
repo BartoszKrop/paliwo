@@ -89,6 +89,14 @@ def pasek_miesiecy():
     assert q.evaluate("(()=>{const r=document.querySelector('.mies').getBoundingClientRect(),b=document.querySelector('#mm').getBoundingClientRect();return b.left>=r.left&&b.right<=r.right+1})()")
     l.nth(1).click(); assert "Styczeń" in q.inner_text("#mm"); boki(q, "pasek miesięcy"); q.click("#mm"); assert q.is_visible("#dlg .tablica"); c.close()
 
+def skad_kwota():
+    """przejazd: rachunek w wierszach, wiersz prowadzi do pola, wynik liczy się na żywo"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] = [W("c3", "Laax", 9, "2027-03-03", sp=["me", "o"], fu={"km": 100, "l": 6, "p": 1.5})]
+    c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("[data-c=c3]"); txt = lambda: q.inner_text("#rach").replace("\xa0", " ")
+    assert "100 km" in txt() and "6 l/100 km, 6 l" in txt() and "1,50 €" in txt() and "2 osoby, po 4,50 €" in txt(), txt()
+    q.click("[data-r0=fk]"); assert q.evaluate("document.activeElement.id") == "fk"; q.keyboard.type("200"); assert "200 km" in txt() and q.input_value("#ca") == "18"
+    q.click("[data-r0=fp]"); assert q.is_visible("#fp"); boki(q, "rachunek"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota]:
     f(); print(" ", f.__name__, "ok")

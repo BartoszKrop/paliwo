@@ -507,3 +507,9 @@ a.btn{display:block;text-decoration:none}
 .slup .m,.slup .v{font-weight:800}
 .slup i{grid-column:1/-1;height:10px;border-radius:3px;background:var(--tablica)}
 .slup small{grid-column:1/-1;color:var(--szary)}
+/* rachunek przejazdu w wierszach */
+.rach:not(:empty){margin:8px 0 12px;background:var(--bialy);border-radius:10px;padding:0 12px}
+.rach button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 0;text-align:left}
+.rach button+button{border-top:1px solid var(--kreska)}
+.rach span{color:var(--szary);flex:none}
+.rach b{text-align:right;min-width:0;overflow-wrap:anywhere}

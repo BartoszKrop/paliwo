@@ -10,6 +10,7 @@ import { today, wn, okno, esc, inp, doZapisu, $, dlg, lb, fmt, cenaL, press } fr
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
 import { powtorz } from "./powtorz.js";
+import { rachunek } from "./rachunek.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
   sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, rate, kwoty,
@@ -47,6 +48,7 @@ export function rideForm(t, c) {
   okno({
     title: c ? _("Edytuj przejazd") : _("Przejazd"),
     body: `${c ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
+    <div class="rach" id="rach"></div>
     <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
       ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
@@ -131,6 +133,7 @@ export function rideForm(t, c) {
       p > 0 ? cenaL(p, _("{cu} za litr", { cu: esc(zl) })).replace("</sup>", `</sup><em>${esc(zl)}</em>`)
         : `<span class="cena brak" aria-hidden="true">–${J === "en" ? "." : ","}––</span>`}`;
     $("#ps0").textContent = skad();
+    rachunek($("#rach"), { km, l, p, a, cu, n: sel.size, skad: skad() });
     $("#cg0").hidden = !rodzaj && !(p > 0);
     $("#fkl").textContent = rt ? _("Km w jedną stronę") : _("Kilometry");
     $("#po").textContent = porownanie();
@@ -145,6 +148,16 @@ export function rideForm(t, c) {
     k.pokaz();
     /* znany kurs nie zajmuje miejsca, jest w wyświetlaczu */
     if (num($("#cr").value) > 0 && !szczegoly && !reczne.fr) $("#fr").hidden = true;
+  };
+  /* dotknięcie wiersza rachunku: popraw tę liczbę */
+  $("#rach").onclick = e => {
+    const id = e.target.closest("[data-r0]")?.dataset.r0;
+    if (!id) return;
+    if (id === "fp") { szczegoly = true; sum(); }
+    const el = id === "cq" ? $("#cq button") : $("#" + id);
+    el.scrollIntoView({ block: "center" });
+    el.focus({ preventScroll: true });
+    el.select?.();
   };
   /* kwota = kilometry × spalanie × cena, chyba że wpisano ją ręcznie */
   const policz = () => {

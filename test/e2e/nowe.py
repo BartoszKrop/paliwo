@@ -144,6 +144,14 @@ def zwarty():
         assert q.evaluate(MALE) == [], (adres, klik, q.evaluate(MALE))
     assert q.evaluate("getComputedStyle(document.documentElement).fontSize") == "14.4px" and q.eval_on_selector("#cw", "e=>parseFloat(getComputedStyle(e).fontSize)") >= 16; c.close()
 
+def podwojny_wpis():
+    """ta sama kwota, waluta i dzień: pytanie z tamtym wpisem; można nie dodawać albo dodać drugi raz"""
+    c, q = bl_telefon(POBYT); q.add_init_script("window.__dubel=false"); q.goto(B + "#t1"); n = lambda: len(S_(q)["trips"][0]["costs"])
+    def wpisz():
+        q.click("#ad"); q.click("[data-k0=Parking]"); q.fill("#ca", "30"); q.fill("#cd", "2027-03-10") if q.is_visible("#cd") else (q.click("#db"), q.fill("#cd", "2027-03-10")); q.click("#dlg .pri")
+    wpisz(); assert n() == 2 and "Zakupy" in q.inner_text("#dlg2"); boki(q, "dubel"); q.click("#dd0"); q.wait_for_selector("#dlg", state="hidden"); assert n() == 2
+    q.wait_for_timeout(250); wpisz(); q.click("#dd1"); q.wait_for_selector("#dlg", state="hidden"); assert n() == 3; c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis]:
     f(); print(" ", f.__name__, "ok")

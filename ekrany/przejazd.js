@@ -89,7 +89,7 @@ export function rideForm(t, c) {
       if (!o.sp.length) return _("Zaznacz, kto jedzie");
       o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
       S.fuel = { l };
-      zapiszKoszt(t, o);
+      return zapiszKoszt(t, o);
     }
   });
   /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */

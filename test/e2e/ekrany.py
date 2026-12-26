@@ -15,6 +15,8 @@ with P() as p:
         c.add_init_script("addEventListener('DOMContentLoaded',()=>document.head.insertAdjacentHTML('beforeend','<style>.postoj,.dzien{content-visibility:visible!important}</style>'))")
         # starsze testy wypełniają pola w ustawieniach od razu, więc sekcje otwierają się same (zwinięcie sprawdza nowe.py)
         c.add_init_script("new MutationObserver(()=>window.__rozwin!==false&&document.querySelectorAll('#dlg details.ust:not([data-rozw])').forEach(d=>{d.dataset.rozw=1;d.open=true})).observe(document,{subtree:true,childList:true})")
+        # starsze testy dodają te same wpisy po dwa razy: na pytanie o dubel odpowiada samo „Dodaj drugi raz” (pytanie sprawdza nowe.py)
+        c.add_init_script("new MutationObserver(()=>window.__dubel!==false&&document.querySelector('#dlg2[open] #dd1')?.click()).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['open']})")
         q=c.new_page(); q.on("pageerror",lambda e:errs.append(str(e))); q.on("console",lambda m:m.type=="error" and errs.append(m.text)); return c,q
     def boki(q,gdzie):
         w=q.evaluate("innerWidth"); assert q.evaluate("document.documentElement.scrollWidth")<=w,gdzie

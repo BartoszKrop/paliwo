@@ -2,6 +2,9 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Taki wpis już jest": "This entry already exists",
+    "To to samo, nie dodawaj": "Same one, don't add",
+    "Dodaj drugi raz": "Add again",
     "niepołączone": "not connected",
     "bez kluczy": "no keys",
     "Spalanie": "Fuel use",
@@ -360,6 +363,9 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Taki wpis już jest": "Diesen Eintrag gibt es schon",
+    "To to samo, nie dodawaj": "Derselbe, nicht hinzufügen",
+    "Dodaj drugi raz": "Noch einmal hinzufügen",
     "niepołączone": "nicht verbunden",
     "bez kluczy": "keine Schlüssel",
     "Spalanie": "Verbrauch",

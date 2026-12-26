@@ -3,7 +3,7 @@ import { CUR, num, r2 } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { dzien, nowsze, jazda, kogo, wybrany, kolejno, nowyWpis } from "../pobyt.js";
 import { S, KEY, T, save, nowi, ustawNowych } from "../stan.js";
-import { today, inp, esc, lb, $, fmt, dopasuj, uid, dlg, toast, tarcza, press, nm } from "../ui.js";
+import { today, inp, esc, lb, $, fmt, dopasuj, uid, dlg, dlg2, okno2, toast, tarcza, press, nm, wn } from "../ui.js";
 import { kafel } from "./osoby.js";
 
 export const opts = (list, sel) => list.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${k}</option>`).join("");
@@ -92,8 +92,20 @@ export function usunKoszt(t, c) {
   toast(jazda(c) ? _("Przejazd usunięty") : _("Wydatek usunięty"), _("Cofnij"),
     () => { const x = T(t.id); if (x && !x.costs.some(y => y.id === c.id)) { x.costs.splice(i, 0, c); save(); } });
 }
-/* zapis wpisu razem z osobami, które się w nim pojawiły */
-export function zapiszKoszt(t, o) {
+/* nowy wpis o tej samej kwocie, walucie i dniu co inny: najpierw pytanie, czy to nie ten sam. po() woła się po zapisie.
+   Zwraca null, gdy pyta (okno wpisu zostaje pod pytaniem) */
+export function zapiszKoszt(t, o, po) {
+  const l = T(t.id).costs, jest = !l.some(c => c.id === o.id) && l.find(c => c.dt === o.dt && c.cu === o.cu && Math.round(c.a * 100) === Math.round(o.a * 100));
+  if (!jest) { dopisz(t, o); po?.(); return; }
+  okno2(_("Taki wpis już jest"), `<div class="row"><span class="m">${esc(wn(jest.w))}<small>${esc(dzien(jest.dt))}, ${_("płaci {kto}", { kto: esc(nm(jest.by)) })}</small></span><span class="v">${
+    fmt(Math.round(jest.a * 100), jest.cu)}</span></div><div class="dubel"><button type="button" class="btn pri" id="dd0">${_("To to samo, nie dodawaj")}</button><button type="button" class="btn" id="dd1">${
+    _("Dodaj drugi raz")}</button></div>`);
+  const zamknij = () => { dlg2.close(); dlg.close(); };
+  $("#dd0").onclick = zamknij;
+  $("#dd1").onclick = () => { dopisz(t, o); zamknij(); po?.(); };
+  return null;
+}
+function dopisz(t, o) {
   const x = T(t.id), i = x.costs.findIndex(c => c.id === o.id);
   for (const p of new Set([...kogo(o), o.by])) {
     const n = nowi.find(y => y.id === p);

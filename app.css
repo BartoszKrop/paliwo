@@ -531,3 +531,4 @@ a.btn{display:block;text-decoration:none}
 .odsl [data-a=u]{background:var(--czerwony);border-color:var(--czerwony);color:#fff}
 .duchy{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
 .duchy>.para{background:var(--tlo)}
+.dubel{display:grid;gap:8px;margin-top:14px}

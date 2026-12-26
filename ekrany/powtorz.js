@@ -59,10 +59,9 @@ export function powtorz(t, box, { start, rodzaj, nieUda }) {
       id: uid(), w: c.w, a: v.a, cu: v.cu, dt: today(), by: c.by, at: Date.now(), ...(v.fr ? { fr: v.fr } : {}),
       sp: [...c.sp], fu: { ...c.fu, p: v.p }
     };
-    b.closest("dialog").close();
-    S.fuel = { l: c.fu.l };
-    zapiszKoszt(t, o);
-    toast(_("Dodano") + ": " + wn(o.w) + ", " + fmt(Math.round(o.a * 100), o.cu), _("Cofnij"),
+    const okno = b.closest("dialog"), po = () => toast(_("Dodano") + ": " + wn(o.w) + ", " + fmt(Math.round(o.a * 100), o.cu), _("Cofnij"),
       () => { const x = T(t.id); if (x) { x.costs = x.costs.filter(y => y.id !== o.id); save(); } });
+    S.fuel = { l: c.fu.l };
+    if (zapiszKoszt(t, o, po) !== null) okno.close();
   };
 }

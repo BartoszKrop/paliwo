@@ -67,7 +67,7 @@ export function costForm(t, c) {
         o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(fu && fu.c && o.w === c.w ? { c: fu.c } : {}) };
         S.fuel = { l };
       }
-      zapiszKoszt(t, o);
+      return zapiszKoszt(t, o);
     }
   });
   const isFuel = () => PAL.test(nazwa()) || !!(fu && nazwa() === c.w), ca = $("#ca");

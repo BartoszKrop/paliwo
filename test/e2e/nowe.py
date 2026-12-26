@@ -66,6 +66,15 @@ def rozlicz_miesiac():
     assert len(s) == 2 and {x["m"] for x in s} == {"2027-03"} and q.locator("#rz").count() == 0 and "Miesiąc rozliczony" in q.inner_text("#app")
     q.click("#toast button"); assert S_(q)["trips"][0]["settle"] == [] and q.is_visible("#rz"); boki(q, "rozlicz"); c.close()
 
+def ceny_bez_sieci():
+    """lista cen pamięta stacje w telefonie i bez sieci pokazuje je z godziną; Tankerkönig nie jest zapisywany"""
+    c, q = bl_telefon(POBYT, sw="block"); c.add_init_script("localStorage['paliwo.ceny']=JSON.stringify({rodzaj:'p',miejsce:{n:'Feldkirch',lat:47.24,lng:9.6}})")
+    stacja = [{"name": "Shell", "location": {"latitude": 47.24, "longitude": 9.6, "city": "Feldkirch", "address": "A 1"}, "distance": 1, "open": True, "prices": [{"amount": 1.619}]}]
+    c.route("https://api.e-control.at/**", lambda r: r.fulfill(json=stacja)); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja")
+    assert q.locator("#pw").count() == 0 and "Shell" in q.evaluate("localStorage['paliwo.lista']"); q.close()
+    c.unroute("https://api.e-control.at/**"); c.route("https://api.e-control.at/**", lambda r: r.abort())
+    q = c.new_page(); q.goto(B); q.click("#pal"); q.wait_for_selector(".stacja"); assert "Zapamiętane ceny, dziś o 10:00" in q.inner_text("#pw"); boki(q, "stare ceny"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci]:
     f(); print(" ", f.__name__, "ok")

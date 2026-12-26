@@ -135,7 +135,7 @@ export function podepnijCzynnosci(M) {
     else if (b.id === "m-uzyj") {
       const s = M.wybrana;
       oddaj(M, s.cena, s.cu,
-        s.n + (s.m && !s.n.toLowerCase().includes(s.m.toLowerCase()) ? ", " + s.m : "") + ", " + (stara(s) || s.dz ? kiedyS(s) : dni(s.at) ? kiedy(s.at) : t("dziś")));
+        s.n + (s.m && !s.n.toLowerCase().includes(s.m.toLowerCase()) ? ", " + s.m : "") + ", " + (stara(s) || s.dz ? kiedyS(s) : dni(s.at) || !navigator.onLine ? kiedy(s.at) : t("dziś")));
     }
     else if (b.id === "m-zm") { M.wpis = true; rysujListe(M); sel("#m-cena").select(); sel("#m-form").scrollIntoView({ block: "nearest" }); }
     else if (b.id === "m-us") { zapiszCene(M.wybrana, M.rodzaj, 0); M.wybrana = { ...M.wybrana, cena: null, moja: false, cu: "", eur: 0 }; poCenie(M); }

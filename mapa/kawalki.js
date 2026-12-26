@@ -14,7 +14,7 @@ export const wierszS = (s, naj, opis, zl) =>
     s.eur ? cenaE(s.eur) : `<span class="cena">${esc(li(s.cena))} ${esc(s.cu)}</span>`}</button></div>`;
 export const zrodlo = s =>
   [s.moja ? `<em>${t("Twoja cena")}, ${kiedy(s.at)}</em>`
-    : stara(s) ? `<em>${s.dz ? t("cena z {d}", { d: kiedyS(s) }) : t("cena {k}", { k: kiedy(s.at) })}</em>` : s.otwarte === false ? t("zamknięte") : "",
+    : stara(s) || (s.at && !navigator.onLine) ? `<em>${s.dz ? t("cena z {d}", { d: kiedyS(s) }) : t("cena {k}", { k: kiedy(s.at) })}</em>` : s.otwarte === false ? t("zamknięte") : "",
     s.cu && s.cu !== "EUR" && s.eur ? `${li(s.cena.toFixed(2))}\u00a0${esc(s.cu)}` : ""];
 export const sredniaE = (M, k) => { const x = M.sr && M.sr[k]; return x && x[M.rodzaj] ? x[M.rodzaj] * kursTeraz(x.cu) : 99; };
 export const krajW = (M, k, pod, sam) => {

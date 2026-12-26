@@ -3,6 +3,7 @@ import { stacjeDE, klucz as kluczDE } from "../de.js";
 import { stacjeNK, klucz as kluczNK, NK } from "../nk.js";
 import { granice, krajPunktu } from "../droga.js";
 import { t as _ } from "../jezyk.js";
+import { kiedy } from "../mapa/format.js";
 import * as ceny from "../stacje.js";
 import { esc, okno2, $, dlg2, dlg, lb, cenaL, date, press, inp } from "../ui.js";
 import { IK } from "../znaki.js";
@@ -11,13 +12,22 @@ import { podpowiadaj, kursCHF } from "./miejsca.js";
 const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "B", LU: "L", SE: "S", ES: "E", LI: "FL" };
 const naklejka = k => `<span class="naklejka" aria-hidden="true">${esc(NAKLEJKA[k] || k)}</span>`;
 const zew = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
-const swiezeStacje = new Map();
+/* stacje z listy zostają w telefonie na tydzień, żeby były bez zasięgu; danych Tankerkönig nie wolno zapisywać, te żyją tylko w karcie */
+const LISTA = "paliwo.lista", swiezeStacje = new Map();
+const zapisane = () => { try { return JSON.parse(localStorage.getItem(LISTA)) || []; } catch { return []; } };
+const zachowaj = x => {
+  const l = [x, ...zapisane().filter(y => y.k !== x.k && Date.now() - y.kiedy < 7 * 864e5)].slice(0, 8);
+  try { localStorage.setItem(LISTA, JSON.stringify(l)); } catch {}
+};
+/* ostatnie zapamiętane dla tego miejsca; „Blisko mnie” rzadko trafia w ten sam punkt, więc liczy się też punkt do ok. 2 km */
+const pamietane = (m, rodzaj, k) => swiezeStacje.get(k) || zapisane().find(x => x.k === k)
+  || zapisane().find(x => { const [lat, lng, r] = x.k.split(","); return r === rodzaj && Math.hypot(lat - m.lat, (lng - m.lng) * 0.68) < 0.018; });
 /* czyje ceny dla tego miejsca: Niemcy z Tankerkönig, dalej nakordoni, a bez klucza i w pozostałych krajach Austria */
 const zrodloDla = async m => {
   const austria = { pytaj: ceny.stacje, obce: false };
   if (!kluczDE() && !kluczNK()) return austria;
   const k = krajPunktu(await granice().catch(() => ({})), [m.lng, m.lat]);
-  if (k === "DE" && kluczDE()) return { pytaj: stacjeDE, obce: true };
+  if (k === "DE" && kluczDE()) return { pytaj: stacjeDE, obce: true, nietrwale: true };
   return NK[k] && kluczNK() ? { pytaj: (lat, lng, r) => stacjeNK(lat, lng, r, k), obce: true } : austria;
 };
 /* uzyj(cena, waluta, skąd): tylko gdy okno otwarto z wpisu; cel = miejsce wybrane w przejeździe */
@@ -36,7 +46,7 @@ function pricesForm(uzyj, cel) {
       zew("https://www.openstreetmap.org/copyright", "OpenStreetMap")}</p>`);
   const ps = $("#ps"), pe = $("#pe"), pl = $("#pl"), pk = $("#pk"), pm = $("#pm"),
     wez = d => { uzyj(+d.u, d.cu, d.n); dlg2.close(); document.querySelectorAll("dialog[open]").forEach(x => x !== dlg && x.close()); };
-  const pylon = (l, obce) => {
+  const pylon = (l, obce, stare) => {
     const z = l.filter(s => s.cena), bez = l.length - z.length, blisko = Math.min(...l.map(s => s.km ?? 0)), naj = z.find(s => s.otwarte !== false) || z[0];
     if (!l.length || blisko > 40) return `<p class="pusto">${obce ? _("W pobliżu nie ma stacji") : _("W pobliżu nie ma austriackich stacji")}</p>`;
     if (!z.length) return `<p class="pusto">${_("Żadna stacja w pobliżu nie podała ceny")}</p>`;
@@ -47,29 +57,37 @@ function pricesForm(uzyj, cel) {
       <div class="akcje" hidden><p>${esc([s.adres, s.m].filter(Boolean)
         .join(", "))}</p><div class="acts"><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${+s.lat},${+s.lng}" target="_blank" rel="noopener noreferrer">${_("Nawiguj")}</a>${
         uzyj ? `<button type="button" class="btn pri" data-u="${+s.cena}" data-cu="${s.cu || "EUR"}" data-n="${
-          esc(s.n + (s.m && !s.n.toLowerCase().includes(s.m.toLowerCase()) ? ", " + s.m : "") + ", " + _("dziś"))}">${_("Użyj ceny")}</button>` : ""
+          esc(s.n + (s.m && !s.n.toLowerCase().includes(s.m.toLowerCase()) ? ", " + s.m : "") + ", " + (stare || _("dziś")))}">${_("Użyj ceny")}</button>` : ""
         }</div></div></div>`).join("")
       }</div>${bez ? `<p class="bez">${_("+{n} bez ceny", { n: bez })}</p>` : ""}`;
   };
   const wczytaj = async () => {
     if (!miejsce || !rodzaj) return void (pl.innerHTML = "");
     const my = ++seq, k = [miejsce.lat, miejsce.lng, rodzaj].join();
-    let x = swiezeStacje.get(k);
+    let x = swiezeStacje.get(k), zPamieci = false;
     if (!x || Date.now() - x.kiedy > 6e5) {
       pl.innerHTML = `<p class="pusto">${_("Szukam stacji…")}</p>`;
       try {
         const z = await zrodloDla(miejsce);
-        x = { ...(await z.pytaj(miejsce.lat, miejsce.lng, rodzaj)), obce: z.obce };
+        x = { kiedy: Date.now(), ...(await z.pytaj(miejsce.lat, miejsce.lng, rodzaj)), k, obce: z.obce };
         swiezeStacje.set(k, x);
+        if (!z.nietrwale) zachowaj(x);
       }
       catch (e) {
         if (my !== seq || !pl.isConnected) return;
-        pl.innerHTML = `<div class="pusto"><p>${esc(e.message)}</p><button type="button" class="btn maly" id="pj2">${_("Spróbuj ponownie")}</button></div>`;
-        $("#pj2").onclick = wczytaj;
-        return;
+        x = pamietane(miejsce, rodzaj, k);
+        zPamieci = !!x;
+        if (!x) {
+          pl.innerHTML = `<div class="pusto"><p>${esc(e.message)}</p><button type="button" class="btn maly" id="pj2">${_("Spróbuj ponownie")}</button></div>`;
+          $("#pj2").onclick = wczytaj;
+          return;
+        }
       }
     }
-    if (my === seq && pl.isConnected) pl.innerHTML = pylon(x.l, x.obce);
+    if (my !== seq || !pl.isConnected) return;
+    /* stara cena nie udaje dzisiejszej: nad listą i we wpisie widać, z kiedy jest */
+    const stare = zPamieci || !navigator.onLine ? kiedy(x.kiedy) : "";
+    pl.innerHTML = (stare ? `<p class="od" id="pw">${_("Zapamiętane ceny, {kiedy}", { kiedy: esc(stare) })}</p>` : "") + pylon(x.l, x.obce, stare);
   };
   const srednie = () => {
     if (!kraje || !rodzaj) return;

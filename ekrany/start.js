@@ -20,7 +20,7 @@ const ekipaS = t => {
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
-const WERSJA = 23;
+const WERSJA = 24;
 export function home() {
   ustawWidok({});
   pasek("#E6EAEB");

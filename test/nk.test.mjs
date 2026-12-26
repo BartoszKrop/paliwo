@@ -24,6 +24,16 @@ test("Polska: klucz w nagłówku, nie w adresie; odrzucony nie jest ponawiany", 
   await assert.rejects(stacjeNK(50, 19, "d", "PL"), /klucza/);
   assert.equal(ile, 2);
 });
+test("403: powód od nakordoni, klucz zostaje, inne kraje działają", async () => {
+  let ile = 0;
+  zapiszKlucz("trzeci-klucz");
+  globalThis.fetch = async u => { ile++; return u.includes("lat=52") ? { status: 403, json: async () => ({ ok: false, error: { code: "market_not_allowed", message: "PL" } }) }
+    : { status: 200, json: async () => ({ ok: true, data: { stations: [] } }) }; };
+  await assert.rejects(stacjeNK(52, 21, "d", "PL"), /market_not_allowed: PL/);
+  await assert.rejects(stacjeNK(52.5, 21, "d", "PL"), /market_not_allowed/);
+  assert.equal(ile, 1);
+  assert.deepEqual((await stacjeNK(47, 8, "d", "CH")).l, []);
+});
 test("waluta i paliwo wg kraju", () => {
   const e10 = { lat: 50, lng: 14, prices: { e10: { price: 36.9, currency: "CZK" } } };
   assert.equal(czytajNK([e10], "p", "CZ")[0].cena, 36.9);

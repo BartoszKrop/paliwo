@@ -1,6 +1,6 @@
 /* Lista cen paliw (pricesForm) i wejście do mapy (mapaPaliw, która doczytuje mapa/mapa.js dopiero przy otwarciu). */
 import { stacjeDE, klucz as kluczDE } from "../de.js";
-import { stacjePL, klucz as kluczPL } from "../pl.js";
+import { stacjeNK, klucz as kluczNK, NK } from "../nk.js";
 import { granice, krajPunktu } from "../droga.js";
 import { t as _ } from "../jezyk.js";
 import * as ceny from "../stacje.js";
@@ -12,11 +12,13 @@ const NAKLEJKA = { AT: "A", DE: "D", IT: "I", SI: "SLO", HU: "H", FR: "F", BE: "
 const naklejka = k => `<span class="naklejka" aria-hidden="true">${esc(NAKLEJKA[k] || k)}</span>`;
 const zew = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`;
 const swiezeStacje = new Map();
-/* czyje ceny dla tego miejsca: Niemcy i Polska tylko z kluczem, reszta to Austria */
+/* czyje ceny dla tego miejsca: Niemcy z Tankerkönig, dalej nakordoni, a bez klucza i w pozostałych krajach Austria */
 const zrodloDla = async m => {
-  if (!kluczDE() && !kluczPL()) return "AT";
+  const austria = { pytaj: ceny.stacje, obce: false };
+  if (!kluczDE() && !kluczNK()) return austria;
   const k = krajPunktu(await granice().catch(() => ({})), [m.lng, m.lat]);
-  return (k === "DE" && kluczDE()) || (k === "PL" && kluczPL()) ? k : "AT";
+  if (k === "DE" && kluczDE()) return { pytaj: stacjeDE, obce: true };
+  return NK[k] && kluczNK() ? { pytaj: (lat, lng, r) => stacjeNK(lat, lng, r, k), obce: true } : austria;
 };
 /* uzyj(cena, waluta, skąd): tylko gdy okno otwarto z wpisu; cel = miejsce wybrane w przejeździe */
 function pricesForm(uzyj, cel) {
@@ -24,7 +26,7 @@ function pricesForm(uzyj, cel) {
   if (cel) miejsce = { n: cel.n, lat: cel.lat, lng: cel.lng };
   okno2(_("Ceny paliw"),
     `<div class="rodzaj paliwa" id="pr" role="group" aria-label="${_("Paliwo")}"><button type="button" data-y="p" aria-pressed="false"><b>${_("Benzyna")}</b></button><button type="button" data-y="d" aria-pressed="false"><b>${_("Diesel")}</b></button></div>
-    <div id="pc"><h3>${kluczDE() || kluczPL() ? _("Stacje w pobliżu") : _("Stacje w Austrii")}</h3>
+    <div id="pc"><h3>${kluczDE() || kluczNK() ? _("Stacje w pobliżu") : _("Stacje w Austrii")}</h3>
     <div class="ln szukaj"><input class="in" id="pm" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="${_("Miejscowość")}" aria-label="${_("Miejscowość")}" value="${esc(miejsce && !miejsce.tu
       ? miejsce.n : "")}"><button type="button" class="btn" id="pt" aria-pressed="${!!(miejsce && miejsce.tu)}">${IK.tutaj}<span>${_("Blisko mnie")}</span></button></div>
     <div id="ps"></div><div class="err" id="pe" role="alert"></div><div id="pl" aria-live="polite"></div>
@@ -57,7 +59,7 @@ function pricesForm(uzyj, cel) {
       pl.innerHTML = `<p class="pusto">${_("Szukam stacji…")}</p>`;
       try {
         const z = await zrodloDla(miejsce);
-        x = { ...(await ({ DE: stacjeDE, PL: stacjePL }[z] || ceny.stacje)(miejsce.lat, miejsce.lng, rodzaj)), obce: z !== "AT" };
+        x = { ...(await z.pytaj(miejsce.lat, miejsce.lng, rodzaj)), obce: z.obce };
         swiezeStacje.set(k, x);
       }
       catch (e) {

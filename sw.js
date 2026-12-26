@@ -1,9 +1,9 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-22";
+const V = "paliwo-23";
 /* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
-  "app.js", "stan.js", "pobyt.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js", "de.js", "pl.js",
+  "app.js", "stan.js", "pobyt.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js", "de.js", "nk.js",
   "miejsca.js", "mountained.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "ui.js", "znaki.js", "paragon.js",
   "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/pola.js",
   "ekrany/przejazd.js", "ekrany/start.js", "ekrany/widok.js", "ekrany/wydatek.js", "ekrany/wyjazd.js", "ekrany/wyslij.js",

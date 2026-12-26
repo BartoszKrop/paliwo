@@ -1,7 +1,7 @@
 /* Zakładka „W okolicy”: dopytaj(M) i obszar(M) pobierają ceny i stacje po ruchu mapy, okolica(M) zwraca listę. */
 import { klucze, daneObszar } from "../dane.js";
 import { stacjeDE, klucz as kluczDE } from "../de.js";
-import { stacjePL, klucz as kluczPL } from "../pl.js";
+import { stacjeNK, klucz as kluczNK, NK } from "../nk.js";
 import { krajPunktu, osmObszar, odl } from "../droga.js";
 import { t, ile } from "../jezyk.js";
 import { stacje } from "../stacje.js";
@@ -23,11 +23,11 @@ const okr = x => Math.round(x * 20) / 20;
 /* zwraca true, gdy odpowiedź jest (świeża albo z pamięci) */
 export async function komorka(M, lat, lng) {
   const a = okr(lat), b = okr(lng), r = M.rodzaj, k = r + a + "," + b, x = KOMORKI.get(k);
-  const kraj = M.gr ? krajPunktu(M.gr, [lng, lat]) : "", de = kraj === "DE" && kluczDE(), pl = kraj === "PL" && kluczPL();
-  if (!de && !pl && !blisko(M, a, b)) return true;
+  const kraj = M.gr ? krajPunktu(M.gr, [lng, lat]) : "", de = kraj === "DE" && kluczDE(), nk = !de && NK[kraj] && kluczNK();
+  if (!de && !nk && !blisko(M, a, b)) return true;
   if (x && (x.p || Date.now() - x.at < (x.zle ? 3e4 : SWIEZE))) return x.p || !x.zle;
-  const pytaj = de ? stacjeDE(lat, lng, r) : pl ? kurs("PLN").then(() => stacjePL(lat, lng, r)) : stacje(a, b, r);
-  const p = pytaj.then(({ l, kiedy }) => { poznaj(r, l, de || pl ? kiedy : Date.now(), de ? "DE" : pl ? "PL" : "AT"); KOMORKI.set(k, { at: Date.now() }); return true; },
+  const pytaj = de ? stacjeDE(lat, lng, r) : nk ? kurs(NK[kraj][0]).then(() => stacjeNK(lat, lng, r, kraj)) : stacje(a, b, r);
+  const p = pytaj.then(({ l, kiedy }) => { poznaj(r, l, de || nk ? kiedy : Date.now(), de || nk ? kraj : "AT"); KOMORKI.set(k, { at: Date.now() }); return true; },
     () => { KOMORKI.set(k, { at: Date.now(), zle: true }); return false; });
   KOMORKI.set(k, { p });
   return p;

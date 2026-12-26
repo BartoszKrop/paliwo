@@ -37,7 +37,7 @@ export function stacjaH(M) {
     tresc: `${x ? `<div class="m-cena${s.moja ? " moja" : ""}"><div>${s.eur ? cenaE(s.eur) : `<span class="cena">${li(s.cena)}</span>`
     }<i aria-hidden="true">${s.eur ? "€" : esc(s.cu)}</i></div><p>${
       s.moja ? `${IK.edytuj}<span>${t("Twoja cena z pylonu")}, ${kiedy(s.at)}${s.cu !== "EUR" ? `, ${li(s.cena.toFixed(3))}\u00a0${esc(s.cu)}` : ""}</span>`
-        : `<span>${s.dz ? `${ZRODLO[s.kraj] || t("Dane publiczne")}, ${t("cena z {d}", { d: kiedyS(s) })}` : `${s.kraj === "DE" ? "Tankerkönig" : s.kraj === "PL" ? "nakordoni.eu" : "E-Control"}, ${kiedy(s.at)}`}${
+        : `<span>${s.dz ? `${ZRODLO[s.kraj] || t("Dane publiczne")}, ${t("cena z {d}", { d: kiedyS(s) })}` : `${s.zr || (s.kraj === "DE" ? "Tankerkönig" : "E-Control")}, ${kiedy(s.at)}`}${
         dni(s.at) || s.otwarte == null ? "" : ", " + (s.otwarte ? t("otwarte") : t("teraz zamknięte"))}</span>`}</p></div>` : ""}
       ${oc ? `<div class="m-ocena${s.poz < 0 ? " tanio" : ""}"><b>${oc[0]}</b><p>${oc[1]}</p></div>`
         : x ? "" : `<p class="m-fakt">${t("Nie ma aktualnej ceny tej stacji.")}</p>`

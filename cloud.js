@@ -90,6 +90,8 @@ export const versions = () => rpc("wersje_lista", { kod: C.kod });
 export const version = async rev => readBackup(JSON.stringify(await rpc("wersja", { kod: C.kod, ktora: rev })));
 export function init(o) {
   ({ get, busyUI, onState } = o);
+  /* pusty telefon po nieudanym odczycie to nie są skasowania: zapomnij wspólny stan i pobierz bazę od nowa */
+  if (o.odNowa && C) { C = { kod: C.kod, rev: 0, base: null }; keep(); }
   /* kopia: inaczej zmiany w apce zmieniałyby też „ostatni wspólny stan” i wyglądały na już zapisane */
   put = d => o.put(JSON.parse(JSON.stringify(d)));
   addEventListener("online", sync);

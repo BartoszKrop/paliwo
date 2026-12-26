@@ -7,8 +7,12 @@ import { toast, osoby, uid } from "./ui.js";
 
 export const KEY = "paliwo.v1";
 export let S = { app: "paliwo", ppl: [], trips: [], fuel: {}, rates: {} };
+export let uszkodzone = false; /* zapisu w telefonie nie dało się odczytać: apka startuje pusta */
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); }
-catch { try { localStorage.setItem(KEY + ".uszkodzone", localStorage.getItem(KEY)); } catch {} }
+catch {
+  uszkodzone = true;
+  try { localStorage.setItem(KEY + ".uszkodzone", localStorage.getItem(KEY)); } catch {}
+}
 export const ustawS = x => { S = x; }; /* podmiana całości: druga karta, wczytana kopia */
 export let trwale = true; /* czy ostatni stan jest zapisany w telefonie */
 export function utrwal() {

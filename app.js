@@ -5,7 +5,7 @@ import { status } from "./ekrany/start.js";
 import { przejdz, render } from "./ekrany/widok.js";
 import { t as _ } from "./jezyk.js";
 import * as mt from "./mountained.js";
-import { KEY, ustawS, data, S, utrwal, ustawNowych } from "./stan.js";
+import { KEY, ustawS, data, S, utrwal, ustawNowych, uszkodzone } from "./stan.js";
 import { komunikat, dlg, wolne, gdyWolne } from "./ui.js";
 
 const zamknijOkna = () => [...document.querySelectorAll("dialog[open]")].reverse().forEach(d => d.close());
@@ -17,7 +17,12 @@ mt.init(appMt);
 const wrocil = mt.powrot();
 render();
 wrocil.then(x => x && komunikat(_("Połączono z Mountained")), e => komunikat(e.message));
+if (uszkodzone) {
+  mt.zapomnij();
+  komunikat(_("Nie udało się odczytać danych w telefonie"));
+}
 cloud.init({
+  odNowa: uszkodzone,
   get: data,
   put: d => {
     /* usunięte albo odłączone na innym telefonie nie może tu wrócić z Mountained */

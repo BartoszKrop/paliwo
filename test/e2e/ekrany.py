@@ -17,7 +17,7 @@ with P() as p:
         # nic nie wystaje, także w oknie, które samo przycina
         z=q.evaluate("""()=>[...document.querySelectorAll('#app *,dialog[open] *')].filter(e=>{const r=e.getBoundingClientRect();return !e.closest('.sr')&&!e.closest('svg')&&r.width&&(r.right>innerWidth+.5||r.left<-.5)}).map(e=>e.tagName+'.'+e.className+' '+e.textContent.slice(0,30))""")
         assert not z,(gdzie,z)
-    PLIKI=["wyjazd","pobyt","ceny","mountained","start","jezyki"]; wyb=sys.argv[1:] or PLIKI; assert set(wyb)<=set(PLIKI),PLIKI
+    PLIKI=["wyjazd","pobyt","ceny","mountained","start","jezyki","bledy"]; wyb=sys.argv[1:] or PLIKI; assert set(wyb)<=set(PLIKI),PLIKI
     if "start" in wyb and "pobyt" not in wyb: wyb=["pobyt"]+wyb # start.py korzysta z atrap trasy z pobyt.py
     for plik in wyb: t0=time.time(); exec(open(__file__.replace("ekrany.py",plik+".py")).read()); print(plik,"ok,",round(time.time()-t0),"s",flush=True)
     # sieć jest w testach odcięta, więc błędy to tylko te z kodu

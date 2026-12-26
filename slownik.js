@@ -2,6 +2,7 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Nie udało się odczytać danych w telefonie": "Couldn’t read the data on this phone",
     "Nie udało się zapisać danych w telefonie": "Couldn’t save your data on this phone",
     "Dziś": "Today",
     "Ceny paliw": "Fuel prices",
@@ -344,6 +345,7 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Nie udało się odczytać danych w telefonie": "Die Daten auf diesem Telefon konnten nicht gelesen werden",
     "Nie udało się zapisać danych w telefonie": "Daten konnten am Handy nicht gespeichert werden",
     "Dziś": "Heute",
     "Ceny paliw": "Spritpreise",

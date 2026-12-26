@@ -1,0 +1,27 @@
+# Błędy z przeglądu zmian; uruchamia go ekrany.py (korzysta z b, B, telefon, boki, errs i json stamtąd)
+import datetime
+W = lambda i, w, a, dt, **k: {"id": i, "w": w, "a": a, "cu": "EUR", "dt": dt, "by": "me", "at": 1, "sp": ["me", "o"], **k}
+DANE = {"app": "paliwo", "ppl": [{"id": "o", "n": "Ola"}], "trips": [{"id": "t1", "name": "Vaduz", "cur": "EUR", "at": 1, "ppl": ["me", "o"], "costs": [W("c1", "Zakupy", 10, "2027-03-02")], "settle": []}]}
+
+
+def bl_telefon(dane=None, surowe=None, baza=None, sw="block", h=844, adres=""):
+    c, q = telefon(viewport={"width": 390, "height": h}, service_workers=sw, timezone_id="Europe/Berlin")
+    c.clock.set_fixed_time(datetime.datetime(2027, 3, 18, 10, 0)); q.set_default_timeout(6000)
+    wart = {"paliwo.v1": surowe if surowe is not None else json.dumps(dane if dane is not None else DANE)}
+    if baza: wart["paliwo.baza"] = json.dumps(baza)
+    q.add_init_script("if(!sessionStorage.raz){sessionStorage.raz=1;Object.entries(%s).forEach(([k,v])=>localStorage.setItem(k,v))}" % json.dumps(wart))
+    return c, q
+
+
+def pusto():
+    """uszkodzony zapis w telefonie nie może wyczyścić bazy"""
+    c, q = bl_telefon(surowe='{"app":"paliwo","ppl":[', baza={"kod": "testowykod1", "rev": 3, "base": DANE}); zapisy = []
+    c.route("**/rpc/paliwo_wczytaj", lambda r: r.fulfill(json=[{"rev": 3, "data": None if json.loads(r.request.post_data)["znana"] == 3 else DANE}]))
+    def zapisz(r): zapisy.append(json.loads(r.request.post_data)["dane"]); r.fulfill(json=4)
+    c.route("**/rpc/paliwo_zapisz", zapisz)
+    q.goto(B); q.wait_for_selector("text=Nie udało się odczytać danych w telefonie"); q.wait_for_selector(".tablica >> text=Vaduz"); q.wait_for_timeout(500)
+    assert all(z["trips"] for z in zapisy), zapisy; c.close()
+
+
+for f in [pusto]:
+    f(); print(" ", f.__name__, "ok")

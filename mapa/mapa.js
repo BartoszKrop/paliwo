@@ -36,7 +36,7 @@ export async function mapa({ rodzaj = "", dom, cel = null, zPrzejazdu = false, u
   d.id = "mapa";
   d.setAttribute("aria-labelledby", "m-t");
   d.innerHTML = SZKIELET;
-  (document.querySelector("#toast") || document.body.lastChild).before(d);
+  (document.querySelector("body>#toast") || document.body.lastChild).before(d);
   d.addEventListener("scroll", () => { d.scrollTop = 0; }); /* przewija się tylko lista; starsze Safari nie zna overflow: clip */
   d.showModal();
   const M = nowyStan(d, { rodzaj, dom, cel, zPrzejazdu, uzyj, lista, l100 });

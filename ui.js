@@ -37,13 +37,23 @@ export const tarcza = p => tarczaN(nm(p), p === "me" ? "me" : ppl().findIndex(x 
 
 /* ---------- komunikat ---------- */
 let tm, potem = () => {};
+const kom = $("#toast");
+/* otwarte okno blokuje wszystko poza sobą, więc komunikat przenosi się do najwyższego okna */
+let stos = []; /* otwarte okna w kolejności otwierania, czyli od spodu */
+function gdzieKomunikat() {
+  const otwarte = [...document.querySelectorAll("dialog[open]")];
+  stos = [...stos.filter(x => otwarte.includes(x)), ...otwarte.filter(x => !stos.includes(x))];
+  const d = stos[stos.length - 1] || document.body;
+  if (kom.parentNode !== d) d.append(kom);
+}
+new MutationObserver(gdzieKomunikat).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
 /* wiadomości z synchronizacji czekają, aż zamkniesz okno i zniknie „Cofnij” */
 const kolejka = [];
 let teraz = null;
 const dalej = () => { if (kolejka.length && wolne() && !$("#toast.on")) toast(...kolejka.shift()); potem(); };
 export function komunikat(...a) { kolejka.push(a); dalej(); }
 export function toast(msg, act, fn) {
-  const el = $("#toast"), hide = () => { el.className = ""; teraz = null; dalej(); };
+  const el = kom, hide = () => { el.className = ""; teraz = null; dalej(); };
   clearTimeout(tm);
   /* „Przywróć” nie ginie pod nowszą wiadomością */
   if (teraz && teraz[1] === _("Przywróć")) kolejka.unshift(teraz);
@@ -51,6 +61,7 @@ export function toast(msg, act, fn) {
   el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button">${esc(act)}</button>` : ""}`;
   if (act) el.lastChild.onclick = () => { teraz = null; fn(); hide(); };
   el.className = act ? "on act" : "on";
+  gdzieKomunikat();
   tm = setTimeout(hide, act === _("Przywróć") ? 12000 : act ? 6000 : 3000);
 }
 /* nic nie przerywa: okno zamknięte i nie ma „Cofnij” na ekranie */
@@ -63,15 +74,17 @@ export const dlg = $("#dlg");
 export const dlg2 = document.createElement("dialog");
 dlg2.id = "dlg2";
 dlg2.setAttribute("aria-labelledby", "dt2");
-$("#toast").before(dlg2);
+kom.before(dlg2);
 export function okno2(title, body) {
+  kom.remove(); /* nowa treść okna nie może zabrać ze sobą komunikatu */
   dlg2.innerHTML = `<div class="tresc"><div class="gora"><h2 id="dt2">${title}</h2><button type="button" class="ib" id="cx2" aria-label="${_("Zamknij")}">${IK.zamknij}</button></div>${body}</div>`;
   $("#cx2").onclick = () => dlg2.close();
   if (!dlg2.open) dlg2.showModal();
   dlg2.scrollTop = 0;
+  gdzieKomunikat();
 }
 dlg2.addEventListener("click", e => { if (e.target === dlg2) dlg2.close(); });
-dlg2.addEventListener("close", () => { if (!dlg2.open) dlg2.innerHTML = ""; dalej(); });
+dlg2.addEventListener("close", () => { if (!dlg2.open) { kom.remove(); dlg2.innerHTML = ""; gdzieKomunikat(); } dalej(); });
 /* mapa paliw to osobne okno: po nim też mogą ruszyć czekające wiadomości */
 document.addEventListener("close", e => { if (e.target !== dlg && e.target !== dlg2) dalej(); }, true);
 let dirty = false, skad = null;
@@ -85,6 +98,7 @@ export function zFokusem(app, f) {
 /* title i body to gotowy HTML; submit: tekst błędu, null = zostań, nic = zamknij; bez submit okno tylko pokazuje */
 export function okno({ title, body, foot = "", submit }) {
   if (!dlg.open) skad = klucz(document.activeElement);
+  kom.remove();
   dlg.innerHTML = `<form novalidate autocomplete="off"><div class="gora"><h2 id="dt">${title}</h2><button type="button" class="ib" id="cx" aria-label="${_("Zamknij")}">${IK.zamknij}</button></div>${body}<div class="stopka"><div class="err" id="er" role="alert"></div>${foot ? `<div class="acts">${foot}</div>` : ""}</div></form>`;
   $("#cx").onclick = () => dlg.close();
   const f = dlg.firstChild;
@@ -100,6 +114,7 @@ export function okno({ title, body, foot = "", submit }) {
   f.addEventListener("click", e => { if (e.target.closest("[aria-pressed]")) zmiana(); });
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+  gdzieKomunikat();
 }
 dlg.addEventListener("click", e => { if (e.target === dlg && !dirty) dlg.close(); });
 dlg.addEventListener("close", () => {

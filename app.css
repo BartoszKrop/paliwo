@@ -195,6 +195,8 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:1px}
 .postoj .m{flex:1 1 6rem;min-width:0;overflow-wrap:anywhere;padding-top:.15em}
 .postoj b{display:block;font-size:var(--f17);font-weight:700;line-height:1.2}
 .postoj:active .znak{transform:scale(.94)}
+/* długa historia: przeglądarka pomija wpisy poza ekranem */
+.postoj,.dzien{content-visibility:auto;contain-intrinsic-size:auto 68px}
 /* cały pobyt z każdym, pod drogą */
 .trasa:has(+.razem) .droga{padding-bottom:28px}
 .razem{position:relative;border-top:0;background:var(--bialy);padding:6px var(--bok) calc(var(--dol) + 5rem + 18px)}

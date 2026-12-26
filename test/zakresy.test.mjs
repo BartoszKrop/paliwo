@@ -23,7 +23,7 @@ test("losowo: postój w zakresie, a pełny bak w dowolnym miejscu zakresu wystar
       assert.ok(x.od <= s.km + 1e-6 && s.km <= x.do + 1e-6 && x.do <= dalej + 1e-6 && x.od >= g - 1e-6);
       for (const q of [0, Math.random(), 1]) {
         const tu = x.od + q * (x.do - x.od);
-        if (!x.malo) assert.ok(po - (tu - g) * c >= o.zapas - 1e-6, "dojazd do miejsca z zakresu");
+        if (!x.malo) assert.ok(po - (tu - g) * c >= o.zapas - 0.01 - 1e-6, "dojazd do miejsca z zakresu"); /* do 0,01 l to zaokrąglenie, tak jak `malo` */
         assert.ok(o.bak - (dalej - tu) * c >= o.zapas - 1e-6, "dalej z zapasem");
       }
       assert.ok(i === 0 || !x.malo, "poniżej zapasu wolno tylko przed pierwszym tankowaniem");

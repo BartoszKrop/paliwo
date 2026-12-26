@@ -9,6 +9,9 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | ekran wyjazdu i miesiąca, lista wydatków | `ekrany/wyjazd.js` |
 | osoba, miesiące, „Oddane” | `ekrany/osoby.js` |
 | okno przejazdu (km, cena, pasażerowie) | `ekrany/przejazd.js`; skąd i podpowiedzi miejsc: `ekrany/miejsca.js` |
+| „Powtórz” w nowym przejeździe, rachunek „skąd ta kwota” | `ekrany/powtorz.js`, `ekrany/rachunek.js` |
+| ekrany „Paliwo” i „Podsumowanie” pobytu | `ekrany/przeglad.js`, `ekrany/podsumowanie.js` |
+| przesunięcie wpisu; animacje po zapisie i po oddaniu długu | `ekrany/przesun.js`, `ekrany/ruch.js` |
 | okno wydatku | `ekrany/wydatek.js`; kwota, kurs, wybór osób (wspólne z przejazdem): `ekrany/pola.js` |
 | nowy wyjazd, edycja, usuwanie | `ekrany/edycja.js`; połączony z Mountained: `ekrany/mountained.js` |
 | ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
@@ -41,7 +44,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Pobyt** to wyjazd z `mies: 1`; `wMiesiacu(t, m)` daje kopię zawężoną do miesiąca, tylko do czytania. Długi zawsze z `przelewy(t)`. Przejazd to wydatek z `fu: { km, l, p, r }`, `km` już podwojone, gdy `r: 1`.
 
 ## Dane i usługi
-- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu.
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
@@ -64,7 +67,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 ## Testy (od najtańszych)
 1. `npm test`: ok. 2 s, liczenie, scalanie, linki, słowniki, lista offline.
 2. `python3 test/e2e/mapa.py plan`: jeden przypadek mapy (nazwy funkcji w pliku); bez nazwy całość, kilka minut. Port 8125, serwer włącza sam. Atrapy w `wspolne_mapa.py`, `PORT` i `ZRZUTY` zmienia się zmiennymi.
-3. `python3 test/e2e/ekrany.py wyjazd`: przypadki `wyjazd pobyt ceny mountained start jezyki` (pliki obok). Najpierw `python3 -m http.server 8123` w katalogu repo.
+3. `python3 test/e2e/ekrany.py wyjazd`: przypadki `wyjazd pobyt ceny mountained start jezyki bledy nowe` (pliki obok; nowe testy funkcji dopisuj do `nowe.py`). Najpierw `python3 -m http.server 8123` w katalogu repo.
 4. `python3 test/e2e/baza.py`: tylko po zmianach w `cloud.js`, `merge.js`, SQL. Serwer 8123 i świeżo uruchomiony `db.mjs` (port 8124), skopiowany do katalogu z `npm i @electric-sql/pglite`.
 
 Playwright z `/usr/bin/google-chrome`. Testy nie wychodzą do sieci, a w sesji Claude część usług bywa zablokowana: nie wnioskuj z tego, że usługa nie działa.

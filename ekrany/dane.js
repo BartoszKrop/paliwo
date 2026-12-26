@@ -1,6 +1,7 @@
 /* Okno „Dane i ustawienia”: backupForm(): język, kod do bazy, Mountained, kopia do pliku. */
 import { readBackup } from "../calc.js";
 import * as cloud from "../cloud.js";
+import { klucz as kluczDE, zapiszKlucz } from "../de.js";
 import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
 import * as mt from "../mountained.js";
 import { data, S, save, ustawS, trwale, utrwal } from "../stan.js";
@@ -21,16 +22,19 @@ export function backupForm() {
       : `<div class="f"><label for="kd">${_("Twój kod do bazy (min. 8 znaków)")}</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">${_("Połącz")}</button></div>${
       zly ? `<span class="st" id="st" role="status"></span>` : ""}</div>`
       }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden><section id="mt"></section>
+    <section class="dzial"><h3 class="nagl">${IK.dystrybutor}<span>${_("Ceny w Niemczech")}</span></h3><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div></section>
     <section class="dzial"><h3 class="nagl">${IK.jezyk}<span>${_("Język")}</span></h3><div class="segm" id="jz" role="group" aria-label="${_("Język")}">${
       Object.entries(JEZYKI).map(([k, n]) => `<button type="button" lang="${k}" data-j="${k}" aria-pressed="${k === J}">${n}</button>`).join("")}</div></section>`,
     submit: () => {
       const el = document.activeElement;
       if (el && el.id === "kd" && !on) { $("#kl").click(); return null; }
+      if (el && el.id === "tk") { el.blur(); return null; }
       zapisz(new Blob([JSON.stringify(data())], { type: "application/json" }), `paliwo-${today()}.json`);
     }
   });
   status();
   czescMt();
+  $("#tk").oninput = e => zapiszKlucz(e.target.value);
   const bring = (d, msg, whole) => {
     const old = JSON.stringify(S);
     d.ppl.forEach(p => { if (!S.ppl.some(x => x.id === p.id)) S.ppl.push(p); });

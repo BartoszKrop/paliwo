@@ -1,5 +1,6 @@
 /* Zakładka „W okolicy”: dopytaj(M) i obszar(M) pobierają ceny i stacje po ruchu mapy, okolica(M) zwraca listę. */
 import { klucze, daneObszar } from "../dane.js";
+import { stacjeDE, klucz as kluczDE } from "../de.js";
 import { krajPunktu, osmObszar, odl } from "../droga.js";
 import { t, ile } from "../jezyk.js";
 import { stacje } from "../stacje.js";
@@ -21,9 +22,10 @@ const okr = x => Math.round(x * 20) / 20;
 /* zwraca true, gdy odpowiedź jest (świeża albo z pamięci) */
 export async function komorka(M, lat, lng) {
   const a = okr(lat), b = okr(lng), r = M.rodzaj, k = r + a + "," + b, x = KOMORKI.get(k);
-  if (!blisko(M, a, b)) return true;
+  const de = kluczDE() && M.gr && krajPunktu(M.gr, [lng, lat]) === "DE";
+  if (!de && !blisko(M, a, b)) return true;
   if (x && (x.p || Date.now() - x.at < (x.zle ? 3e4 : SWIEZE))) return x.p || !x.zle;
-  const p = stacje(a, b, r).then(({ l }) => { poznaj(r, l); KOMORKI.set(k, { at: Date.now() }); return true; },
+  const p = (de ? stacjeDE(lat, lng, r) : stacje(a, b, r)).then(({ l, kiedy }) => { poznaj(r, l, de ? kiedy : Date.now(), de ? "DE" : "AT"); KOMORKI.set(k, { at: Date.now() }); return true; },
     () => { KOMORKI.set(k, { at: Date.now(), zle: true }); return false; });
   KOMORKI.set(k, { p });
   return p;

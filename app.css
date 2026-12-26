@@ -56,6 +56,12 @@ i{font-style:normal}
 /* skos biegnie ciągle za napisem, jak na prawdziwej tablicy */
 .koniec{--h:var(--bialy)}
 .koniec .tarcza{box-shadow:0 0 0 4px var(--h)}
+.tablica.biala{background:var(--bialy);color:var(--tekst);padding:15px 20px 13px}
+.tablica.biala .nazwa{font-size:var(--f19)}
+.tablica.biala:active{background:var(--kreska)}
+.gdzie{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.gdzie label{color:var(--szary);font-size:var(--f15)}
+.gdzie select{flex:1;min-width:0;min-height:44px;font:inherit;font-weight:800;color:var(--tekst);background:var(--bialy);border:2px solid var(--szary);border-radius:8px;padding:0 10px}
 .tablica.koniec{padding:15px 20px 12px;justify-content:space-between}
 .tablica.koniec:active{--h:var(--kreska);background:var(--kreska)}
 .tablica.koniec .nazwa{font-size:var(--f22);flex:0 1 auto;min-width:0}

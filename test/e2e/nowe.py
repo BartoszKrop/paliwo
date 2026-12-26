@@ -16,6 +16,22 @@ def znaki():
     q.fill("#ca", "4"); q.click("dialog .pri"); assert S_(q)["trips"][0]["costs"][-1]["sp"] == ["me", "o"]
     q.click("[data-c=c2]"); assert q.is_visible("#ca") and q.locator("#kat").count() == 0; c.close()
 
+def start():
+    """ze startu: Przejazd i Wydatek dla ostatniego pobytu, ze zmianą; „Nowy wyjazd” na końcu listy"""
+    d = json.loads(json.dumps(POBYT)); d["trips"].append({"id": "t2", "name": "Chur", "cur": "EUR", "at": 2, "mies": 1, "ppl": ["me", "o"], "settle": [], "costs": []})
+    c, q = bl_telefon(d); q.goto(B); assert q.eval_on_selector(".slupki > :last-child", "e=>e.id") == "nt"; boki(q, "start z paskiem")
+    q.click("#ad"); assert q.eval_on_selector("#gd", "e=>e.value") == "t2"; q.select_option("#gd", "t1"); q.click("[data-k0=Parking]"); q.fill("#ca", "7"); q.click("dialog .pri")
+    assert S_(q)["trips"][0]["costs"][-1]["a"] == 7 and not S_(q)["trips"][1]["costs"]
+    q.click("#ar"); assert q.is_visible("#gd") and q.is_visible("#cw"); boki(q, "przejazd ze startu"); q.click("#cx"); c.close()
 
-for f in [znaki]:
+
+def skrot():
+    """uruchomienie bez adresu otwiera ostatni pobyt, „wstecz” wraca na start; po 7 dniach albo po odświeżeniu nie"""
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.wait_for_selector("#mm")
+    n = c.new_page(); n.goto(B); n.wait_for_selector("#mm"); assert n.evaluate("location.hash") == "#t1"
+    n.go_back(); n.wait_for_selector(".slupki"); assert n.evaluate("location.hash") == ""; n.reload(); n.wait_for_selector(".slupki")
+    n.evaluate("localStorage['paliwo.ostatni']=JSON.stringify({id:'t1',at:Date.now()-8*864e5})"); s = c.new_page(); s.goto(B); s.wait_for_selector(".slupki"); c.close()
+
+
+for f in [znaki, start, skrot]:
     f(); print(" ", f.__name__, "ok")

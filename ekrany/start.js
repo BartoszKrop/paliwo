@@ -3,15 +3,17 @@ import { balances } from "../calc.js";
 import * as cloud from "../cloud.js";
 import { t as _ } from "../jezyk.js";
 import * as mt from "../mountained.js";
-import { kolejno, pobytKoniec, koniec } from "../pobyt.js";
+import { kolejno, pobytKoniec, koniec, pobyty, biezacyPobyt } from "../pobyt.js";
 import * as ceny from "../stacje.js";
-import { S } from "../stan.js";
-import { esc, nm, tarcza, wn, fmt, $ } from "../ui.js";
+import { S, T } from "../stan.js";
+import { esc, nm, tarcza, wn, fmt, $, dlg } from "../ui.js";
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
 import { backupForm } from "./dane.js";
 import { tripForm } from "./edycja.js";
 import { znakMt } from "./mountained.js";
+import { rideForm } from "./przejazd.js";
+import { costForm } from "./wydatek.js";
 import { ustawWidok, pasek, app, wejdz } from "./widok.js";
 
 const ekipaS = t => {
@@ -21,10 +23,19 @@ const ekipaS = t => {
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
 const WERSJA = 24;
+/* dodawanie prosto ze startu: pod tytułem okna widać (i można zmienić) pobyt, do którego trafi wpis */
+function dodajDo(id, forma) {
+  const t = T(id);
+  forma(t);
+  dlg.querySelector(".gora").insertAdjacentHTML("afterend", `<div class="gdzie"><label for="gd">${_("Dodajesz do")}</label><select id="gd">${
+    pobyty().map(x => `<option value="${esc(x.id)}"${x.id === id ? " selected" : ""}>${esc(wn(x.name))}</option>`).join("")}</select></div>`);
+  $("#gd").onchange = e => dodajDo(e.target.value, forma);
+}
 export function home() {
   ustawWidok({});
   pasek("#E6EAEB");
   const ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);
+  const p = biezacyPobyt();
   app.className = "start";
   app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
   <div class="slupki">${ts.map(({ t, b, done }) => done
@@ -35,11 +46,17 @@ export function home() {
       ? `<span class="prawo">${
       b.bal.me ? `<b>${fmt(Math.abs(b.bal.me), t.cur)}</b><span>${b.bal.me > 0 ? _("dostajesz") : _("oddajesz")}</span>` : `<span>${_("jesteś na zero")}</span>`}</span>`
       : ""}</button>`).join("")
-    || `<button class="tablica dokad" id="nt"><span class="nazwa">${_("Dokąd jedziesz?")}</span>${IK.strzalka}</button>`}</div>
+    || `<button class="tablica dokad" id="nt"><span class="nazwa">${_("Dokąd jedziesz?")}</span>${IK.strzalka}</button>`}${
+    p ? `<button class="tablica biala" id="nt"><span class="nazwa">${_("Nowy wyjazd")}</span></button>` : ""}</div>
   ${mt.konto() ? "" : `<a class="mtn" id="mn0" href="https://mountained.pl" target="_blank" rel="noopener noreferrer">${IK.gory}<span class="m"><b>Mountained</b><small>${_("Planuj wyjazdy w góry")}</small></span>${IK.strzalka}</a>`}
-  ${ts.length ? `<div class="bar"><button class="btn pri" id="nt">${_("Nowy wyjazd")}</button></div>` : ""}`;
+  ${p ? `<div class="bar"><div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>${_("Przejazd")}</span></button><button class="btn pri" id="ad">${IK.wozek}<span>${_("Wydatek")}</span></button></div></div>`
+    : ts.length ? `<div class="bar"><button class="btn pri" id="nt">${_("Nowy wyjazd")}</button></div>` : ""}`;
   app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => wejdz(b.dataset.t)));
-  $("#nt").onclick = () => tripForm();
+  if ($("#nt")) $("#nt").onclick = () => tripForm();
+  if (p) {
+    $("#ar").onclick = () => dodajDo(p.id, rideForm);
+    $("#ad").onclick = () => dodajDo(p.id, costForm);
+  }
   $("#bk").onclick = backupForm;
   $("#pal").onclick = () => mapaPaliw({ dom: (ts.find(x => x.t.mies && x.t.dom) || { t: {} }).t.dom || ceny.VADUZ });
   uwaga();

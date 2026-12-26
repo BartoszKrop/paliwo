@@ -2,6 +2,7 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Dodajesz do": "Adding to",
     "Inne": "Other",
     "po ok. {a}": "about {a} each",
     "Wczytać plik?": "Load the file?",
@@ -352,6 +353,7 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Dodajesz do": "Hinzufügen zu",
     "Inne": "Sonstiges",
     "po ok. {a}": "je ca. {a}",
     "Wczytać plik?": "Datei laden?",

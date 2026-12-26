@@ -34,6 +34,17 @@ export const miesPobytu = t => wybrany[t.id] || teraz();
 export const lista = t => [...new Set([...miesiace(t, teraz()), miesPobytu(t)])].sort().reverse();
 export const naMiesiac = (t, m) => { wybrany[t.id] = m; if (dlg.open) dlg.close(); render(); };
 /* cały pobyt trafia na koniec dopiero, gdy rozliczono każdy miesiąc i od dawna nikt nie jeździł */
+/* ostatnio otwarty pobyt: na nim działają przyciski ze startu i skrót przy uruchomieniu */
+const OSTATNI = "paliwo.ostatni";
+const ostatnio = () => { try { return JSON.parse(localStorage.getItem(OSTATNI)) || {}; } catch { return {}; } };
+export const uzytoPobytu = id => { try { localStorage.setItem(OSTATNI, JSON.stringify({ id, at: Date.now() })); } catch {} };
+export const pobyty = () => S.trips.filter(t => t.mies).sort((a, b) => b.at - a.at);
+export const biezacyPobyt = () => pobyty().find(t => t.id === ostatnio().id) || pobyty()[0];
+/* pobyt do otwarcia od razu: używany w ostatnich 7 dniach i z czymś do rozliczenia */
+export const pobytNaStart = () => {
+  const o = ostatnio(), t = pobyty().find(x => x.id === o.id);
+  return t && Date.now() - o.at < 7 * 864e5 && !pobytKoniec(t) ? t : null;
+};
 export const pobytKoniec = t => {
   const ost = t.costs.map(c => c.dt).sort().pop(), [r, m] = teraz().split("-").map(Number),
     poprz = m > 1 ? r + "-" + String(m - 1).padStart(2, "0") : r - 1 + "-12";

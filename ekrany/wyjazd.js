@@ -1,7 +1,7 @@
 /* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
 import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
 import { t as _, LOC } from "../jezyk.js";
-import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac } from "../pobyt.js";
+import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu } from "../pobyt.js";
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date } from "../ui.js";
 import { znak, IK } from "../znaki.js";
@@ -46,6 +46,7 @@ export function tripView(caly) {
     /* skos rysuje się tylko wtedy, gdy właśnie oddano ostatni dług */
     nowy = done && tenSam && !bylo.done && t.settle.length > bylo.settle;
   ustawWidok({ id: t.id, m, kwota: suma, done, settle: t.settle.length });
+  if (m) uzytoPobytu(t.id);
   pasek(done ? "#FFFFFF" : "#0A4DA6");
   let day = "";
   const costs = [...t.costs].sort(nowsze).map(c => {

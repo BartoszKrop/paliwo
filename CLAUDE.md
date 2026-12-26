@@ -18,7 +18,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | zakładki mapy | `mapa/okolica.js`, `mapa/trasa.js`; plan i link do Google `mapa/plan.js` |
 | wybór stacji na postój, „Dodaj tankowanie”, własne stacje w planie | `mapa/tankowanie.js`; liczenie `planZWybranymi` w `droga.js`, kolejność `opcjeTankowania` w `marki.js` |
 | paliwo na start, bak, spalanie, zapas | `mapa/auto.js`; pasek trasy z zakresami tankowania `mapa/pasek.js` |
-| Google Maps: wszystkie postoje, etapy po 3 punkty | `etapyGoogle` w `link.js` |
+| Google Maps: jeden link (9 punktów), „Ruszam stąd”, zapasowe etapy po 3 | `googleH` w `mapa/plan.js`, `etapyGoogle` w `link.js` |
 | karta stacji, szukanie, punkty „Przez” | `mapa/karta.js`, `mapa/szukanie.js`, `mapa/punkty.js` |
 | znaki i warstwy na mapie | `mapa/znaki-mapy.js`, `mapa/podklad.js` |
 | wysokość i przeciąganie arkusza | `mapa/arkusz.js`; kliknięcia w nim `mapa/czynnosci.js` |
@@ -77,4 +77,4 @@ GitHub Pages z `main`, katalog główny. Właściciel chce, żeby po zielonych t
 - Service worker: stara karta działa na starych plikach do odświeżenia; `app.js` odświeża raz, gdy nic nie jest otwarte.
 - Overpass (font) siedzi za wysoko i nie ma znaku minus: `sign()` daje półpauzę.
 - Ceny z ministerstw mają tylko dzień (`dz`), ważne do 8 dni; z E-Control mają godzinę.
-- Na telefonie Google Maps bierze z linku najwyżej 3 punkty pośrednie (`MAX_G`).
+- Google Maps: aplikacja bierze z linku 9 punktów pośrednich (`MAX_APP`), przeglądarka w telefonie 3 (`MAX_G`).

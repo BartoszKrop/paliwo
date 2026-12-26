@@ -3,7 +3,7 @@ import {
   miejscaPlanu, tanieDoPlanu, bezUlgi, planAwaryjny, planPrzezTanie, planZWybranymi, roznica, odl, zakresy, luka
 } from "../droga.js";
 import { t, ile } from "../jezyk.js";
-import { etapyGoogle, linkGoogle, MAX_G } from "../link.js";
+import { etapyGoogle, linkGoogle, MAX_APP, MAX_G } from "../link.js";
 import { ONO, opcjeTankowania } from "../marki.js";
 import { esc } from "../ui.js";
 import { IK } from "../znaki.js";
@@ -143,13 +143,18 @@ const dane = M => ({ skad: M.skad, cel: M.cel, przez: M.przez.map((m, i) => ({ .
 export const doGoogle = (M, stacje, od) => linkGoogle({ ...dane(M), stacje, od });
 export const pominG = g =>
   g.pominiete.length ? `<p class="od m-gpod">${t("Google przyjmuje najwyżej {n} punkty, pominięto: {s}", { n: MAX_G, s: nazwy(g.pominiete) })}</p>` : "";
-/* cała trasa z planem: każdy postój jest w linku, a gdy punktów jest za dużo dla telefonu, trasa dzieli się na etapy */
+/* cała trasa z planem: jeden link ze wszystkimi postojami i drugi, który od razu rusza z aktualnego położenia. Gdyby Google uciął punkty, niżej etapy po 3 */
 function googleH(M, pl) {
   const l = M.T.faza === "gotowe" && pl ? pl.l : [], st = l.filter(s => s.n && isFinite(s.lat)), bez = l.filter(s => !st.includes(s)),
-    e = etapyGoogle({ ...dane(M), stacje: st.map(s => ({ n: s.n, lat: s.lat, lng: s.lng, km: s.km })) }),
-    a = (x, i, tekst) => `<a class="btn${i ? "" : " pri"}"${i ? "" : ` id="m-google"`} data-etap="${i}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${tekst}</a>`;
-  return `<div class="m-google">${e.length > 1 ? `<h4>${t("Otwórz w Google Maps")}</h4>` : ""}${
-    e.map((x, i) => a(x, i, e.length < 2 ? t("Otwórz w Google Maps") : `<span>${t("Etap {i}: {a} – {b}", { i: i + 1, a: esc(x.od.n), b: esc(x.do.n) })}</span>`)).join("")}${
+    d = { ...dane(M), stacje: st.map(s => ({ n: s.n, lat: s.lat, lng: s.lng, km: s.km })) }, e = etapyGoogle({ ...d, max: MAX_APP }),
+    male = st.length + M.przez.length > MAX_G ? etapyGoogle(d) : [],
+    link = (url, kl, atr, tekst) => `<a class="btn${kl}"${atr} href="${esc(url)}" target="_blank" rel="noopener noreferrer">${tekst}</a>`,
+    etapy = (e, pri) => e.map((x, i) => link(x.url, pri && !i ? " pri" : "", ` data-etap="${i}"${pri && !i ? ` id="m-google"` : ""}`,
+      e.length < 2 ? t("Otwórz w Google Maps") : `<span>${t("Etap {i}: {a} – {b}", { i: i + 1, a: esc(x.od.n), b: esc(x.do.n) })}</span>`)).join(""),
+    /* bez punktu startowego Google bierze położenie telefonu i włącza prowadzenie */
+    rusz = linkGoogle({ ...d, cel: e[0].do, stacje: e[0].punkty, przez: [], max: MAX_APP, bezStartu: true, rusz: true });
+  return `<div class="m-google">${e.length > 1 ? `<h4>${t("Otwórz w Google Maps")}</h4>` : ""}${etapy(e, true)}${link(rusz.url, "", ` id="m-rusz"`, t("Ruszam stąd"))}${
+    male.length > 1 ? `<details class="m-gmale"><summary>${t("Google ucina postoje? Otwórz etapami")}</summary>${etapy(male)}</details>` : ""}${
     st.length ? `<p class="od m-gpod">${ile(st.length, "postój", "postoje", "postojów")}: ${nazwy(st)}</p>` : ""}${
     M.przez.length ? `<p class="od m-gpod">${t("Po drodze: {s}", { s: nazwy(M.przez) })}</p>` : ""}${
     bez.length ? `<p class="m-gpod m-gbez">${t("Bez znanej stacji, więc nie ma ich w Google: {s}", { s: bez.map(s => `${esc(kraj(s.kraj))} km\u00a0${Math.round(s.km)}`).join(", ") })}</p>` : ""}</div>`;

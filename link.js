@@ -1,6 +1,6 @@
 /* Google Maps w obie strony: odczyt wklejonego linku z trasą i link, który otwiera naszą trasę w nawigacji.
    Tekst z linku jest obcy: tu tylko długość i zakresy, escapowanie przy wyświetlaniu. */
-export const MAX_PRZEZ = 5, MAX_G = 3; /* na telefonie Google bierze z linku najwyżej 3 punkty pośrednie */
+export const MAX_PRZEZ = 5, MAX_G = 3, MAX_APP = 9; /* punkty pośrednie w linku: aplikacja Google Maps bierze 9, przeglądarka w telefonie tylko 3 */
 const HOST = /^(www\.|maps\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
 const TU = /^(current location|my location|your location|moja lokalizacja|twoja lokalizacja|moje położenie|mein standort|aktueller standort)$/i;
 const wZakresie = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
@@ -101,24 +101,24 @@ export async function rozwinLink(url) {
 }
 /* Link do nawigacji. stacje i przez: [{ n, lat, lng, km }] z kilometrem trasy. Gdy punktów jest więcej niż MAX_G, zostają najpierw stacje (wyb: wybrane ręcznie przed resztą),
    potem punkty Przez za kilometrem `od` (najbliższe pierwsze), na końcu te przed nim. bezStartu: rusza z aktualnego położenia. */
-export function linkGoogle({ skad, cel, przez = [], stacje = [], od = 0, bezStartu = false }) {
+export function linkGoogle({ skad, cel, przez = [], stacje = [], od = 0, bezStartu = false, max = MAX_G, rusz = false }) {
   const g = x => (+(+x.lat).toFixed(5)) + "," + (+(+x.lng).toFixed(5)), wg = (a, b) => a.km - b.km, p = [...przez].map((x, i) => ({ ...x, i })).sort((a, b) => a.km - b.km || a.i - b.i);
-  const kol = [...[...stacje].sort((a, b) => !!b.wyb - !!a.wyb || wg(a, b)), ...p.filter(x => x.km >= od), ...p.filter(x => x.km < od).reverse()], wez = new Set(kol.slice(0, MAX_G));
+  const kol = [...[...stacje].sort((a, b) => !!b.wyb - !!a.wyb || wg(a, b)), ...p.filter(x => x.km >= od), ...p.filter(x => x.km < od).reverse()], wez = new Set(kol.slice(0, max));
   /* punkt na tym samym kilometrze co stacja idzie pierwszy */
   const trasa = [...p, ...stacje.length ? kol.filter(x => !p.includes(x)) : []].sort(wg), punkty = trasa.filter(x => wez.has(x)), pominiete = trasa.filter(x => !wez.has(x));
-  const q = [["api", 1], ...(bezStartu ? [] : [["origin", g(skad)]]), ["destination", g(cel)], ...(punkty.length ? [["waypoints", punkty.map(g).join("|")]] : []), ["travelmode", "driving"]];
+  const q = [["api", 1], ...(bezStartu ? [] : [["origin", g(skad)]]), ["destination", g(cel)], ...(punkty.length ? [["waypoints", punkty.map(g).join("|")]] : []), ["travelmode", "driving"], ...(rusz ? [["dir_action", "navigate"]] : [])];
   return { url: "https://www.google.com/maps/dir/?" + q.map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), punkty, pominiete };
 }
-/* Cała trasa bez pomijania czegokolwiek: [{ od, do, url, punkty }]. Do MAX_G punktów jeden etap; dalej etap kończy się na najdalszym tankowaniu,
+/* Cała trasa bez pomijania czegokolwiek: [{ od, do, url, punkty }]. Do `max` punktów jeden etap; dalej etap kończy się na najdalszym tankowaniu,
    przed którym mieszczą się pozostałe punkty, a następny od niego rusza. Gdy na tyle punktów nie ma tankowania, kończy się na punkcie Przez. */
-export function etapyGoogle({ skad, cel, przez = [], stacje = [], bezStartu = false }) {
+export function etapyGoogle({ skad, cel, przez = [], stacje = [], bezStartu = false, max = MAX_G }) {
   const l = [...przez.map((x, i) => ({ ...x, i, st: 0 })), ...stacje.map((x, i) => ({ ...x, i, st: 1, wyb: false }))].sort((a, b) => a.km - b.km || a.st - b.st || a.i - b.i), out = [];
   let od = skad, i = 0;
-  const etap = (n, do_) => { out.push({ od, do: do_, ...linkGoogle({ skad: od, cel: do_, stacje: l.slice(i, i + n), bezStartu: bezStartu && !out.length }) }); od = do_; i += n + 1; };
-  while (l.length - i > MAX_G) {
-    let n = MAX_G;
+  const etap = (n, do_) => { out.push({ od, do: do_, ...linkGoogle({ skad: od, cel: do_, stacje: l.slice(i, i + n), max, bezStartu: bezStartu && !out.length }) }); od = do_; i += n + 1; };
+  while (l.length - i > max) {
+    let n = max;
     while (n > 0 && !l[i + n].st) n--;
-    if (!l[i + n].st) n = MAX_G;
+    if (!l[i + n].st) n = max;
     etap(n, l[i + n]);
   }
   etap(l.length - i, cel);

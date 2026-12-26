@@ -65,6 +65,8 @@
 /* cała trasa do nawigacji */
 .m-google{display:grid;gap:8px;margin:14px 0}
 .m-google .btn{display:grid;place-items:center;color:#14181A;text-align:center;overflow-wrap:anywhere;min-width:0}
+.m-gmale summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;font-weight:700}
+.m-gmale .btn{margin-top:8px;width:100%}
 .m-google h4,.m-tresc .m-google p.m-gpod{margin:0}
 .m-gbez{color:var(--czerwony);font-weight:700}
 .m-tresc p.m-gpod{margin:8px 0 0}

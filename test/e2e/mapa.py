@@ -4,10 +4,12 @@ import os, re
 from wspolne_mapa import *
 
 def google(q, przez=0):
-    # każdy postój z planu i każdy punkt Przez jest w linkach, najwyżej 3 punkty pośrednie w etapie, etapy się stykają
-    l = [{k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(h).query).items()} for h in q.eval_on_selector_all(".m-google a", "l=>l.map(e=>e.href)")]
+    # każdy postój z planu i każdy punkt Przez jest w linku (do 9 punktów jeden link), „Ruszam stąd” ma te same punkty bez startu
+    P = lambda sel: [{k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(h).query).items()} for h in q.eval_on_selector_all(sel, "l=>l.map(e=>e.href)")]
+    l = P(".m-google > a[data-etap]"); r = P("#m-rusz")[0]; assert "origin" not in r and r["dir_action"] == "navigate" and r.get("waypoints") == l[0].get("waypoints") and r["destination"] == l[0]["destination"], (r, l)
+    male = P(".m-gmale a"); assert all(len(x.get("waypoints", "|||").split("|")) <= 3 for x in male if x.get("waypoints")) and all(a["destination"] == b_["origin"] for a, b_ in zip(male, male[1:]))
     w = [x.get("waypoints", "").split("|") if x.get("waypoints") else [] for x in l]; n = q.locator(".m-droga [data-p]").count()
-    assert all(len(x) <= 3 for x in w) and sum(map(len, w)) + len(l) - 1 == n + przez, (w, n, przez); assert all(a["destination"] == b_["origin"] for a, b_ in zip(l, l[1:]))
+    assert len(l) == 1 and all(len(x) <= 9 for x in w) and sum(map(len, w)) + len(l) - 1 == n + przez, (w, n, przez); assert all(a["destination"] == b_["origin"] for a, b_ in zip(l, l[1:]))
     if n: assert re.match(rf"{n}\s\w+: ", q.locator(".m-google .m-gpod").first.inner_text()), tx(q, ".m-google")
     assert q.locator(".m-gbez").count() == 0, tx(q, ".m-google"); return l
 
@@ -73,7 +75,7 @@ def punkty():
         q.click("#m-dodaj"); assert "Przez co jedziesz?" in tx(q, "#m-nag"); f10(q, f"{w}-2-wybor"); boki(q, "przez"); q.click("[data-wstecz]"); dodaj(q, "Laax"); cisza(q, st); assert int(re.match(r"\d+", tx(q, "#m-h"))[0]) > km0 and tx(q, "#m-punkty b") == "Laax" and G(q)["waypoints"] == "46.8208,9.265"; assert q.locator(".m-punkt").count() == 1; znaki(q); boki(q, "1 punkt"); f10(q, f"{w}-3-jeden")
         # nowy punkt trafia między właściwe miejsca, nie na koniec
         for n in ("Bludenz", "St. Anton", "Feldkirch", "Innsbruck"): dodaj(q, n)
-        cisza(q, st); assert tx(q, "#m-punkty b") == "Laax, Feldkirch, Bludenz, St. Anton, Innsbruck", tx(q, "#m-punkty b"); assert not q.is_visible("#m-dodaj"); assert q.locator(".m-tablica").bounding_box()["height"] < 125; assert "pominięto" not in tx(q, ".m-google") and "Etap 2: " in tx(q, ".m-google") and "Innsbruck" in tx(q, ".m-google"); google(q, 5); znaki(q); boki(q, "5 punktów"); f10(q, f"{w}-4-piec")
+        cisza(q, st); assert tx(q, "#m-punkty b") == "Laax, Feldkirch, Bludenz, St. Anton, Innsbruck", tx(q, "#m-punkty b"); assert not q.is_visible("#m-dodaj"); assert q.locator(".m-tablica").bounding_box()["height"] < 125; assert "pominięto" not in tx(q, ".m-google") and "Etap 2: " in q.text_content(".m-gmale") and "Innsbruck" in tx(q, ".m-google"); google(q, 5); znaki(q); boki(q, "5 punktów"); f10(q, f"{w}-4-piec")
         # stacja: przez nią do celu, z punktami za nią
         q.evaluate("document.querySelector('.pylon [data-s]').click()"); q.wait_for_selector(".m-cena"); assert "Nawiguj przez tę stację do celu" in tx(q); g = G(q, ".acts a.btn"); assert len(g["waypoints"].split("|")) == 3 and g["destination"] == "46.9655,11.0076" and "pominięto" in tx(q); boki(q, "stacja przez"); f10(q, f"{w}-5-stacja"); q.click("[data-wstecz]")
         q.click("#m-punkty"); q.wait_for_selector("ol.m-lista"); assert q.locator("ol.m-lista li").count() == 5 and "Najwyżej 5 punktów" in tx(q); assert q.evaluate("[...document.querySelectorAll('ol.m-lista button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44})"); boki(q, "lista punktów"); f10(q, f"{w}-6-lista")

@@ -16,3 +16,7 @@ test("na liście nie ma modułu, którego nic nie ładuje", () => {
   const uzyte = moduly();
   assert.deepEqual(FILES.filter(f => f.endsWith(".js") && !uzyte.includes(f)), []);
 });
+test("wersja na ekranie startowym zgadza się z sw.js", async () => {
+  const { readFileSync } = await import("node:fs"), czytaj = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  assert.equal(czytaj("ekrany/start.js").match(/WERSJA = (\d+)/)[1], czytaj("sw.js").match(/V = "paliwo-(\d+)"/)[1]);
+});

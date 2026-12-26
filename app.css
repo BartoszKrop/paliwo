@@ -66,6 +66,7 @@ i{font-style:normal}
 .marka{display:flex;align-items:center;justify-content:space-between;min-height:48px}
 .marka h1{font-size:var(--f30);font-weight:900;letter-spacing:-.02em;padding-top:.15em;line-height:1.1}
 .marka h1{flex:1}
+.marka .wersja{font-size:.45em;font-weight:600;opacity:.6;letter-spacing:0}
 .marka .ib:last-child{margin-right:-10px}
 .slupki{position:relative;display:grid;gap:16px;padding:14px 0 26px;margin-bottom:4px}
 .slupki::before,.slupki::after{content:"";position:absolute;top:0;bottom:0;width:9px;background:var(--slup);border-radius:2px 2px 0 0}

@@ -510,7 +510,7 @@ a.btn{display:block;text-decoration:none}
 .pow [aria-busy]{opacity:.5}
 .dlugi .rozlicz{display:block;width:100%;margin:10px 0 4px}
 /* przeglądy pobytu: przyciski nad drogą i słupki miesięcy */
-.przeg{display:flex;gap:8px;padding:12px var(--bok) 0}
+.przeg{display:flex;flex-wrap:wrap;gap:8px;padding:12px var(--bok) 0}
 .przeg .btn{flex:1;margin:0;min-height:48px}
 .slupy{display:grid;gap:8px;padding:8px 0 16px}
 .slup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;background:var(--bialy);border-radius:10px;padding:10px 12px;min-height:64px}
@@ -534,3 +534,4 @@ a.btn{display:block;text-decoration:none}
 .dubel{display:grid;gap:8px;margin-top:14px}
 .kopie{margin-bottom:12px}
 .kopie small{overflow-wrap:anywhere}
+.podglad.cala{height:auto;min-height:375px}

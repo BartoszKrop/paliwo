@@ -5,6 +5,7 @@ import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, ne
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date, uid, toast } from "../ui.js";
 import { paliwoForm } from "./przeglad.js";
+import { podsumowanieForm } from "./podsumowanie.js";
 import { przesuwanie } from "./przesun.js";
 import { usunKoszt } from "./pola.js";
 import { odslon, dolicz, rozliczanie } from "./ruch.js";
@@ -100,7 +101,7 @@ export function tripView(caly) {
           }</small></span><span class="v">${fmt(Math.round(s.a * 100), t.cur)}</span></div><button class="btn maly" data-un="${esc(s.id)}">${_("Cofnij")}</button></div>`)
         .join("")}</details>` : ""}
   </section>` : ""}
-  ${m && caly.costs.some(jazda) ? `<div class="przeg"><button type="button" class="btn" id="pp">${_("Paliwo")}</button></div>` : ""}
+  ${m && caly.costs.length ? `<div class="przeg">${caly.costs.some(jazda) ? `<button type="button" class="btn" id="pp">${_("Paliwo")}</button>` : ""}<button type="button" class="btn" id="po0">${_("Podsumowanie")}</button></div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
       costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
@@ -126,6 +127,7 @@ export function tripView(caly) {
     const pas = app.querySelector(".mies"), wyb = $("#mm");
     pas.scrollLeft = wyb.offsetLeft - (pas.clientWidth - wyb.offsetWidth) / 2;
     if ($("#pp")) $("#pp").onclick = () => paliwoForm(caly);
+    if ($("#po0")) $("#po0").onclick = () => podsumowanieForm(caly);
     if ($("#rz")) $("#rz").onclick = () => rozlicz(caly.id, m, xs);
     app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));

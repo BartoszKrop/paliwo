@@ -162,6 +162,16 @@ def dane_do_przelewu():
     boki(q, "przelew"); q.reload(); assert S_(q)["ppl"][0]["tel"] == "+43 660 123"; c.close()
     c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("[data-pay='0']"); assert q.is_visible("#pa") and q.locator("#ptel").count() == 0; c.close()
 
+def podsumowanie_pobytu():
+    """„Podsumowanie”: kilometry, przejazdy, najczęstszy cel, paliwo i płacący, jako obraz do wysłania"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"] += [W("c%d" % i, n, 5, "2027-03-0%d" % i, by="o", fu={"km": 50, "l": 6, "p": 1.5}) for i, n in ((3, "Laax"), (4, "Laax"), (5, "Chur"))]
+    c, q = bl_telefon(d); q.goto(B + "#t1"); q.click("#po0"); q.wait_for_selector("#pg canvas")
+    t = q.get_attribute("#pg canvas", "aria-label").replace("\xa0", " "); assert "150 km 3 przejazdy" in t and "Laax 2 ×" in t and "15 €" in t and "Ola 3 ×" in t, t
+    boki(q, "podsumowanie")
+    with q.expect_download() as dl:
+        q.evaluate("navigator.canShare=undefined"); q.click("#wo")
+    assert dl.value.suggested_filename == "Vaduz.png"; c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu]:
     f(); print(" ", f.__name__, "ok")

@@ -5,6 +5,8 @@ import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, ne
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date, uid, toast } from "../ui.js";
 import { paliwoForm } from "./przeglad.js";
+import { przesuwanie } from "./przesun.js";
+import { usunKoszt } from "./pola.js";
 import { odslon, dolicz } from "./ruch.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
@@ -127,8 +129,11 @@ export function tripView(caly) {
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
   }
   if ($("#sd")) $("#sd").onclick = () => sendForm(t);
-  app.querySelectorAll("[data-c]").forEach(b =>
-    (b.onclick = () => { const c = t.costs.find(c => c.id === b.dataset.c); (c.ad ? foreignCost : jazda(c) && !c.sh && !caly.mt ? rideForm : costForm)(caly, c); }));
+  const wpis = id => t.costs.find(c => c.id === id),
+    edytuj = id => { const c = wpis(id); (c.ad ? foreignCost : jazda(c) && !c.sh && !caly.mt ? rideForm : costForm)(caly, c); };
+  app.querySelectorAll("[data-c]").forEach(b => (b.onclick = () => edytuj(b.dataset.c)));
+  /* cudzych wpisów z Mountained nie da się tu usunąć */
+  przesuwanie(app.querySelector(".droga"), { moze: id => !wpis(id)?.ad, zmien: edytuj, usun: id => usunKoszt(caly, wpis(id)) });
   app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
   app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
   app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));

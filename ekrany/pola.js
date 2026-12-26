@@ -80,15 +80,17 @@ export function kwoty(t, c, sum, odRazu) {
   $("#cc").onchange = () => { k.kursOd(); sum(); };
   $("#cd").onchange = k.pobierz;
   $("#db").onclick = () => { const d = $("#cd"); $("#db").hidden = true; d.hidden = false; d.focus(); try { d.showPicker(); } catch {} };
-  if (c) $("#dl").onclick = () => {
-    const l = T(t.id).costs, i = l.findIndex(x => x.id === c.id);
-    l.splice(i, 1);
-    dlg.close();
-    save();
-    toast(jazda(c) ? _("Przejazd usunięty") : _("Wydatek usunięty"), _("Cofnij"),
-      () => { const x = T(t.id); if (x && !x.costs.some(y => y.id === c.id)) { x.costs.splice(i, 0, c); save(); } });
-  };
+  if (c) $("#dl").onclick = () => { dlg.close(); usunKoszt(t, c); };
   return k;
+}
+/* usunięcie wpisu z „Cofnij”, które wstawia go w to samo miejsce */
+export function usunKoszt(t, c) {
+  const l = T(t.id).costs, i = l.findIndex(x => x.id === c.id);
+  if (i < 0) return;
+  l.splice(i, 1);
+  save();
+  toast(jazda(c) ? _("Przejazd usunięty") : _("Wydatek usunięty"), _("Cofnij"),
+    () => { const x = T(t.id); if (x && !x.costs.some(y => y.id === c.id)) { x.costs.splice(i, 0, c); save(); } });
 }
 /* zapis wpisu razem z osobami, które się w nim pojawiły */
 export function zapiszKoszt(t, o) {

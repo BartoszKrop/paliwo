@@ -513,3 +513,9 @@ a.btn{display:block;text-decoration:none}
 .rach button+button{border-top:1px solid var(--kreska)}
 .rach span{color:var(--szary);flex:none}
 .rach b{text-align:right;min-width:0;overflow-wrap:anywhere}
+/* przesunięcie wpisu */
+.droga{overflow-x:clip}
+.postoj{touch-action:pan-y;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.odsl{position:absolute;right:0;width:168px;display:flex;gap:4px;padding:6px 4px}
+.odsl button{display:grid;place-items:center;flex:1;min-height:44px;border-radius:8px;font-weight:800;background:var(--bialy);border:2px solid var(--szary)}
+.odsl [data-a=u]{background:var(--czerwony);border-color:var(--czerwony);color:#fff}

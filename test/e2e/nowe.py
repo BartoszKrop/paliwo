@@ -97,6 +97,16 @@ def skad_kwota():
     q.click("[data-r0=fk]"); assert q.evaluate("document.activeElement.id") == "fk"; q.keyboard.type("200"); assert "200 km" in txt() and q.input_value("#ca") == "18"
     q.click("[data-r0=fp]"); assert q.is_visible("#fp"); boki(q, "rachunek"); c.close()
 
+def przesuniecie():
+    """wpis przesunięty w lewo odsłania „Zmień” i „Usuń” (z „Cofnij”); dotknięcie bez przesunięcia otwiera jak dotąd"""
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); w = q.locator("[data-c=c1]"); w.scroll_into_view_if_needed()
+    def przesun():
+        r = w.bounding_box(); y = r["y"] + r["height"] / 2; q.mouse.move(r["x"] + 300, y); q.mouse.down(); q.mouse.move(r["x"] + 100, y + 4, steps=8); q.mouse.up()
+    przesun(); q.wait_for_selector(".odsl"); assert not q.is_visible("#dlg");
+    q.click(".odsl [data-a=u]"); assert [x["id"] for x in S_(q)["trips"][0]["costs"]] == ["c2"]; q.click("#toast button"); assert [x["id"] for x in S_(q)["trips"][0]["costs"]] == ["c1", "c2"]
+    przesun(); q.click(".odsl [data-a=z]"); assert q.input_value("#cw") == "Zakupy"; q.click("#cx"); q.wait_for_timeout(250)
+    przesun(); q.wait_for_timeout(250); w.click(position={"x": 220, "y": 20}); assert q.locator(".odsl").count() == 0 and not q.is_visible("#dlg"); w.click(); assert q.is_visible("#dlg"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie]:
     f(); print(" ", f.__name__, "ok")

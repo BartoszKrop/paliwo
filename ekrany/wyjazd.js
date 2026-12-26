@@ -7,7 +7,7 @@ import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date
 import { paliwoForm } from "./przeglad.js";
 import { przesuwanie } from "./przesun.js";
 import { usunKoszt } from "./pola.js";
-import { odslon, dolicz } from "./ruch.js";
+import { odslon, dolicz, rozliczanie } from "./ruch.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
 import { znakMt, linkedForm, foreignCost } from "./mountained.js";
@@ -51,6 +51,7 @@ export function tripView(caly) {
     nowy = done && tenSam && !bylo.done && t.settle.length > bylo.settle;
   const dodany = nowyWpis.id;
   nowyWpis.id = null;
+  const final = done && tenSam && !bylo.done && t.settle.length > bylo.settle ? rozliczanie(app, Math.abs(bylo.my || 0), t.cur) : null;
   ustawWidok({ id: t.id, m, kwota: suma, my, done, settle: t.settle.length });
   if (m) uzytoPobytu(t.id);
   pasek(done ? "#FFFFFF" : "#0A4DA6");
@@ -114,6 +115,7 @@ export function tripView(caly) {
     else przewin($("#ile"), bylo.kwota);
   }
   if (dodany) odslon(app.querySelector(`[data-c="${CSS.escape(dodany)}"]`));
+  final?.();
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
   $("#ad").onclick = () => costForm(caly);

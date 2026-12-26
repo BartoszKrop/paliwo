@@ -107,6 +107,15 @@ def przesuniecie():
     przesun(); q.click(".odsl [data-a=z]"); assert q.input_value("#cw") == "Zakupy"; q.click("#cx"); q.wait_for_timeout(250)
     przesun(); q.wait_for_timeout(250); w.click(position={"x": 220, "y": 20}); assert q.locator(".odsl").count() == 0 and not q.is_visible("#dlg"); w.click(); assert q.is_visible("#dlg"); c.close()
 
+def final_rozliczenia():
+    """ostatni dług: wiersze wyjeżdżają, kwota schodzi do zera, dotknięcie przerywa; przy ograniczonym ruchu nic"""
+    for ruch in ("no-preference", "reduce"):
+        c, q = bl_telefon(POBYT); q.emulate_media(reduced_motion=ruch); q.goto(B + "#t1"); q.click("#rz")
+        assert q.locator(".duchy .para").count() == (2 if ruch != "reduce" else 0), ruch
+        if ruch != "reduce": q.mouse.click(5, 300); assert q.locator(".duchy").count() == 0
+        c.close()
+    c, q = bl_telefon(POBYT); q.goto(B + "#t1"); q.click("#rz"); q.wait_for_function("!document.querySelector('.duchy')"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie]:
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia]:
     f(); print(" ", f.__name__, "ok")

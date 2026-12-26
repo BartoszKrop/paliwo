@@ -149,7 +149,7 @@ button.row:active .m{color:var(--tablica)}
 .szyld.koniec::after{top:calc(var(--gora) + 56px);border-radius:0 0 7px 7px} /* skos zaczyna się pod ikonami */
 .szyld.koniec .pas .ib:active{background:var(--kreska)}
 .szyld.nowy{animation:bieleje .4s .1s both}
-.szyld.nowy::after,.szyld.nowy .pod-mies::after{animation:skos .5s .35s cubic-bezier(.5,0,.2,1) both}
+.szyld.nowy::after,.szyld.nowy .pod-mies::after{animation:skos .5s var(--po,.35s) cubic-bezier(.5,0,.2,1) both}
 @keyframes bieleje{from{background:var(--tablica);color:#fff}}
 @keyframes skos{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .dlugi{background:var(--bialy);margin-top:-14px;padding:18px var(--bok) 2px}
@@ -519,3 +519,5 @@ a.btn{display:block;text-decoration:none}
 .odsl{position:absolute;right:0;width:168px;display:flex;gap:4px;padding:6px 4px}
 .odsl button{display:grid;place-items:center;flex:1;min-height:44px;border-radius:8px;font-weight:800;background:var(--bialy);border:2px solid var(--szary)}
 .odsl [data-a=u]{background:var(--czerwony);border-color:var(--czerwony);color:#fff}
+.duchy{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}
+.duchy>.para{background:var(--tlo)}

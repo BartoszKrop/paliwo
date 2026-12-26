@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { merge, same } from "../merge.js";
+import { merge, same, zniknie, doloz } from "../merge.js";
 import { readBackup } from "../calc.js";
 const c = (id, o) => ({ id, w: "x", a: 10, cu: "PLN", dt: "2026-12-25", by: "me", at: 1, sp: ["me", "a"], ...o });
 const st = (costs, o) => ({ app: "paliwo", ppl: [{ id: "a", n: "Ola" }], trips: [{ id: "t", name: "T", cur: "PLN", at: 1, ppl: ["me", "a"], costs, settle: [], ...o }] });
@@ -47,4 +47,13 @@ test("ta sama nowa osoba z dwóch telefonów to jedna osoba", () => {
   assert.deepEqual(m.ppl.map(p => p.id), ["k2"]);
   assert.deepEqual(m.trips[0].ppl.sort(), ["k2", "me"]);
   assert.ok(m.trips[0].costs.every(c => c.by === "k2" && c.sh.k2 === 2));
+});
+
+test("starszy plik: liczymy, co zniknie, a „dołóż” niczego nie kasuje", () => {
+  const nowe = st([c("c1"), c("c2"), c("c3")], { settle: [{ id: "s1", from: "a", to: "me", a: 1, at: 1 }] }), stare = st([c("c1"), c("c4")]);
+  assert.equal(zniknie(nowe.trips, stare.trips), 3);
+  assert.equal(zniknie(nowe.trips, nowe.trips), 0);
+  const d = doloz(nowe.trips, stare.trips);
+  assert.equal(d[0].costs.map(x => x.id).sort().join(), "c1,c2,c3,c4");
+  assert.equal(d[0].settle.length, 1);
 });

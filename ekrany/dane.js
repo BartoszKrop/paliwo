@@ -1,6 +1,7 @@
 /* Okno „Dane i ustawienia”: backupForm(): język, kod do bazy, Mountained, kopia do pliku. */
 import { readBackup } from "../calc.js";
 import * as cloud from "../cloud.js";
+import { zniknie, doloz } from "../merge.js";
 import { klucz as kluczDE, zapiszKlucz } from "../de.js";
 import { klucz as kluczNK, zapiszKlucz as zapiszNK } from "../nk.js";
 import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
@@ -101,7 +102,18 @@ export function backupForm() {
   };
   $("#im").onclick = () => $("#fi").click();
   $("#fi").onchange = async e => {
-    try { const d = readBackup(await e.target.files[0].text()); bring(d, _("Wczytano wyjazdy: {n}", { n: d.trips.length })); }
-    catch { $("#er").textContent = _("To nie jest kopia z tej aplikacji"); }
+    let d;
+    try { d = readBackup(await e.target.files[0].text()); }
+    catch { return void ($("#er").textContent = _("To nie jest kopia z tej aplikacji")); }
+    const wczytaj = x => bring(x, _("Wczytano wyjazdy: {n}", { n: d.trips.length }), x !== d), brak = zniknie(S.trips, d.trips);
+    if (!brak) return wczytaj(d);
+    okno({
+      title: _("Wczytać plik?"),
+      body: `<p class="za">${_("W pliku brakuje wpisów, które masz w telefonie: {n}", { n: brak })}</p>${
+        cloud.code() ? `<p class="sum">${_("Zastąpienie usunie je też na innych telefonach.")}</p>` : ""}`,
+      foot: `<button type="button" class="btn bad" id="ko-z">${_("Zastąp")}</button><button type="button" class="btn pri" id="ko-d">${_("Dołóż brakujące")}</button>`
+    });
+    $("#ko-z").onclick = () => wczytaj(d);
+    $("#ko-d").onclick = () => wczytaj({ ppl: d.ppl, trips: doloz(S.trips, d.trips) });
   };
 }

@@ -49,3 +49,22 @@ export function merge(base, mine, theirs) {
   mine.ppl.forEach(p => { if (!ppl.has(p.id) || !same(p, map(b.ppl).get(p.id))) ppl.set(p.id, p); });
   return { app: "paliwo", ppl: [...ppl.values()], trips: list(b.trips, mine.trips, theirs.trips, trip) };
 }
+
+/* wczytany plik zastępuje wyjazdy o tym samym id: ile wpisów i spłat z telefonu by przy tym przepadło */
+export function zniknie(teraz, plik) {
+  const P = map(plik);
+  return teraz.reduce((n, x) => {
+    const p = P.get(x.id);
+    if (!p) return n;
+    const sa = new Set([...p.costs, ...p.settle].map(y => y.id));
+    return n + [...x.costs, ...x.settle].filter(y => !sa.has(y.id)).length;
+  }, 0);
+}
+/* dokłada z pliku tylko to, czego tu nie ma */
+export function doloz(teraz, plik) {
+  const T = map(teraz), razem = (a, b) => { const sa = map(a); return [...a, ...b.filter(y => !sa.has(y.id))]; };
+  return [...teraz.map(x => {
+    const p = map(plik).get(x.id);
+    return p ? { ...x, costs: razem(x.costs, p.costs), settle: razem(x.settle, p.settle), ppl: [...new Set([...x.ppl, ...p.ppl])] } : x;
+  }), ...plik.filter(p => !T.has(p.id))];
+}

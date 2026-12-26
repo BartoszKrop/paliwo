@@ -23,5 +23,16 @@ def pusto():
     assert all(z["trips"] for z in zapisy), zapisy; c.close()
 
 
-for f in [pusto]:
+def kopia():
+    """starszy plik nie kasuje nowszych wpisów po cichu"""
+    c, q = bl_telefon({**DANE, "trips": [{**DANE["trips"][0], "costs": [W(f"c{i}", "Zakupy", 10, "2027-03-02") for i in range(7)]}]}); q.goto(B)
+    stary = json.dumps({**DANE, "trips": [{**DANE["trips"][0], "costs": [W("c0", "Zakupy", 10, "2027-03-02"), W("n1", "Parking", 4, "2027-03-02")]}]})
+    ile = lambda: len(q.evaluate("JSON.parse(localStorage['paliwo.v1'])")["trips"][0]["costs"])
+    def wczytaj(): q.click(".marka #bk"); q.set_input_files("#fi", files=[{"name": "p.json", "mimeType": "application/json", "buffer": stary.encode()}]); q.wait_for_selector("text=W pliku brakuje wpisów, które masz w telefonie: 6")
+    wczytaj(); assert ile() == 7; q.click("#ko-d"); assert ile() == 8
+    q.click("#toast button"); assert ile() == 7
+    wczytaj(); q.click("#ko-z"); assert ile() == 2; c.close()
+
+
+for f in [pusto, kopia]:
     f(); print(" ", f.__name__, "ok")

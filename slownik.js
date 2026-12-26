@@ -2,6 +2,11 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Wczytać plik?": "Load the file?",
+    "W pliku brakuje wpisów, które masz w telefonie: {n}": "The file is missing entries you have on this phone: {n}",
+    "Zastąpienie usunie je też na innych telefonach.": "Replacing will remove them on your other phones too.",
+    "Zastąp": "Replace",
+    "Dołóż brakujące": "Only add what’s missing",
     "Nie udało się odczytać danych w telefonie": "Couldn’t read the data on this phone",
     "Nie udało się zapisać danych w telefonie": "Couldn’t save your data on this phone",
     "Dziś": "Today",
@@ -345,6 +350,11 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Wczytać plik?": "Datei laden?",
+    "W pliku brakuje wpisów, które masz w telefonie: {n}": "In der Datei fehlen Einträge, die auf diesem Telefon sind: {n}",
+    "Zastąpienie usunie je też na innych telefonach.": "Beim Ersetzen verschwinden sie auch auf anderen Telefonen.",
+    "Zastąp": "Ersetzen",
+    "Dołóż brakujące": "Nur Fehlendes ergänzen",
     "Nie udało się odczytać danych w telefonie": "Die Daten auf diesem Telefon konnten nicht gelesen werden",
     "Nie udało się zapisać danych w telefonie": "Daten konnten am Handy nicht gespeichert werden",
     "Dziś": "Heute",

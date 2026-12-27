@@ -60,7 +60,7 @@ export function sekcjaAuta() {
 }
 export function podlaczAuta() {
   const a = profil() || {}, k = a.pleos, pole = (id, naz, w, tryb, typ = "text") =>
-    `<div class="f"><label for="${id}">${naz}</label><input class="in" id="${id}" type="${typ}" inputmode="${tryb}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(w)}"></div>`;
+    `<div class="f"><label for="${id}">${naz}</label><input class="in" id="${id}" type="${typ}" inputmode="${tryb}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${id === "auid" || id === "ause" ? 1000 : 120}" value="${esc(w)}"></div>`;
   const skrot = () => { const x = profil(); $("#uautos").textContent = x ? [x.n, x.pleos && MARKI[x.pleos.marka]].filter(Boolean).join(", ") : ""; };
   $("#auf").innerHTML = `${pole("aun", _("Nazwa auta"), a.n || "", "text")}<div class="kmy"><div><label for="aubak">${_("Bak, litry")}</label><input class="in" id="aubak" inputmode="decimal" value="${inp(a.bak)}"></div><div><label for="aul">${
     _("Spalanie na 100 km")}</label><input class="in" id="aul" inputmode="decimal" value="${inp(a.l100)}"></div></div>
@@ -102,7 +102,7 @@ export function podlaczAuta() {
     $("#auod").onclick = () => { zapiszProfil({ pleos: undefined, pytane: undefined }); podlaczAuta(); render(); };
     if ($("#auvin")) $("#auvin").onchange = e => polacz({ marka: k.marka, id: k.id, secret: k.secret, vin: e.target.value }, e.target);
   } else $("#aupo").onclick = e => {
-    const klucz = { marka: $("#aum").value, id: $("#auid").value.trim(), secret: $("#ause").value.trim() };
+    const klucz = { marka: $("#aum").value, id: $("#auid").value.replace(/\s/g, ""), secret: $("#ause").value.replace(/\s/g, "") };
     if (!klucz.id || !klucz.secret) { $("#aust").className = "st bad"; $("#aust").textContent = _("Wpisz Client ID i Client Secret"); return; }
     polacz(klucz, e.currentTarget);
   };

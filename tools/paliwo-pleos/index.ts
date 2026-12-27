@@ -1,5 +1,5 @@
 /* Paliwo: czyta stan licznika z Pleos Vehicle Data API (Kia, Hyundai, Genesis w Europie) kluczem właściciela auta.
-   Pośrednik, bo przeglądarka nie powinna pytać Pleos wprost. Niczego nie zapisuje ani nie loguje, nie ma dostępu do bazy;
+   Pośrednik, bo przeglądarka nie powinna pytać Pleos wprost. Niczego nie zapisuje (w dzienniku tylko etap i kod błędu Pleos), nie ma dostępu do bazy;
    klucz przychodzi z telefonu przy każdym pytaniu. Pyta wyłącznie api.pleos.ai. Wgrywana ręcznie, bez JWT. */
 const STRONY = ["https://bartoszkrop.github.io", "http://localhost:8123", "http://localhost:8125"];
 const API = "https://api.pleos.ai/v1";
@@ -23,7 +23,12 @@ Deno.serve(async req => {
 
   const pytaj = async (sciezka: string, init: RequestInit) => {
     const r = await fetch(API + sciezka, { ...init, redirect: "error", signal: AbortSignal.timeout(10000) });
-    if (!r.ok) { await r.body?.cancel(); throw r.status; }
+    if (!r.ok) {
+      /* etap i kod wystarczą do diagnozy; bez VIN, a z odpowiedzi tylko meta.code, gdy to krótki kod */
+      const kod = String((await r.json().catch(() => null))?.meta?.code ?? "");
+      console.log("pleos", sciezka.replace(/vehicles\/[^/]+\/driving/, "driving"), r.status, /^[\w.-]{1,24}$/.test(kod) && kod !== id && kod !== secret ? kod : "-");
+      throw r.status;
+    }
     return (await r.json()).data;
   };
   try {

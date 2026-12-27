@@ -49,6 +49,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
 - Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie najwyżej raz na 15 minut.
+- DO SPRAWDZENIA, zanim ktoś poza właścicielem podłączy auto: regulamin Pleos (wersja Hyundai/Genesis, pkt 9.2) zabrania udostępniania kluczy i działania w imieniu innych bez osobnej umowy, a klucze przechodzą przez `paliwo-pleos`. Regulaminu dla Kii nie sprawdzono. Kontakt z regulaminu: data-services.support@hyundai-europe.com.
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
 - `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.
 - Ceny konkretnych stacji: AT na żywo (E-Control, tylko najtańsze), FR, IT, SI, HR (ES, gdy źródło odpowiada) z gałęzi `dane`. Reszta bez cen: ocena z `marki.js`.

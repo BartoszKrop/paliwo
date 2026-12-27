@@ -1,4 +1,5 @@
 /* Okno przejazdu w pobycie: rideForm(t, c); trasa, cena litra i pasażerowie wpisują się same. */
+import { profil } from "../auto.js";
 import { r2, fuelCost, num, SYM } from "../calc.js";
 import { moje } from "../droga.js";
 import { t as _, J } from "../jezyk.js";
@@ -18,8 +19,8 @@ import {
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
-   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. */
-export function rideForm(t, c) {
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, po }: kilometry z licznika, po(km) po zapisie. */
+export function rideForm(t, c, zAuta) {
   const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
     by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
     dom = () => (T(t.id) || t).dom || ceny.VADUZ;
@@ -47,19 +48,19 @@ export function rideForm(t, c) {
     szuka = { km: false, p: false }, nr = { km: 0, p: 0, pole: 0 }, zMapy = 0, czeka = false, szczegoly = false;
   okno({
     title: c ? _("Edytuj przejazd") : _("Przejazd"),
-    body: `${c ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
+    body: `${c || zAuta ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
     <div class="rach" id="rach"></div>
     <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
       ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
     <div id="cel"><div class="cele rzad" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div></div></div>
     <div class="kmy"><div><label for="fk" id="fkl"></label><input class="in" id="fk" inputmode="decimal" value="${fu
-      ? inp(rt ? r2(fu.km / 2) : fu.km) : ""}"></div><div><label for="fl">${
+      ? inp(rt ? r2(fu.km / 2) : fu.km) : zAuta ? inp(zAuta.km) : ""}"></div><div><label for="fl">${
       _("Spalanie, l/100 km").replace("100 km", "100\u00a0km")
       }</label><input class="in" id="fl" inputmode="decimal" placeholder="${_("np. {x}", { x: inp(6.5) })}" value="${fu ? inp(fu.l) : ""}"></div></div>
     <div class="spal" id="fls"${c ? " hidden" : ""}></div>
     <div class="kme" id="ke" role="status"></div><button type="button" class="lk" id="kz" hidden></button>
-    <button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>${_("Tam i z powrotem")}</span><i></i></button>
+    <button type="button" class="przel" id="ft" aria-pressed="${rt}"${zAuta ? " hidden" : ""}><span>${_("Tam i z powrotem")}</span><i></i></button>
     <div class="cenad"><div class="cg" id="cg0"><div id="px"></div><div class="cl"><button type="button" class="lk" id="fb" aria-expanded="false" aria-label="${_("Zmień cenę litra")}">${_("Zmień")}</button><button type="button" class="lk" id="fc">${_("Ceny paliw")}</button></div><div id="ps0" role="status"></div></div>
       <div class="rp" id="rp" role="group" aria-labelledby="rp0"><p id="rp0">${_("Jakie paliwo?")}</p><button type="button" class="btn" data-y="p">${_("Benzyna")}</button><button type="button" class="btn" data-y="d">${_("Diesel")}</button></div></div>
     <div class="por"><span id="po"></span><button type="button" class="lk" id="oc" hidden>${_("Odśwież cenę")}</button></div>
@@ -89,7 +90,7 @@ export function rideForm(t, c) {
       if (!o.sp.length) return _("Zaznacz, kto jedzie");
       o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
       S.fuel = { l };
-      return zapiszKoszt(t, o);
+      return zapiszKoszt(t, o, zAuta && (() => zAuta.po(km)));
     }
   });
   /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */
@@ -227,8 +228,9 @@ export function rideForm(t, c) {
     if (reczne.l) return;
     const w = doZapisu(cw.value.trim()).toLowerCase(),
       x = w && S.trips.flatMap(y => y.costs.filter(jazda)).sort(nowsze).find(y => (cel && y.fu.c ? kmMiedzy(y.fu.c, cel) < 1.5 : y.w.toLowerCase() === w));
-    fl.value = inp(x ? x.fu.l : op ? op.fu.l : S.fuel.l);
-    $("#fls").textContent = x ? _("Spalanie z ostatniego przejazdu do tego celu") : fl.value ? _("Ostatnie spalanie") : "";
+    const moje_l = profil()?.l100;
+    fl.value = inp(x ? x.fu.l : moje_l || (op ? op.fu.l : S.fuel.l));
+    $("#fls").textContent = x ? _("Spalanie z ostatniego przejazdu do tego celu") : moje_l ? _("Spalanie Twojego auta") : fl.value ? _("Ostatnie spalanie") : "";
   };
   const przerwijKm = () => { nr.km++; szuka.km = false; fk.placeholder = ""; $("#ke").textContent = ""; },
     przerwijCene = () => { nr.p++; nr.pole++; szuka.p = false; };
@@ -331,13 +333,14 @@ export function rideForm(t, c) {
     przerwijKm();
     przerwijCene();
     zMapy = 0;
-    if (!x.nowy) { rt = x.r; press($("#ft"), rt); }
+    if (!x.nowy && !zAuta) { rt = x.r; press($("#ft"), rt); }
     if (!reczne.p) { cena = zapas; naPole(); }
     if (x.c) return naCel({ n: wn(x.w), lat: x.c.lat, lng: x.c.lng, kraj: x.c.k }, x.zn);
     /* stara trasa bez miejsca na mapie: kilometry z ostatniego razu */
     cel = null;
     cw.value = wn(x.w);
     if (!reczne.km) fk.value = inp(x.zn[0].km);
+    /* kafelek bez miejsca: kilometry z licznika zostają */
     ustalSpalanie();
     policz();
     $("#ft").focus({ preventScroll: true });
@@ -369,8 +372,9 @@ export function rideForm(t, c) {
       save();
     }
   });
+  if (zAuta) { rt = false; reczne.km = true; }
   if (!c) ustalSpalanie();
-  if (!c) powtorz(t, $("#powt"), {
+  if (!c && !zAuta) powtorz(t, $("#powt"), {
     start: dom(), rodzaj,
     /* bez dzisiejszej ceny wypełnia formularz tym przejazdem; resztę widać i można wpisać */
     nieUda: x => {

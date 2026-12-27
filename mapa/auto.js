@@ -1,4 +1,5 @@
 /* Dane auta w planie: autoH(M) panel z suwakiem „Teraz w baku”, wpisane(M, e) zmiana w trakcie i po puszczeniu, odswiezAuto(M) napisy bez podmiany pól. */
+import { profil, zapiszProfil } from "../auto.js";
 import { num } from "../calc.js";
 import { t } from "../jezyk.js";
 import { rysujListe, odswiez } from "./arkusz.js";
@@ -53,6 +54,8 @@ export function wpisane(M, i, koniec) {
     return true;
   }
   zapisz();
+  /* bak i spalanie z profilu auta mają pierwszeństwo, więc poprawka z mapy trafia też tam */
+  if (nowa && profil() && (p[0] === "bak" || p[0] === "l100")) zapiszProfil({ [p[0]]: P[p[0]] });
   if (i.id !== "m-jest") i.value = li(auto(M)[p[0]]);
   odswiez(M);
   if (i.id === "m-l100" && M.T && M.T.l) policzRanking(M, M.T);

@@ -15,6 +15,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | okno wydatku | `ekrany/wydatek.js`; kwota, kurs, wybór osób (wspólne z przejazdem): `ekrany/pola.js` |
 | nowy wyjazd, edycja, usuwanie | `ekrany/edycja.js`; połączony z Mountained: `ekrany/mountained.js` |
 | ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
+| Twoje auto: profil, licznik, kilometry do przypisania | dane `auto.js`, ekrany `ekrany/auto.js`; funkcja `tools/paliwo-pleos` |
 | wysyłanie | okno `ekrany/wyslij.js`, obraz i tekst `paragon.js` |
 | lista cen bez mapy, otwieranie mapy | `ekrany/ceny.js` |
 | liczenie długów i miesięcy | `calc.js` (czyste funkcje), `pobyt.js` |
@@ -44,9 +45,10 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Pobyt** to wyjazd z `mies: 1`; `wMiesiacu(t, m)` daje kopię zawężoną do miesiąca, tylko do czytania. Długi zawsze z `przelewy(t)`. Przejazd to wydatek z `fu: { km, l, p, r }`, `km` już podwojone, gdy `r: 1`.
 
 ## Dane i usługi
-- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
+- Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie najwyżej raz na 15 minut.
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
 - `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.
 - Ceny konkretnych stacji: AT na żywo (E-Control, tylko najtańsze), FR, IT, SI, HR (ES, gdy źródło odpowiada) z gałęzi `dane`. Reszta bez cen: ocena z `marki.js`.

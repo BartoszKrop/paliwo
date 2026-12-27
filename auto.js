@@ -1,0 +1,50 @@
+/* Twoje auto: profil i stan licznika (localStorage „paliwo.auto”, tylko ten telefon, bez kopii i bazy, bo jest tu klucz).
+   doPrzypisania() = kilometry przejechane, a jeszcze nigdzie nie wpisane; pobierzLicznik() pyta Pleos przez funkcję paliwo-pleos. */
+import { t as _ } from "./jezyk.js";
+
+const KEY = "paliwo.auto", FUNKCJA = "https://njlchhakwujlnazihoxh.supabase.co/functions/v1/paliwo-pleos";
+const CO_ILE = 15 * 6e4;
+
+export const profil = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+/* pole z wartością undefined znika z zapisu */
+export const zapiszProfil = zmiana => {
+  const a = { ...profil(), ...zmiana };
+  try { localStorage.setItem(KEY, JSON.stringify(a)); } catch {}
+  return a;
+};
+export const doPrzypisania = a => (a && a.km > 0 && a.roz >= 0 ? Math.max(0, a.km - a.roz) : 0);
+/* pierwszy odczyt nic nie zostawia do przypisania; licznik mniejszy niż przypisane to poprawka literówki */
+export const zLicznikiem = (a, km) => ({ ...a, km, roz: a?.roz >= 0 ? Math.min(a.roz, km) : km });
+export const przypisane = (a, km) => ({ ...a, roz: Math.min(a.km, a.roz + km) });
+export const licznik = (km, reszta = {}) => zapiszProfil({ ...zLicznikiem(profil(), Math.floor(km)), at: Date.now(), ...reszta });
+export const przypisz = km => { const a = profil(); if (a) zapiszProfil(przypisane(a, km)); };
+
+const BLEDY = () => ({
+  klucz: _("Klucz nie działa, sprawdź markę, Client ID i Client Secret"),
+  auto: _("Na tym koncie nie ma auta"),
+  licznik: _("Auto nie podało stanu licznika"),
+  limit: _("Za dużo zapytań, spróbuj później")
+});
+/* klucz = { marka, id, secret, vin }; zwraca odpowiedź funkcji albo rzuca tekst dla człowieka */
+export async function pytajAuto(klucz) {
+  let r, x;
+  try {
+    r = await fetch(FUNKCJA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(klucz), signal: AbortSignal.timeout(25000) });
+    x = await r.json();
+  } catch { throw new Error(_("Nie udało się połączyć z autem")); }
+  if (!r.ok) throw new Error(BLEDY()[x.blad] || _("Nie udało się połączyć z autem"));
+  return x;
+}
+/* w tle: najwyżej raz na kwadrans; true, gdy licznik się zmienił */
+export async function pobierzLicznik() {
+  const a = profil();
+  if (!a?.pleos || Date.now() - (a.pytane || 0) < CO_ILE) return false;
+  zapiszProfil({ pytane: Date.now() });
+  try {
+    const x = await pytajAuto(a.pleos);
+    /* w międzyczasie mogli odłączyć auto */
+    if (profil()?.pleos?.id !== a.pleos.id) return false;
+    licznik(x.km, x.at ? { at: x.at } : {});
+    return x.km !== a.km;
+  } catch { return false; }
+}

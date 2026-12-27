@@ -6,6 +6,7 @@ import { klucz as kluczDE, zapiszKlucz } from "../de.js";
 import { klucz as kluczNK, zapiszKlucz as zapiszNK } from "../nk.js";
 import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
 import * as mt from "../mountained.js";
+import { sekcjaAuta, podlaczAuta } from "./auto.js";
 import { data, S, save, ustawS, trwale, utrwal } from "../stan.js";
 import { okno, esc, $, today, dlg, toast, press } from "../ui.js";
 import { IK } from "../znaki.js";
@@ -24,6 +25,7 @@ export function backupForm() {
       : `<div class="f"><label for="kd">${_("Twój kod do bazy (min. 8 znaków)")}</label><div class="ln"><input class="in" id="kd" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"><button type="button" class="btn pri" id="kl">${_("Połącz")}</button></div>${
       zly ? `<span class="st" id="st" role="status"></span>` : ""}</div>`
       }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden>
+    ${sekcjaAuta()}
     <details class="dzial ust" id="umt"><summary class="nagl">${IK.gory}<span>Mountained</span><small id="umts"></small></summary><section id="mt"></section></details>
     <details class="dzial ust" id="ucen"><summary class="nagl">${IK.dystrybutor}<span>${_("Ceny w innych krajach")}</span><small id="ucens"></small></summary><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div><div class="f"><label for="nk">${_("Klucz nakordoni: Polska, Czechy, Szwajcaria, trasa w Niemczech (tylko w tym telefonie)")}</label><input class="in" id="nk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczNK())}"></div></details>
     <section class="dzial"><h3 class="nagl">${IK.jezyk}<span>${_("Język")}</span></h3><div class="segm" id="jz" role="group" aria-label="${_("Język")}">${
@@ -31,12 +33,13 @@ export function backupForm() {
     submit: () => {
       const el = document.activeElement;
       if (el && el.id === "kd" && !on) { $("#kl").click(); return null; }
-      if (el && (el.id === "tk" || el.id === "nk")) { el.blur(); return null; }
+      if (el && (el.id === "tk" || el.id === "nk" || el.id.startsWith("au"))) { el.blur(); return null; }
       zapisz(new Blob([JSON.stringify(data())], { type: "application/json" }), `paliwo-${today()}.json`);
     }
   });
   status();
   czescMt();
+  podlaczAuta();
   /* w nagłówku zwiniętej sekcji widać, co jest ustawione */
   const klucze = () => { $("#ucens").textContent = [kluczDE() && "Tankerkönig", kluczNK() && "nakordoni"].filter(Boolean).join(", ") || _("bez kluczy"); };
   klucze();

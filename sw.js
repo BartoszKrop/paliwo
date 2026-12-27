@@ -1,11 +1,11 @@
 /* Cała aplikacja z pamięci telefonu (działa bez zasięgu). Po każdej zmianie plików podbij V. */
-const V = "paliwo-25";
+const V = "paliwo-26";
 /* pełna lista modułów; pilnuje jej test/pliki.test.mjs. Bez lib/ (duża, pobiera się i zapisuje z pierwszą mapą) i ceny.json (zawsze świeże) */
 const FILES = [
   "./", "app.css", "mapa.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "granice.json",
   "app.js", "stan.js", "pobyt.js", "calc.js", "merge.js", "cloud.js", "stacje.js", "droga.js", "link.js", "dane.js", "marki.js", "de.js", "nk.js",
-  "miejsca.js", "mountained.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "ui.js", "znaki.js", "paragon.js",
-  "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/podsumowanie.js", "ekrany/pola.js", "ekrany/powtorz.js", "ekrany/przeglad.js", "ekrany/przesun.js", "ekrany/rachunek.js", "ekrany/ruch.js",
+  "miejsca.js", "auto.js", "mountained.js", "jezyk.js", "slownik.js", "slownik-mapa.js", "ui.js", "znaki.js", "paragon.js",
+  "ekrany/auto.js", "ekrany/ceny.js", "ekrany/dane.js", "ekrany/edycja.js", "ekrany/miejsca.js", "ekrany/mountained.js", "ekrany/osoby.js", "ekrany/podsumowanie.js", "ekrany/pola.js", "ekrany/powtorz.js", "ekrany/przeglad.js", "ekrany/przesun.js", "ekrany/rachunek.js", "ekrany/ruch.js",
   "ekrany/przejazd.js", "ekrany/start.js", "ekrany/widok.js", "ekrany/wydatek.js", "ekrany/wyjazd.js", "ekrany/wyslij.js",
   "mapa/arkusz.js", "mapa/auto.js", "mapa/czynnosci.js", "mapa/format.js", "mapa/karta.js", "mapa/kawalki.js", "mapa/mapa.js", "mapa/okolica.js",
   "mapa/pamiec.js", "mapa/pasek.js", "mapa/plan.js", "mapa/podklad.js", "mapa/punkty.js", "mapa/stan.js", "mapa/szukanie.js", "mapa/tankowanie.js",

@@ -1,9 +1,11 @@
 /* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
+import { profil } from "../auto.js";
 import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
 import { t as _, LOC } from "../jezyk.js";
 import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis, miesM } from "../pobyt.js";
 import { T, save } from "../stan.js";
 import { nm, lb, esc, tarcza, cls, fmt, wn, kwota, sign, today, przewin, $, date, uid, toast } from "../ui.js";
+import { kartaAuta, kartaKlik } from "./auto.js";
 import { paliwoForm } from "./przeglad.js";
 import { podsumowanieForm } from "./podsumowanie.js";
 import { przesuwanie } from "./przesun.js";
@@ -102,6 +104,7 @@ export function tripView(caly) {
         .join("")}</details>` : ""}
   </section>` : ""}
   ${m && caly.costs.length ? `<div class="przeg">${caly.costs.some(jazda) ? `<button type="button" class="btn" id="pp">${_("Paliwo")}</button>` : ""}<button type="button" class="btn" id="po0">${_("Podsumowanie")}</button></div>` : ""}
+  ${m && profil()?.km > profil()?.roz ? `<div class="autow">${kartaAuta()}</div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
       costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
@@ -119,6 +122,7 @@ export function tripView(caly) {
   final?.();
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
+  kartaKlik();
   $("#ad").onclick = () => costForm(caly);
   if (m) {
     $("#ar").onclick = () => rideForm(caly);

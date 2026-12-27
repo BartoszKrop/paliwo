@@ -1,5 +1,6 @@
 /* Start aplikacji: spina ekrany, bazę, Mountained i service worker. Ekrany są w ekrany/, mapa plików w CLAUDE.md. */
 import * as cloud from "./cloud.js";
+import { sprawdzLicznik } from "./ekrany/auto.js";
 import { appMt } from "./ekrany/mountained.js";
 import { status } from "./ekrany/start.js";
 import { przejdz, render, zPrzodu } from "./ekrany/widok.js";
@@ -23,6 +24,8 @@ try {
   if (p) { history.pushState(null, "", "#" + p.id); zPrzodu(); }
 } catch {}
 render();
+sprawdzLicznik();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sprawdzLicznik(); });
 wrocil.then(x => x && komunikat(_("Połączono z Mountained")), e => komunikat(e.message));
 if (uszkodzone) {
   mt.zapomnij();

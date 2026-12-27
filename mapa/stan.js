@@ -1,4 +1,5 @@
 /* Stan otwartej mapy: jeden obiekt M, pierwszy argument prawie każdej funkcji w mapa/. Nowy przy każdym otwarciu, więc spóźniona odpowiedź z sieci nie rusza następnej mapy. */
+import { profil } from "../auto.js";
 import { klucz, ZAPAS } from "../droga.js";
 import { sel } from "./format.js";
 import { MIEDZY, P } from "./pamiec.js";
@@ -32,6 +33,6 @@ export const zyje = (M) => M.d.isConnected && M.d.open;
 const pasuje = (M, o) => !M.cel || (klucz(o.skad) === klucz(M.dom) && klucz(o.cel) === klucz(M.cel));
 /* dane auta, w litrach; zapas nigdy większy niż pół baku, w starych zapisach go nie ma */
 export const auto = (M) => {
-  const bak = P.bak || 50;
-  return { bak, jest: Math.min(P.jest ?? 25, bak), l100: P.l100 || (M.l100 > 0 ? +M.l100 : 7), zapas: Math.min(P.zapas || ZAPAS, Math.floor(bak / 2)) };
+  const moje = profil(), bak = moje?.bak || P.bak || 50;
+  return { bak, jest: Math.min(P.jest ?? 25, bak), l100: moje?.l100 || P.l100 || (M.l100 > 0 ? +M.l100 : 7), zapas: Math.min(P.zapas || ZAPAS, Math.floor(bak / 2)) };
 };

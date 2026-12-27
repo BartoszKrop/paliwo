@@ -9,6 +9,7 @@ import { S, T } from "../stan.js";
 import { esc, nm, tarcza, wn, fmt, $, dlg } from "../ui.js";
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
+import { kartaAuta, kartaKlik } from "./auto.js";
 import { backupForm } from "./dane.js";
 import { tripForm } from "./edycja.js";
 import { znakMt } from "./mountained.js";
@@ -22,7 +23,7 @@ const ekipaS = t => {
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
-const WERSJA = 25;
+const WERSJA = 26;
 /* dodawanie prosto ze startu: pod tytułem okna widać (i można zmienić) pobyt, do którego trafi wpis */
 function dodajDo(id, forma) {
   const t = T(id);
@@ -39,7 +40,7 @@ export function home() {
   const p = biezacyPobyt();
   app.className = "start";
   app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
-  <div class="slupki">${ts.map(({ t, b, done }) => done
+  <div class="slupki">${kartaAuta()}${ts.map(({ t, b, done }) => done
     ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(wn(t.name))}${
     t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">${_("Rozliczone")}</span></button>`
     : `<button class="tablica" data-t="${esc(t.id)}"><span class="lewo"><span class="nazwa">${esc(wn(t.name))}</span>${t.mt ? znakMt : ""}${ekipaS(t)}</span>${
@@ -53,6 +54,7 @@ export function home() {
   ${p ? `<div class="bar"><div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>${_("Przejazd")}</span></button><button class="btn pri" id="ad">${IK.wozek}<span>${_("Wydatek")}</span></button></div></div>`
     : ts.length ? `<div class="bar"><button class="btn pri" id="nt">${_("Nowy wyjazd")}</button></div>` : ""}`;
   app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => wejdz(b.dataset.t)));
+  kartaKlik();
   if ($("#nt")) $("#nt").onclick = () => tripForm();
   if (p) {
     $("#ar").onclick = () => dodajDo(p.id, rideForm);

@@ -459,6 +459,13 @@ a.btn{display:block;text-decoration:none}
 .zmt.sam{margin-left:8px;vertical-align:-.05em}
 #mt{padding-bottom:4px}
 .ust{padding-bottom:4px}
+/* Twoje auto */
+.tablica.auto{display:block;text-align:left}
+.tablica.auto .nazwa{display:block}
+.tablica.auto small{display:block;font-size:var(--f13);font-weight:600;color:var(--szary)}
+.autow{padding:12px var(--bok) 0}
+.autocele{display:grid;gap:8px}
+#auf{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:8px}
 .ust summary.nagl{min-height:48px;margin:6px 0 0;cursor:pointer;list-style:none;flex-wrap:wrap}
 .ust summary::-webkit-details-marker{display:none}
 .ust summary>span{margin-right:auto}

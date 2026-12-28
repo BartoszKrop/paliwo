@@ -461,6 +461,9 @@ a.btn{display:block;text-decoration:none}
 .ust{padding-bottom:4px}
 /* trzy ikony przy dużym tekście: tytuł z wersją łamie się, ikony zostają w jednym rzędzie */
 .marka h1{min-width:0;font-size:min(var(--f30),12vw);overflow-wrap:anywhere}
+/* pytanie o spalanie w przejeździe */
+.spal div{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.spal .btn{min-height:44px;padding:.6em 12px .4em;font-size:var(--f15);font-weight:600;color:var(--tekst)}.spal .btn b{font-weight:800}
 /* Twoje auto */
 .tablica.auto{display:block;text-align:left}
 .tablica.auto .nazwa{display:block}

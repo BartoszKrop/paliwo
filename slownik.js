@@ -2,6 +2,10 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "Ile paliło auto?": "What was the fuel use?",
+    "ostatnio do tego celu": "last time there",
+    "ostatnio": "last time",
+    "Wpisz, ile paliło auto": "Enter the fuel use",
     "lewe przednie drzwi": "front left door",
     "prawe przednie drzwi": "front right door",
     "lewe tylne drzwi": "rear left door",
@@ -303,7 +307,6 @@ export const SLOWNIK = {
     "Zmień, kto płaci": "Change who pays",
     "Koszt dzielę też na siebie": "Include me in the split",
     "Wpisz kilometry": "Enter the kilometres",
-    "Wpisz spalanie": "Enter the fuel use",
     "Wpisz cenę litra": "Enter the price per litre",
     "Zaznacz, kto jedzie": "Choose who’s in the car",
     "z dzisiaj": "from today",
@@ -326,8 +329,6 @@ export const SLOWNIK = {
     "Szukam położenia…": "Finding your location…",
     "Liczę…": "Working it out…",
     "Nie udało się policzyć trasy, wpisz kilometry": "Couldn’t work out the route, enter the kilometres",
-    "Spalanie z ostatniego przejazdu do tego celu": "Fuel use from your last drive there",
-    "Ostatnie spalanie": "Last fuel use",
     "Za {m}": "For {m}",
     "Ile oddane ({cu})": "Amount paid back ({cu})",
     "To więcej niż {a}": "That’s more than {a}",
@@ -421,6 +422,10 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "Ile paliło auto?": "Wie hoch war der Verbrauch?",
+    "ostatnio do tego celu": "zuletzt dorthin",
+    "ostatnio": "zuletzt",
+    "Wpisz, ile paliło auto": "Gib den Verbrauch ein",
     "lewe przednie drzwi": "linke Vordertür",
     "prawe przednie drzwi": "rechte Vordertür",
     "lewe tylne drzwi": "linke Hintertür",
@@ -722,7 +727,6 @@ export const SLOWNIK = {
     "Zmień, kto płaci": "Ändern, wer zahlt",
     "Koszt dzielę też na siebie": "Mich beim Teilen mitzählen",
     "Wpisz kilometry": "Gib die Kilometer ein",
-    "Wpisz spalanie": "Gib den Verbrauch ein",
     "Wpisz cenę litra": "Gib den Literpreis ein",
     "Zaznacz, kto jedzie": "Wähle, wer mitfährt",
     "z dzisiaj": "von heute",
@@ -745,8 +749,6 @@ export const SLOWNIK = {
     "Szukam położenia…": "Standort wird gesucht…",
     "Liczę…": "Rechnet…",
     "Nie udało się policzyć trasy, wpisz kilometry": "Route nicht gefunden, gib die Kilometer ein",
-    "Spalanie z ostatniego przejazdu do tego celu": "Verbrauch von der letzten Fahrt dorthin",
-    "Ostatnie spalanie": "Letzter Verbrauch",
     "Za {m}": "Für {m}",
     "Ile oddane ({cu})": "Wie viel bezahlt ({cu})",
     "To więcej niż {a}": "Das ist mehr als {a}",

@@ -12,7 +12,7 @@ okno_otwarte=lambda:z.evaluate("document.querySelector('dialog').open")
 z.click("#nt"); assert on("[data-y='0']"); z.fill("#tn","Vaduz"); z.select_option("#tc","EUR"); z.click("dialog .pri"); assert "chociaż jedną" in z.inner_text("#er")
 z.click("[data-y='1']"); z.click("dialog .pri"); z.wait_for_selector("#mm"); assert V()["mies"]==1 and V()["ppl"]==["me"] and "Marzec 2027" in z.inner_text("#mm")
 # przejazd z dwiema nowymi osobami dopisanymi w oknie; reszta wpisu zostaje, do wyjazdu trafiają przy zapisie
-z.click("#ar"); assert on("#ft") and "24" not in z.inner_text("#ct"); z.fill("#cw","Feldkirch"); z.fill("#fk","24"); z.click("dialog .pri"); assert "spalanie" in z.inner_text("#er") and z.is_visible("#fl") and not z.is_visible("#fp")
+z.click("#ar"); assert on("#ft") and "24" not in z.inner_text("#ct"); z.fill("#cw","Feldkirch"); z.fill("#fk","24"); z.click("dialog .pri"); assert "paliło" in z.inner_text("#er") and z.is_visible("#fl") and not z.is_visible("#fp")
 z.fill("#fl","7,2"); z.click("dialog .pri"); assert "cenę" in z.inner_text("#er") and z.is_visible("#fp"); z.fill("#fp","1,82"); assert z.input_value("#ca")=="6,29" and "48 km" in z.inner_text("#su")
 z.click("#cq [data-n]"); z.fill("#cqi","<i>Ola"); z.press("#cqi","Enter"); assert okno_otwarte() and D()["ppl"]==[] and V()["ppl"]==["me"]
 z.fill("#cqi","Ktoś"); z.click("#cqd"); z.click("#cq >> text=Ktoś"); z.fill("#cqi","Kuba")  # Ktoś odznaczony; Kuba niezatwierdzony, ale wpisany
@@ -20,7 +20,7 @@ assert z.input_value("#cw")=="Feldkirch" and z.input_value("#fk")=="24" and on("
 c1=V()["costs"][0]; assert c1["fu"]=={"km":48,"l":7.2,"p":1.82,"r":1} and len(c1["sp"])==3 and c1["by"]=="me" and [x["n"] for x in D()["ppl"]]==["<i>Ola","Kuba"] and len(V()["ppl"])==3
 x=czyste(z.inner_text("#app")); assert "48 km, jadą: Ty, <i>Ola, Kuba" in x and "1 przejazd, 48 km" in x and "wszystkich" not in x.lower() and "wszyscy" not in x.lower(),x
 # powtórka: „Dodaj przejazd”, trasa, skład, „Dodaj”
-z.click("#ar"); assert z.input_value("#cw")=="" and not on("#cq >> css=[data-p] >> nth=0"); z.click("#ct button"); z.click("#cg button"); assert z.input_value("#cw")=="Feldkirch" and z.input_value("#fk")=="24" and not z.is_visible("#ct") and on("#cg button"); z.click("dialog .pri"); assert not okno_otwarte()
+z.click("#ar"); assert z.input_value("#cw")=="" and not on("#cq >> css=[data-p] >> nth=0"); z.click("#ct button"); z.click("#cg button"); assert z.input_value("#cw")=="Feldkirch" and z.input_value("#fk")=="24" and not z.is_visible("#ct") and on("#cg button") and "7,2 ostatnio do tego celu" in z.inner_text("#fls"); z.click("#fls [data-l]"); z.click("dialog .pri"); assert not okno_otwarte()
 a,k=V()["costs"]; assert k["fu"]==a["fu"] and sorted(k["sp"])==sorted(a["sp"]) and k["a"]==6.29 and k["w"]=="Feldkirch" and "2 przejazdy, 96 km" in czyste(z.inner_text("#app"))
 # edycja: kilometry w jedną stronę i przełącznik wracają, ręczna kwota zostaje, osoba odznaczona znika z podziału
 z.click("[data-c]"); assert z.inner_text("#dt")=="Edytuj przejazd" and z.input_value("#fk")=="24" and on("#ft") and z.input_value("#ca")=="6,29"; z.fill("#ca","7"); z.click("#cq >> text=Kuba"); z.click("dialog .pri")
@@ -40,7 +40,7 @@ z.evaluate("""()=>{const n=localStorage['paliwo.v1'];dispatchEvent(new StorageEv
 z.click("[data-m='2027-02']"); z.click("[data-pay]"); assert "Za luty" in z.inner_text("dialog"); z.click("dialog .pri"); z.wait_for_selector(".szyld.koniec.nowy"); assert "Miesiąc rozliczony" in z.inner_text(".szyld") and [y["m"] for y in V()["settle"]]==["2027-02"]
 z.click("#mm + button"); assert z.locator(".szyld.koniec").count()==0 and "Zaległe" not in z.inner_text("#app"); z.click("#mm"); assert z.locator("dialog .koniec").count()==1; z.click("#cx")
 # przejazd w pojedynkę: jest na drodze, nie ma go w rozliczeniu dla wszystkich
-z.click("#ar"); z.fill("#cw","Bludenz"); z.fill("#fk","41"); z.click("dialog .pri"); assert "82 km, tylko Ty" in z.inner_text("#app")
+z.click("#ar"); z.fill("#cw","Bludenz"); z.fill("#fk","41"); z.click("#fls [data-l]"); z.click("dialog .pri"); assert "82 km, tylko Ty" in z.inner_text("#app")
 z.evaluate("window.S=[];navigator.share=d=>{S.push(d.text);return Promise.resolve()};0"); z.click("#sd"); z.wait_for_selector("#wo:enabled"); assert "Cały miesiąc" in z.inner_text("#so"); z.click("#wt"); x=z.evaluate("S[0]"); assert "Marzec 2027" in x and "Feldkirch" in x and "Bludenz" not in x,x
 # krótki wyjazd i z powrotem: nic nie ginie
 p0=V(); z.click("#ed"); z.click("[data-y='0']"); z.click("dialog .pri"); p1=V(); assert "mies" not in p1 and p1["costs"]==p0["costs"] and p1["settle"]==p0["settle"] and z.locator("#ar").count()==0
@@ -108,6 +108,8 @@ if "trasa_tylko" not in globals():
     assert "Shell, Feldkirch, dziś" in tx("#ps0") and tx("#po")=="Liechtenstein 1,78 CHF, czyli 1,92 €: drożej o 0,31 €",tx("#po"); z.click("#cq >> text=Ola"); z.click("#cq >> text=Kuba"); z.click("dialog .pri")
     k=C()[0]; assert k["fu"]=={"km":28.8,"l":7.2,"p":1.619,"r":1,"c":{**FK,"k":"AT"}} and k["a"]==3.36 and k["cu"]=="EUR" and "fr" not in k,k
     # powtórka w 4 stuknięciach ze świeżą ceną; „Dodaj” w trakcie szukania czeka na cenę
+    # dalej liczy się cena i trasa, nie pytanie o spalanie: podaje je profil auta
+    z.evaluate("localStorage['paliwo.auto']=JSON.stringify({l100:7.2})")
     z.context.clock.set_fixed_time(datetime.datetime(2027,3,18,10,5)); s.shell=1.649; s.czekaj={"stacje"}; n=s.ile["trasa"]; z.click("#ar"); assert "ostatnia cena, z dzisiaj" in tx("#ps0"); z.click("#ct button"); pole("#fk","14,4"); assert "Szukam ceny" in tx("#ps0") and w("#ca")==""; z.click("#cg button"); z.click("dialog .pri"); z.wait_for_timeout(100); assert len(C())==1 and z.is_disabled("dialog .pri"); s.czekaj=set(); s.pusc(); z.wait_for_function("!document.querySelector('dialog').open"); k=C()[1]; assert k["fu"]["p"]==1.649 and k["a"]==3.42 and len(k["sp"])==3 and k["fu"]["c"]==C()[0]["fu"]["c"] and s.ile["trasa"]==n
     # zamknięcie okna w trakcie czekania niczego nie zapisuje
     s.czekaj={"stacje"}; z.click("#ar"); z.click("#ct button"); z.click("dialog .pri"); z.click("#cx"); s.czekaj=set(); s.pusc(); z.wait_for_timeout(150); assert len(C())==2

@@ -81,7 +81,7 @@ export function rideForm(t, c, zAuta) {
       if (szuka.km || szuka.p) { czekaj(true); return null; }
       const [km, l, p] = polaTrasy(rt), popraw = (el, s) => { sum(); el.focus(); return s; };
       if (!(km > 0)) return popraw(fk, _("Wpisz kilometry"));
-      if (!(l > 0)) return popraw(fl, _("Wpisz spalanie"));
+      if (!(l > 0)) return popraw(fl, _("Wpisz, ile paliło auto"));
       if (!(p > 0)) { szczegoly = true; return popraw(fp, _("Wpisz cenę litra")); }
       const o = k.wpis(doZapisu(cw.value.trim()) || "Przejazd");
       if (typeof o === "string") return o;
@@ -223,14 +223,28 @@ export function rideForm(t, c, zAuta) {
     policz();
     gotowe();
   };
-  /* spalanie z ostatniego przejazdu do tego samego celu, inaczej ostatnie w ogóle */
+  /* spalania nie zgadujemy: samo wpisuje się tylko to z „Moje auto”; bez niego okno pyta, a poprzednie są do dotknięcia */
+  let pytanie = "";
   const ustalSpalanie = () => {
     if (reczne.l) return;
-    const w = doZapisu(cw.value.trim()).toLowerCase(),
-      x = w && S.trips.flatMap(y => y.costs.filter(jazda)).sort(nowsze).find(y => (cel && y.fu.c ? kmMiedzy(y.fu.c, cel) < 1.5 : y.w.toLowerCase() === w));
-    const moje_l = profil()?.l100;
-    fl.value = inp(x ? x.fu.l : moje_l || (op ? op.fu.l : S.fuel.l));
-    $("#fls").textContent = x ? _("Spalanie z ostatniego przejazdu do tego celu") : moje_l ? _("Spalanie Twojego auta") : fl.value ? _("Ostatnie spalanie") : "";
+    const w = doZapisu(cw.value.trim()).toLowerCase(), swoje = profil()?.l100,
+      x = w && S.trips.flatMap(y => y.costs.filter(jazda)).sort(nowsze).find(y => (cel && y.fu.c ? kmMiedzy(y.fu.c, cel) < 1.5 : y.w.toLowerCase() === w)),
+      ost = op ? op.fu.l : S.fuel?.l, przycisk = (l, co) => `<button type="button" class="btn" data-l="${l}"><b>${inp(l)}</b> ${co}</button>`;
+    fl.value = swoje ? inp(swoje) : "";
+    const html = swoje ? `<p>${_("Spalanie Twojego auta")}</p>` : `<p id="flq">${_("Ile paliło auto?")}</p>${x || ost ? `<div role="group" aria-labelledby="flq">${
+      x ? przycisk(x.fu.l, _("ostatnio do tego celu")) : ""}${ost && ost !== x?.fu?.l ? przycisk(ost, _("ostatnio")) : ""}</div>` : ""}`;
+    /* bez zmiany nie rysuj: wyjście z pola nie może zabrać przycisku spod palca */
+    if (html !== pytanie) $("#fls").innerHTML = pytanie = html;
+  };
+  const bezPytania = () => { $("#fls").textContent = pytanie = ""; };
+  $("#fls").onclick = e => {
+    const l = e.target.closest("[data-l]")?.dataset.l;
+    if (!l) return;
+    fl.value = inp(+l);
+    reczne.l = true;
+    bezPytania();
+    policz();
+    $("#ft").focus({ preventScroll: true });
   };
   const przerwijKm = () => { nr.km++; szuka.km = false; fk.placeholder = ""; $("#ke").textContent = ""; },
     przerwijCene = () => { nr.p++; nr.pole++; szuka.p = false; };
@@ -243,7 +257,7 @@ export function rideForm(t, c, zAuta) {
   ca.oninput = () => { reczne.a = !!ca.value.trim(); sum(); };
   ca.onblur = () => { if (!reczne.a) policz(); };
   fk.oninput = () => { przerwijKm(); reczne.km = !!fk.value.trim(); policz(); gotowe(); };
-  fl.oninput = () => { reczne.l = !!fl.value.trim(); $("#fls").textContent = ""; policz(); };
+  fl.oninput = () => { reczne.l = !!fl.value.trim(); if (reczne.l) bezPytania(); policz(); };
   fl.onblur = () => { if (!reczne.l) { ustalSpalanie(); policz(); } };
   fp.oninput = () => { przerwijCene(); reczne.p = !!fp.value.trim(); if (reczne.p) cena = null; policz(); gotowe(); };
   /* puste pole ceny po wyjściu: wróć do ceny automatycznej */
@@ -391,6 +405,8 @@ export function rideForm(t, c, zAuta) {
       reczne.km = true;
       naCel({ n: wn(x.w), lat: x.fu.c.lat, lng: x.fu.c.lng, kraj: x.fu.c.k });
       fl.value = inp(x.fu.l);
+      reczne.l = true;
+      bezPytania();
       policz();
       $("#er").textContent = _("Nie udało się pobrać ceny, wpisz ją");
     }

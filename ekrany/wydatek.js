@@ -1,4 +1,5 @@
 /* Okno wydatku: costForm(t, c), c = edytowany wydatek. */
+import { profil } from "../auto.js";
 import { r2, num, fuelCost } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { ostatniePaliwo, kogo, PAL } from "../pobyt.js";
@@ -34,7 +35,7 @@ export function costForm(t, c) {
     <div id="fw"><button type="button" class="lk" id="fb">${_("Policz z trasy")}</button><div class="fuel" id="ff"><div class="trzy"><div><label for="fk">${_("Kilometry")}</label><input class="in" id="fk" inputmode="decimal" value="${fu
       ? inp(rt ? r2(fu.km / 2) : fu.km)
       : ""}"></div><div><label for="fl">${_("l/100 km")}</label><input class="in" id="fl" inputmode="decimal" value="${inp(fu ? fu.l
-      : op ? op.fu.l : S.fuel.l)}"></div><div><label for="fp">${_("Cena litra")}</label><input class="in" id="fp" inputmode="decimal" value="${
+      : profil()?.l100)}" placeholder="${_("np. {x}", { x: inp(6.5) })}"></div><div><label for="fp">${_("Cena litra")}</label><input class="in" id="fp" inputmode="decimal" value="${
       fu ? inp(fu.p) : op && op.cu === cu0 ? inp(op.fu.p) : ""
       }"></div></div><button type="button" class="przel" id="ft" aria-pressed="${rt}"><span>${_("Tam i z powrotem")}</span><i></i></button><div class="sum" id="fs"></div>${linkCen}</div></div>
     <div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb", "lb1")}</div>

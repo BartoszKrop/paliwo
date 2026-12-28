@@ -11,12 +11,14 @@ import { podsumowanieForm } from "./podsumowanie.js";
 import { przesuwanie } from "./przesun.js";
 import { usunKoszt } from "./pola.js";
 import { odslon, dolicz, rozliczanie } from "./ruch.js";
+import { wyc, wycMiesiaca } from "../wyjazdy.js";
 import { znak, IK } from "../znaki.js";
 import { tripForm } from "./edycja.js";
 import { znakMt, linkedForm, foreignCost } from "./mountained.js";
 import { monthsForm, stayPerson, personForm, payForm } from "./osoby.js";
 import { rideForm } from "./przejazd.js";
-import { widok, ustawWidok, pasek, app, goHome } from "./widok.js";
+import { widok, ustawWidok, pasek, app, goHome, wejdzW } from "./widok.js";
+import { wycRzad } from "./wycieczka.js";
 import { costForm } from "./wydatek.js";
 import { sendForm } from "./wyslij.js";
 
@@ -41,6 +43,17 @@ const przelew = (t, x, i) => {
     }<span class="v ${cls(m)}">${fmt(x.v,
       t.cur)}</span></button><button class="btn maly" data-pay="${i}" aria-label="${_("Oddane")}: ${esc(nm(x.from))}, ${esc(nm(x.to))}">${_("Oddane")}</button></div>`;
 };
+/* wpisy przy drodze, dzień po dniu */
+export const postoje = t => {
+  let day = "";
+  return [...t.costs].sort(nowsze).map(c => {
+    const v = baseCents(t, c), h = c.dt === day ? "" : slupek(c.dt);
+    day = c.dt;
+    return `${h}<button class="postoj" data-c="${esc(c.id)}"><span class="znak">${znakK(c)}</span><span class="m"><b>${esc(wn(c.w))}</b><small>${esc(kto(t,
+      c))}</small>${wyc(t, c.tr) ? `<small class="wyjn">${esc(wn(wyc(t, c.tr).n))}</small>` : ""}</span><span class="v">${fmt(Math.round(c.a * 100), c.cu)}${
+      c.cu !== t.cur ? `<small${v == null ? ` class="minus"` : ""}>${v == null ? _("brak kursu") : fmt(v, t.cur)}</small>` : ""}</span></button>`;
+  }).join("");
+};
 /* t = to, co widać: cały wyjazd albo jeden miesiąc pobytu (kopia, tylko do czytania) */
 export function tripView(caly) {
   const m = caly.mies ? miesPobytu(caly) : "", t = m ? wMiesiacu(caly, m) : caly,
@@ -58,14 +71,9 @@ export function tripView(caly) {
   ustawWidok({ id: t.id, m, kwota: suma, my, done, settle: t.settle.length });
   if (m) uzytoPobytu(t.id);
   pasek(done ? "#FFFFFF" : "#0A4DA6");
-  let day = "";
-  const costs = [...t.costs].sort(nowsze).map(c => {
-    const v = baseCents(t, c), h = c.dt === day ? "" : slupek(c.dt);
-    day = c.dt;
-    return `${h}<button class="postoj" data-c="${esc(c.id)}"><span class="znak">${znakK(c)}</span><span class="m"><b>${esc(wn(c.w))}</b><small>${esc(kto(t,
-      c))}</small></span><span class="v">${fmt(Math.round(c.a * 100), c.cu)}${
-      c.cu !== t.cur ? `<small${v == null ? ` class="minus"` : ""}>${v == null ? _("brak kursu") : fmt(v, t.cur)}</small>` : ""}</span></button>`;
-  }).join("");
+  const costs = postoje(t);
+  /* są krótkie wyjazdy: nad drogą; samo „+” nie spycha wydatków, więc jest pod nią */
+  const sa = m ? wycMiesiaca(caly, m).length : caly.wyc, wycs = m || sa ? `<section class="dlugi wycs">${wycRzad(caly, m)}</section>` : "";
   app.className = "wyjazd";
   app.innerHTML = `<header class="szyld${done ? " koniec" : ""}${nowy ? " nowy"
     : ""}"><div class="pas"><button class="ib" id="bk" aria-label="${_("Wszystkie wyjazdy")}">${IK.wstecz}</button>${
@@ -104,10 +112,12 @@ export function tripView(caly) {
         .join("")}</details>` : ""}
   </section>` : ""}
   ${m && caly.costs.length ? `<div class="przeg">${caly.costs.some(jazda) ? `<button type="button" class="btn" id="pp">${_("Paliwo")}</button>` : ""}<button type="button" class="btn" id="po0">${_("Podsumowanie")}</button></div>` : ""}
+  ${sa ? wycs : ""}
   ${m && profil()?.km > profil()?.roz ? `<div class="autow">${kartaAuta()}</div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
       costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>
+  ${sa ? "" : wycs}
   ${razem.length ? `<details class="razem" id="d3" open><summary>${_("Razem z każdym")}</summary>${
     razem.map(([p, v]) => `<button class="row" data-r="${esc(p)}">${tarcza(p)}<span class="m">${esc(nm(p))}</span><span class="v ${cls(v)}">${sign(v,
       t.cur)}</span></button>`)
@@ -123,6 +133,8 @@ export function tripView(caly) {
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
   kartaKlik();
+  app.querySelectorAll(".wycs [data-w]").forEach(b => (b.onclick = () => wejdzW(caly.id, b.dataset.w)));
+  if ($("#wn")) $("#wn").onclick = () => tripForm(null, caly.id);
   $("#ad").onclick = () => costForm(caly);
   if (m) {
     $("#ar").onclick = () => rideForm(caly);
@@ -137,14 +149,18 @@ export function tripView(caly) {
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
   }
   if ($("#sd")) $("#sd").onclick = () => sendForm(t);
+  postojeKlik(caly, t);
+  app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
+  app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
+  app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
+}
+/* dotknięcie i przesunięcie wpisu */
+export function postojeKlik(caly, t) {
   const wpis = id => t.costs.find(c => c.id === id),
     edytuj = id => { const c = wpis(id); (c.ad ? foreignCost : jazda(c) && !c.sh && !caly.mt ? rideForm : costForm)(caly, c); };
   app.querySelectorAll("[data-c]").forEach(b => (b.onclick = () => edytuj(b.dataset.c)));
   /* cudzych wpisów z Mountained nie da się tu usunąć */
   przesuwanie(app.querySelector(".droga"), { moze: id => !wpis(id)?.ad, zmien: edytuj, usun: id => usunKoszt(caly, wpis(id)) });
-  app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => (m && b.dataset.o !== "me" ? stayPerson(caly, b.dataset.o, m) : personForm(t, b.dataset.o))));
-  app.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, xs[b.dataset.pay])));
-  app.querySelectorAll("[data-un]").forEach(b => (b.onclick = () => { const x = T(t.id); x.settle = x.settle.filter(s => s.id !== b.dataset.un); save(); }));
 }
 /* miesiące od najstarszego, każdy ze swoim saldem; rozliczony przekreślony */
 const paski = (t, ms, m) => `<div class="mies rzad" role="group" aria-label="${_("Miesiące")}">${[...ms].reverse().map(x => {

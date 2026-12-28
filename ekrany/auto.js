@@ -2,7 +2,8 @@
 import { profil, zapiszProfil, licznik, przypisz, doPrzypisania, pytajAuto, pobierzLicznik } from "../auto.js";
 import { num } from "../calc.js";
 import { t as _ } from "../jezyk.js";
-import { pobyty } from "../pobyt.js";
+import { pobyty, koniec } from "../pobyt.js";
+import { S } from "../stan.js";
 import { okno, esc, wn, lb, inp, $, dlg, toast, dzienZ } from "../ui.js";
 import { IK } from "../znaki.js";
 import { widokAuta, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
@@ -18,17 +19,19 @@ export function kartaAuta() {
 }
 export const kartaKlik = () => { const b = $("#au0"); if (b) b.onclick = () => oknoAuta(); };
 
+/* krótkie wyjazdy bez pobytu, jeszcze nierozliczone */
+const osobne = () => S.trips.filter(t => !t.mies && !t.mt && !koniec(t)).sort((a, b) => b.at - a.at).slice(0, 3);
 /* bez zapisanego auta ikona prowadzi do ustawień, od razu do „Moje auto” */
 export function oknoAuta() {
   const a = profil();
   if (!a || !(a.km || a.pleos || a.n)) return ustawieniaAuta();
-  const km = doPrzypisania(a), cele = pobyty();
+  const km = doPrzypisania(a), cele = [...pobyty(), ...osobne()];
   okno({
     title: esc(nazwa(a)),
     body: `${widokAuta()}
     ${km ? `<div class="f"><label for="aukm">${_("{km} km do przypisania", { km: lb(km, 0) })}</label><input class="in" id="aukm" inputmode="decimal" value="${inp(km)}"></div>${
       cele.length ? `<div class="f autocele">${cele.map(t => `<button type="button" class="btn pri" data-au="${esc(t.id)}">${_("Przejazd: {gdzie}", { gdzie: esc(wn(t.name)) })}</button>`).join("")}</div>`
-        : `<p>${_("Utwórz pobyt, żeby dodać przejazd")}</p>`}
+        : `<p>${_("Utwórz wyjazd, żeby dodać przejazd")}</p>`}
     <button type="button" class="btn" id="aupomin">${_("Nie licz tych kilometrów")}</button>` : ""}
     <div class="aukoniec">${znajdzAuto(!km)}
     <details class="ausurowe" id="aurecznie"${a.pleos ? "" : " open"}><summary>${_("Popraw stan licznika")}</summary><div class="f"><label for="aulicz">${_("Stan licznika, km")}</label><div class="ln"><input class="in" id="aulicz" inputmode="numeric" value="${

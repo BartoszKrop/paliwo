@@ -1,4 +1,4 @@
-/* Okno wydatku: costForm(t, c), c = edytowany wydatek. */
+/* Okno wydatku: costForm(t, c, w), c = edytowany wydatek, w = krótki wyjazd w pobycie, do którego trafi nowy. */
 import { profil } from "../auto.js";
 import { r2, num, fuelCost } from "../calc.js";
 import { t as _ } from "../jezyk.js";
@@ -9,14 +9,14 @@ import { inp, doZapisu, $, okno, esc, wn, fmt, press, tarcza, nm, dlg } from "..
 import { KAT, znak } from "../znaki.js";
 import { linkCen, mapaPaliw, wpiszCene } from "./ceny.js";
 import {
-  sklady, grupa, ekran, poleOsob, poleSkladow, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, kwoty, wybor,
+  sklady, grupa, ekran, poleOsob, poleSkladow, poleDaty, poleWyjazdu, stopka, polaTrasy, zapiszKoszt, opisTrasy, kwoty, wybor,
   skladyKlik, poOsobie
 } from "./pola.js";
 
-export function costForm(t, c) {
+export function costForm(t, c, w) {
   const last = [...t.costs].sort((a, b) => b.at - a.at)[0],
     cu0 = c ? c.cu : last ? last.cu : t.cur, fu = (c && c.fu) || null, op = ostatniePaliwo(),
-    by = new Set([c ? c.by : "me"]), sel = new Set(c ? kogo(c) : t.mies ? ["me"] : t.ppl),
+    by = new Set([c ? c.by : "me"]), sel = new Set(c ? kogo(c) : w ? w.ppl : t.mies ? ["me"] : t.ppl),
     kw = Object.fromEntries(Object.entries((c && c.sh) || {}).map(([p, v]) => [p, inp(v)])),
     sk = t.mies ? sklady(t) : [];
   ustawNowych([]);
@@ -41,7 +41,7 @@ export function costForm(t, c) {
     <div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb", "lb1")}</div>
     <div class="f"><div class="spl"><div class="lb" id="lb2">${_("Na kogo")}</div><button type="button" class="lk" id="cm"></button></div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}
       <div id="cz"></div><button type="button" class="lk" id="cn">+ ${_("Osoba")}</button><div class="sum" id="su"></div></div>
-    ${poleDaty(c)}</div>`,
+    ${poleWyjazdu}${poleDaty(c)}</div>`,
     foot: stopka(c),
     submit: () => {
       pb.dopisz();
@@ -112,7 +112,7 @@ export function costForm(t, c) {
     sum();
   };
   const zmiana = () => { znacz(); sum(); },
-    k = kwoty(t, c, sum),
+    k = kwoty(t, c, sum, false, w),
     pb = wybor("cb", g, by, { jeden: true, zmiana: () => {} }),
     pq = wybor("cq", g, sel, { zmiana }),
     znacz = skladyKlik(sk, g, sel, zmiana);
@@ -135,7 +135,7 @@ export function costForm(t, c) {
   $("#kat").onclick = e => {
     const b = e.target.closest("[data-k0]");
     if (!b) return;
-    const n = b.dataset.k0, ost = [...t.costs].filter(x => x.w === n && !x.ad).sort((a, b) => b.at - a.at)[0];
+    const n = b.dataset.k0, ost = [...t.costs].filter(x => x.w === n && !x.ad && (!w || x.tr === w.id)).sort((a, b) => b.at - a.at)[0];
     $("#cw").value = n ? wn(n) : "";
     /* na kogo: jak ostatnio w tym znaku; płacisz Ty, dopóki nie zmienisz */
     const osoby = ost ? kogo(ost).filter(p => g.ids.includes(p)) : [];

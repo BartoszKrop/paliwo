@@ -41,6 +41,11 @@ export function personForm(t, p) {
   $("#os").onclick = () => sendForm(t, p);
   dlg.querySelectorAll("[data-pay]").forEach(b => (b.onclick = () => payForm(t, s.xs[b.dataset.pay])));
 }
+/* osoba w krótkim wyjeździe z pobytu: sam udział, bo oddaje się w miesiącu pobytu */
+export function udzialOsoby(t, p) {
+  const s = shares(t, p);
+  okno({ title: tytulOs(p), body: `<div class="wynik"><p>${_("Udział w wydatkach")}</p><b>${fmt(s.items.reduce((a, x) => a + x.v, 0), t.cur)}</b></div>${udzialy(t, s, esc(wn(t.name)))}` });
+}
 /* osoba w pobycie: ile jest między Wami w każdym miesiącu, niżej szczegóły wybranego */
 export function stayPerson(t, p, m) {
   const ms = miesiace(t).map(x => { const w = wMiesiacu(t, x); return { m: x, w, xs: zeMna(w, p) }; }).filter(x => x.w.ppl.includes(p)),

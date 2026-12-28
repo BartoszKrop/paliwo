@@ -31,7 +31,10 @@ export const data = () => JSON.parse(JSON.stringify({ app: "paliwo", ppl: S.ppl,
 export let nowi = [];
 export const ustawNowych = l => { nowi = l; };
 osoby(() => (nowi.length ? [...S.ppl, ...nowi] : S.ppl));
-export const trip = () => S.trips.find(t => "#" + t.id === location.hash);
+/* adres: #wyjazd albo #pobyt/krótki */
+const adres = () => location.hash.slice(1).split("/");
+export const trip = () => S.trips.find(t => t.id === adres()[0]);
+export const krotki = () => (trip()?.wyc || []).find(w => w.id === adres()[1]);
 /* synchronizacja podmienia obiekty, dlatego zapis i „Cofnij” szukają wyjazdu po id */
 export const T = id => S.trips.find(t => t.id === id);
 /* ta sama osoba w kolejnym wyjeździe to ten sam wpis */

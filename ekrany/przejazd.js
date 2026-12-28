@@ -14,15 +14,15 @@ import { powtorz } from "./powtorz.js";
 import { rachunek } from "./rachunek.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
-  sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, zapytajOLicznik, opisTrasy, rate, kwoty,
+  sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, poleWyjazdu, stopka, polaTrasy, zapiszKoszt, zapytajOLicznik, opisTrasy, rate, kwoty,
   wybor, skladyKlik, poOsobie
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
-   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. */
-export function rideForm(t, c, zAuta) {
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. w = krótki wyjazd w pobycie. */
+export function rideForm(t, c, zAuta, w) {
   const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
-    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
+    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : w ? w.ppl : t.mies ? ["me"] : t.ppl), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
     dom = () => (T(t.id) || t).dom || ceny.VADUZ;
   /* stałe trasy: najczęstsze pierwsze, kilometry z ostatniego razu */
   [...t.costs].sort(nowsze).filter(jazda)
@@ -50,7 +50,7 @@ export function rideForm(t, c, zAuta) {
     title: c ? _("Edytuj przejazd") : _("Przejazd"),
     body: `${c || zAuta ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
     <div class="rach" id="rach"></div>
-    <div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
+    ${poleWyjazdu}<div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
       ? esc(wn(c.w)) : ""}"><button type="button" class="ib" id="cwx" aria-label="${_("Inny cel")}">${IK.zamknij}</button></div><div id="cp"></div>
     <div id="cel"><div class="cele rzad" id="ct" role="group" aria-label="${_("Gotowe cele")}"></div></div></div>
@@ -252,7 +252,7 @@ export function rideForm(t, c, zAuta) {
     przerwijCene = () => { nr.p++; nr.pole++; szuka.p = false; };
 
   const zmiana = () => { znacz(); press($("#pj"), sel.has("me")); sum(); },
-    k = kwoty(t, c, () => sum(), true),
+    k = kwoty(t, c, () => sum(), true, w),
     pq = wybor("cq", g, sel, { bezeMnie: true, zmiana }),
     pb = wybor("cb", g, by, { jeden: true, zmiana: () => sum() }),
     znacz = skladyKlik(sk, g, sel, zmiana);
@@ -391,7 +391,7 @@ export function rideForm(t, c, zAuta) {
   if (zAuta) { rt = false; reczne.km = true; }
   if (!c) ustalSpalanie();
   if (!c && !zAuta) powtorz(t, $("#powt"), {
-    start: dom(), rodzaj,
+    start: dom(), rodzaj, tr: () => k.tr,
     /* bez dzisiejszej ceny wypełnia formularz tym przejazdem; resztę widać i można wpisać */
     nieUda: x => {
       sel.clear();

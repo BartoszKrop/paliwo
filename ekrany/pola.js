@@ -29,6 +29,8 @@ export const poleDaty = (c, dt = today()) =>
   `<div class="f data"><label for="cd" class="lb">${_("Data")}</label><button type="button" class="btn" id="db">${esc(dzien(c ? c.dt
     : dt))}</button><input class="in" type="date" id="cd" max="${today()}" value="${c
     ? c.dt : dt}" hidden></div>`;
+/* krótkie wyjazdy z dnia wpisu; wypełnia kwoty() */
+export const poleWyjazdu = `<div class="f" id="wyj" hidden></div>`;
 export const stopka = c =>
   `${c ? `<button type="button" class="btn bad" id="dl">${_("Usuń")}</button>` : ""}<button class="btn pri">${c ? _("Zapisz") : _("Dodaj")}</button>`;
 export const opisTrasy = (km, l) => (km > 0 ? lb(km, 3) + " km" + (l > 0 ? ", " + lb((km * l) / 100, 1) + " l" : "") : "");
@@ -39,10 +41,18 @@ export const poOsobie = (a, n, cu) => {
 };
 export const polaTrasy = rt => { const [km, l, p] = ["#fk", "#fl", "#fp"].map(x => num($(x).value)); return [r2(km * (rt ? 2 : 1)), l, p]; };
 /* kwota, waluta, kurs, data; odRazu = pokaż ostatni znany kurs, zanim nowy dojdzie z sieci */
-export function kwoty(t, c, sum, odRazu) {
+export function kwoty(t, c, sum, odRazu, w) {
   /* Mountained nie zna znacznika ręcznego kursu, więc zapisanego kursu nie ruszaj */
   let man = !!(c && (c.fm || (t.mt && c.fr))), old = false, seq = 0;
+  let tr = c ? c.tr : w?.id;
+  const wyjazdy = () => {
+    const dt = $("#cd").value, l = ((T(t.id) || t).wyc || []).filter(x => x.id === tr || x.id === c?.tr || x.id === w?.id || (x.od <= dt && x.do >= dt)), el = $("#wyj");
+    el.hidden = !l.length;
+    el.innerHTML = `<div class="lb" id="wyjl">${_("Należy też do")}</div><div class="chips" role="group" aria-labelledby="wyjl">${l.map(x =>
+      `<button type="button" class="chip" data-wy="${esc(x.id)}" aria-pressed="${x.id === tr}"><span>${esc(wn(x.n))}</span></button>`).join("")}</div>`;
+  };
   const k = {
+    get tr() { return tr; },
     pokaz() {
       const a = num($("#ca").value), cu = $("#cc").value, fr = num($("#cr").value), obca = cu !== t.cur;
       $("#fr").hidden = !obca;
@@ -74,13 +84,20 @@ export function kwoty(t, c, sum, odRazu) {
       if (!(a > 0)) return _("Wpisz kwotę");
       if (cu !== t.cur && !(fr > 0)) return _("Wpisz kurs: ile {b} za 1 {a}", { a: cu, b: t.cur });
       if (!dt) return _("Wybierz datę");
-      return { id: c ? c.id : uid(), w, a, cu, dt, by: "me", at: c ? c.at : Date.now(), ...(cu !== t.cur ? { fr, ...(man ? { fm: 1 } : {}) } : {}) };
+      return { id: c ? c.id : uid(), w, a, cu, dt, by: "me", at: c ? c.at : Date.now(), ...(cu !== t.cur ? { fr, ...(man ? { fm: 1 } : {}) } : {}), ...(tr ? { tr } : {}) };
     }
   };
   $("#ca").oninput = sum;
   $("#cr").oninput = () => { man = true; old = false; sum(); };
   $("#cc").onchange = () => { k.kursOd(); sum(); };
-  $("#cd").onchange = k.pobierz;
+  $("#cd").onchange = () => { k.pobierz(); wyjazdy(); };
+  $("#wyj").onclick = e => {
+    const id = e.target.closest("[data-wy]")?.dataset.wy;
+    if (!id) return;
+    tr = tr === id ? undefined : id;
+    $("#wyj").querySelectorAll("[data-wy]").forEach(b => press(b, b.dataset.wy === tr));
+  };
+  wyjazdy();
   $("#db").onclick = () => { const d = $("#cd"); $("#db").hidden = true; d.hidden = false; d.focus(); try { d.showPicker(); } catch {} };
   if (c) $("#dl").onclick = () => { dlg.close(); usunKoszt(t, c); };
   return k;

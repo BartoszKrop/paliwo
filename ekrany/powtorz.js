@@ -32,7 +32,7 @@ async function dzis(c, t, start, rodzaj) {
   } catch { return null; }
 }
 /* box: miejsce w oknie; nieUda(c): bez ceny wypełnij formularz jak ten przejazd */
-export function powtorz(t, box, { start, rodzaj, nieUda }) {
+export function powtorz(t, box, { start, rodzaj, nieUda, tr }) {
   const lista = ostatniePary(t);
   if (!lista.length) return;
   const kto = c => [c.sp.filter(p => p !== "me").map(nm).join(", "), c.by === "me" ? "" : _("płaci {kto}", { kto: nm(c.by) })].filter(Boolean).join(", ");
@@ -58,7 +58,7 @@ export function powtorz(t, box, { start, rodzaj, nieUda }) {
     if (!v) return nieUda(c);
     const o = {
       id: uid(), w: c.w, a: v.a, cu: v.cu, dt: today(), by: c.by, at: Date.now(), ...(v.fr ? { fr: v.fr } : {}),
-      sp: [...c.sp], fu: { ...c.fu, p: v.p }
+      sp: [...c.sp], ...(tr() ? { tr: tr() } : {}), fu: { ...c.fu, p: v.p }
     };
     const okno = b.closest("dialog"), po = () => { toast(_("Dodano") + ": " + wn(o.w) + ", " + fmt(Math.round(o.a * 100), o.cu), _("Cofnij"),
       () => { const x = T(t.id); if (x) { x.costs = x.costs.filter(y => y.id !== o.id); oddaj(o.id); save(); } }); zapytajOLicznik(t, o); };

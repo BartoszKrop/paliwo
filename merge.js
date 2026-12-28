@@ -33,6 +33,10 @@ export function trip(b, m, t) {
   o.costs.forEach(c => [c.by, ...(c.sh ? Object.keys(c.sh) : c.sp)].forEach(p => need.add(p)));
   o.settle.forEach(s => need.add(s.from).add(s.to));
   o.ppl = [...new Set([...list(ids(B.ppl), ids(m.ppl), ids(t.ppl)).map(x => x.id), ...need])];
+  /* krótkie wyjazdy: bez skasowanych osób i etykiet */
+  o.wyc = list(B.wyc, m.wyc, t.wyc).map(w => ({ ...w, ppl: (w.ppl || []).filter(p => o.ppl.includes(p)) }));
+  o.costs = o.costs.map(c => { if (!c.tr || o.wyc.some(w => w.id === c.tr)) return c; const { tr, ...x } = c; return x; });
+  if (!o.wyc.length) delete o.wyc;
   return o;
 }
 export function merge(base, mine, theirs) {
@@ -65,6 +69,6 @@ export function doloz(teraz, plik) {
   const T = map(teraz), razem = (a, b) => { const sa = map(a); return [...a, ...b.filter(y => !sa.has(y.id))]; };
   return [...teraz.map(x => {
     const p = map(plik).get(x.id);
-    return p ? { ...x, costs: razem(x.costs, p.costs), settle: razem(x.settle, p.settle), ppl: [...new Set([...x.ppl, ...p.ppl])] } : x;
+    return p ? { ...x, ...(p.wyc ? { wyc: razem(x.wyc || [], p.wyc) } : {}), costs: razem(x.costs, p.costs), settle: razem(x.settle, p.settle), ppl: [...new Set([...x.ppl, ...p.ppl])] } : x;
   }), ...plik.filter(p => !T.has(p.id))];
 }

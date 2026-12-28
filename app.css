@@ -566,3 +566,10 @@ a.btn.auznajdz{color:var(--tekst);display:flex;align-items:center;justify-conten
 .kopie{margin-bottom:12px}
 .kopie small{overflow-wrap:anywhere}
 .podglad.cala{height:auto;min-height:375px}
+
+/* krótkie wyjazdy w pobycie */
+.dlugi.wycs{margin-top:12px;padding-top:2px;padding-bottom:4px}
+.wycs .lk{min-height:44px}
+.chip:disabled{opacity:1}
+#wd{margin-bottom:18px}
+.postoj .wyjn{font-weight:700;color:var(--tablica)}

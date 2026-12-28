@@ -134,14 +134,18 @@ export function readBackup(txt) {
     if (!t || !id(t.id) || !CUR.includes(t.cur) || ![t.ppl, t.costs, t.settle].every(Array.isArray)) bad();
     const tp = [...new Set(t.ppl)];
     if (!tp.includes("me") || !tp.every(p => known.has(p))) bad();
-    const inn = p => tp.includes(p);
+    const inn = p => tp.includes(p), dzien = x => /^\d{4}-\d\d-\d\d$/.test(x);
+    /* krótkie wyjazdy w pobycie; nieznana etykieta wpisu znika, wpis zostaje */
+    const wyc = (Array.isArray(t.wyc) ? t.wyc : []).filter(w => w && id(w.id) && dzien(w.od) && dzien(w.do) && w.od <= w.do)
+      .map(w => ({ id: w.id, n: str(w.n, 60) || "Wyjazd", od: w.od, do: w.do, ppl: [...new Set(["me", ...(Array.isArray(w.ppl) ? w.ppl : [])])].filter(inn) }));
     return {
       id: t.id, name: str(t.name, 60) || "Wyjazd", cur: t.cur, at: +t.at || 0, ppl: tp,
-      ...(t.mies ? { mies: 1 } : {}), ...(wsp(t.dom) ? { dom: { n: str(t.dom.n, 60), lat: t.dom.lat, lng: t.dom.lng } } : {}), ...(/^[0-9a-f-]{36}$/.test(t.mt) ? { mt: t.mt, mtb: (Array.isArray(t.mtb) ? t.mtb : []).filter(id) } : {}), costs: t.costs.map(c => {
+      ...(t.mies ? { mies: 1 } : {}), ...(wyc.length ? { wyc } : {}), ...(wsp(t.dom) ? { dom: { n: str(t.dom.n, 60), lat: t.dom.lat, lng: t.dom.lng } } : {}), ...(/^[0-9a-f-]{36}$/.test(t.mt) ? { mt: t.mt, mtb: (Array.isArray(t.mtb) ? t.mtb : []).filter(id) } : {}), costs: t.costs.map(c => {
         if (!c || !id(c.id) || !pos(c.a) || !CUR.includes(c.cu) || !inn(c.by) || !/^\d{4}-\d\d-\d\d$/.test(c.dt)) bad();
         const o = { id: c.id, w: str(c.w, 60), a: c.a, cu: c.cu, dt: c.dt, by: c.by, at: +c.at || 0 };
         if (pos(c.fr)) o.fr = c.fr;
         if (c.fm) o.fm = 1;
+        if (c.tr && wyc.some(w => w.id === c.tr)) o.tr = c.tr;
         if (c.ad && c.ad !== "me" && inn(c.ad)) o.ad = c.ad;
         if (c.sh) {
           if (!Object.keys(c.sh).length || !Object.entries(c.sh).every(([p, v]) => inn(p) && pos(v))) bad();

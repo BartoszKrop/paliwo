@@ -203,5 +203,32 @@ def auto_licznik():
     q.click("#moje"); q.wait_for_selector(".auwidok"); q.screenshot(path="/tmp/auto-moje.png"); q.click("#auust"); assert q.is_visible("#auod"); q.click("#cx"); q.screenshot(path="/tmp/auto-start.png")
     q.evaluate("localStorage.removeItem('paliwo.auto')"); q.reload(); q.click("#moje"); assert q.is_visible("#auid"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik]:
+def krotkie_w_pobycie():
+    """krótki wyjazd w pobycie: pytanie przy tworzeniu, wpis raz a widać go w obu, odłączenie, dołączenie, usunięcie, „Cofnij”"""
+    d = json.loads(json.dumps(POBYT)); d["trips"][0]["costs"].append(W("c3", "Nocleg", 40, "2027-03-17", sp=["me", "o"], at=6))
+    c, q = bl_telefon(d); q.goto(B); P = lambda i=0: S_(q)["trips"][i]; tx = lambda s="#app": q.inner_text(s).replace("\u00a0", " ")
+    q.click("#nt"); q.fill("#tn", "Zermatt"); q.click("#dlg .acts .pri"); assert "Wybierz, czy to" in q.inner_text("#er") and not q.is_visible("#wd")
+    q.click("[data-wr=t1]"); assert q.is_visible("#wd") and not q.is_visible("#tcf"); boki(q, "krotki-nowy"); q.screenshot(path="/tmp/w-nowy.png"); q.click("#ts [data-s=o]"); q.click("#dlg .acts .pri"); assert "daty" in q.inner_text("#er")
+    q.fill("#wod", "2027-03-20"); q.fill("#wdo", "2027-03-16"); q.click("#dlg .acts .pri"); assert "Koniec" in q.inner_text("#er"); q.fill("#wod", "2027-03-16"); q.fill("#wdo", "2027-03-20"); q.click("#dlg .acts .pri")
+    q.wait_for_selector(".wramach"); w = P()["wyc"][0]; assert len(S_(q)["trips"]) == 1 and w["ppl"] == ["me", "o"] and "Zermatt" in q.inner_text("h1")
+    # wpis z ekranu wyjazdu trafia do obu; wpis z tych samych dni można dołożyć
+    q.click("#ad"); q.click("[data-k0=Parking]"); assert q.get_attribute("[data-wy]", "aria-pressed") == "true" and sorted(q.eval_on_selector_all("#cq [aria-pressed=true]", "l=>l.map(e=>e.dataset.p)")) == ["me", "o"]
+    q.fill("#ca", "10"); q.screenshot(path="/tmp/w-wydatek.png"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden"); assert P()["costs"][-1]["tr"] == w["id"] and "10 €" in tx("#ile")
+    q.click("#d5 summary"); q.click("[data-wl=c3]"); assert "50 €" in tx("#ile") and not q.query_selector("#d5"); boki(q, "krotki"); q.wait_for_timeout(700); q.screenshot(path="/tmp/w-ekran.png", full_page=True); q.click(".dlugi [data-o=o]"); assert "25 €" in tx("#dlg"); q.click("#cx")
+    q.go_back(); q.wait_for_selector("#mm" if q.evaluate("location.hash") else "[data-tw]"); assert "W ramach: Vaduz" in tx(); boki(q, "start-krotki"); q.screenshot(path="/tmp/w-start.png")
+    q.click("[data-t=t1]"); q.wait_for_selector("#mm"); assert "50 €" in tx(".wycs") and "Zermatt" in tx("[data-c=c3]"); boki(q, "pobyt-krotki"); q.wait_for_timeout(500); q.screenshot(path="/tmp/w-pobyt.png", full_page=True)
+    # przejazd w pobycie podpowiada wyjazd, ale sam go nie zaznacza; edycja nie gubi etykiety
+    q.click("#ar"); assert q.get_attribute("[data-wy]", "aria-pressed") == "false"; q.fill("#cw", "Las"); q.fill("#fk", "6"); q.fill("#fl", "6"); q.click("#rp [data-y=p]"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("[data-wy]"); q.screenshot(path="/tmp/w-przejazd.png"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden")
+    r = P()["costs"][-1]; assert r["tr"] == w["id"]; q.click(f"[data-c='{r['id']}']"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden"); assert P()["costs"][-1]["tr"] == w["id"]
+    q.click(f"[data-c='{r['id']}']"); q.click("[data-wy]"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden"); assert "tr" not in P()["costs"][-1]
+    # usunięcie zostawia wpisy, „Cofnij” oddaje etykiety; „wstecz” wraca do pobytu
+    n = len(P()["costs"]); q.click(".wycs [data-w]"); q.wait_for_selector(".wramach"); q.click("#ed"); boki(q, "krotki-edycja"); q.screenshot(path="/tmp/w-edycja.png"); q.click("#dl"); q.wait_for_selector("#mm"); assert "wyc" not in P() and len(P()["costs"]) == n and not any("tr" in x for x in P()["costs"])
+    q.click("#toast button"); assert len([x for x in P()["costs"] if x.get("tr")]) == 2
+    # osobno i z powrotem
+    q.click(".wycs [data-w]"); q.wait_for_selector(".wramach"); q.click("#ed"); q.click("#wos"); assert len(S_(q)["trips"]) == 2 and len(P(1)["costs"]) == 2 and len(P()["costs"]) == n - 2 and q.is_visible("#ad"); q.click("#toast button"); assert len(S_(q)["trips"]) == 1 and len(P()["costs"]) == n; q.wait_for_selector(".wramach")
+    q.click("#ed"); q.click("#wos"); q.wait_for_selector(".wramach", state="detached"); q.click("#ed"); assert q.get_attribute("[data-wr='']", "aria-pressed") == "true"; q.click("[data-wr=t1]"); assert q.input_value("#wod") == "2027-03-17"; q.click("#dlg .acts .pri"); q.wait_for_selector(".wramach"); assert len(S_(q)["trips"]) == 1 and len(P()["costs"]) == n and "50 €" in tx("#ile")
+    q.reload(); q.wait_for_selector(".wramach"); q.click("#bk"); q.wait_for_selector("#mm"); q.click("#wn"); assert q.get_attribute("[data-wr=t1]", "aria-pressed") == "true"; q.click("#cx")
+    q.set_viewport_size({"width": 320, "height": 640}); q.evaluate("document.documentElement.style.fontSize='200%'"); boki(q, "pobyt 320x200"); q.click(".wycs [data-w]"); q.wait_for_selector(".wramach"); boki(q, "krotki 320x200"); q.click("#ed"); boki(q, "krotki-edycja 320x200"); c.close()
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie]:
     f(); print(" ", f.__name__, "ok")

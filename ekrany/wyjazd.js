@@ -18,6 +18,7 @@ import { znakMt, linkedForm, foreignCost } from "./mountained.js";
 import { monthsForm, stayPerson, personForm, payForm } from "./osoby.js";
 import { rideForm } from "./przejazd.js";
 import { widok, ustawWidok, pasek, app, goHome, wejdzW } from "./widok.js";
+import { szkiceRzedy, szkiceKlik, mimoSzkicow } from "./szkice.js";
 import { wycRzad } from "./wycieczka.js";
 import { costForm } from "./wydatek.js";
 import { sendForm } from "./wyslij.js";
@@ -112,7 +113,7 @@ export function tripView(caly) {
         .join("")}</details>` : ""}
   </section>` : ""}
   ${m && caly.costs.length ? `<div class="przeg">${caly.costs.some(jazda) ? `<button type="button" class="btn" id="pp">${_("Paliwo")}</button>` : ""}<button type="button" class="btn" id="po0">${_("Podsumowanie")}</button></div>` : ""}
-  ${sa ? wycs : ""}
+  ${szkiceRzedy(caly.id)}${sa ? wycs : ""}
   ${m && profil()?.km > profil()?.roz ? `<div class="autow">${kartaAuta()}</div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
@@ -133,6 +134,7 @@ export function tripView(caly) {
   $("#bk").onclick = goHome;
   $("#ed").onclick = () => (caly.mt ? linkedForm : tripForm)(caly);
   kartaKlik();
+  szkiceKlik();
   app.querySelectorAll(".wycs [data-w]").forEach(b => (b.onclick = () => wejdzW(caly.id, b.dataset.w)));
   if ($("#wn")) $("#wn").onclick = () => tripForm(null, caly.id);
   $("#ad").onclick = () => costForm(caly);
@@ -144,7 +146,7 @@ export function tripView(caly) {
     pas.scrollLeft = wyb.offsetLeft - (pas.clientWidth - wyb.offsetWidth) / 2;
     if ($("#pp")) $("#pp").onclick = () => paliwoForm(caly);
     if ($("#po0")) $("#po0").onclick = () => podsumowanieForm(caly);
-    if ($("#rz")) $("#rz").onclick = () => rozlicz(caly.id, m, xs);
+    if ($("#rz")) $("#rz").onclick = () => mimoSzkicow(caly.id, m, () => rozlicz(caly.id, m, xs));
     app.querySelectorAll("[data-r]").forEach(b => (b.onclick = () => stayPerson(caly, b.dataset.r, m)));
     app.querySelectorAll("[data-m]").forEach(b => (b.onclick = () => { naMiesiac(caly, b.dataset.m); scrollTo(0, 0); }));
   }

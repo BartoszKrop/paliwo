@@ -44,6 +44,8 @@ Rogi: tablice 14 px z białą obwódką 3 px odsuniętą 4 px, tarcze 6, przycis
 
 **Przejazd.** Trzy stuknięcia na parkingu: cel, osoby, „Dodaj”. „Z:” domyślnie „Tu, gdzie jestem”, bez zgody stały start; „Zmień” rozwija gotowe starty i szukanie, „Ustaw jako stały” zapisuje. „Dokąd”: najpierw własne trasy, potem gotowe cele w jednym przewijanym rzędzie, podpowiedzi od 3 znaków. Kilometry i cena wpisują się same, bez skakania układu, i **nigdy nie nadpisują tego, co wpisano ręcznie** ani zapisanego przejazdu. Spalanie wpisuje się samo tylko z „Moje auto”; bez niego okno pyta „Ile paliło auto?”, a poprzednie wartości są do dotknięcia. Cena jako mały pylon z podpisem, skąd i z kiedy, i jednym porównaniem („Liechtenstein 1,78 CHF…: drożej o…”). Płaci domyślnie „Ty”, zwinięte. Na górze „Powtórz” (trzy ostatnie trasy po dzisiejszej cenie), pod kwotą rachunek w wierszach. Wpis o tej samej kwocie, walucie i dniu pyta, czy to nie ten sam.
 
+**Do dokończenia.** Gdy w przejeździe czegoś brakuje, przy błędzie pojawia się „Dokończę później”. Szkic to biała tablica na starcie („Dokończ: Laax, 43 km”, pod spodem czego brakuje) i rząd „Do dokończenia, nie wliczone” w wyjeździe. „Rozlicz [miesiąc]” pyta o niego raz.
+
 **Wybór osób.** W pobycie od ostatnio jeżdżących, pierwsze 8, reszta pod „Pokaż wszystkich”; nad nimi do 3 ostatnich składów. „+ Osoba” w tym samym oknie; osoba trafia do wyjazdu dopiero z zapisanym wpisem.
 
 **Osoba.** Kwota, udziały, zapłacone, oddane; „Wyślij” i „Oddane”. Tylko dane tego wyjazdu. W pobycie rozbicie na miesiące i „Oddane za wszystko”.

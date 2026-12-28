@@ -230,5 +230,22 @@ def krotkie_w_pobycie():
     q.reload(); q.wait_for_selector(".wramach"); q.click("#bk"); q.wait_for_selector("#mm"); q.click("#wn"); assert q.get_attribute("[data-wr=t1]", "aria-pressed") == "true"; q.click("#cx")
     q.set_viewport_size({"width": 320, "height": 640}); q.evaluate("document.documentElement.style.fontSize='200%'"); boki(q, "pobyt 320x200"); q.click(".wycs [data-w]"); q.wait_for_selector(".wramach"); boki(q, "krotki 320x200"); q.click("#ed"); boki(q, "krotki-edycja 320x200"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie]:
+def do_dokonczenia():
+    """przejazd bez spalania zostaje jako szkic: poza saldem, z kilometrami auta, do dokończenia, usunięcia i „Cofnij”"""
+    c, q = bl_telefon(POBYT); q.goto(B); q.evaluate("localStorage['paliwo.auto']=JSON.stringify({km:1043,roz:1000,at:Date.now()-864e5})"); q.reload()
+    n = lambda: len(S_(q)["trips"][0]["costs"]); a = lambda: q.evaluate("JSON.parse(localStorage['paliwo.auto'])"); z = lambda: q.evaluate("JSON.parse(localStorage['paliwo.szkice']||'[]')"); tx = lambda s: q.inner_text(s).replace("\u00a0", " ")
+    q.click("#au0"); q.click("[data-au]"); q.fill("#cw", "Laax las"); assert not q.query_selector("#pozniej"); q.click("#rp [data-y=p]"); q.click("#dlg .acts .pri"); assert "paliło" in tx("#er"); boki(q, "pozniej"); q.wait_for_timeout(400); q.screenshot(path="/tmp/s-okno.png")
+    q.click("#pozniej"); q.wait_for_selector("#dlg", state="hidden"); assert n() == 2 and a()["roz"] == 1043 and len(z()) == 1 and not q.query_selector("#au0")
+    assert "Laax las, 43 km" in tx("[data-sz]") and "spalanie, cena litra" in tx("[data-sz]"); boki(q, "start-szkic"); q.wait_for_timeout(400); q.screenshot(path="/tmp/s-start.png")
+    # w pobycie: rząd i pytanie przy rozliczaniu
+    q.click("[data-t=t1]"); q.wait_for_selector("#mm"); assert "nie wliczone" in tx(".wycs >> nth=0"); boki(q, "pobyt-szkic"); q.click("#rz"); assert "Laax las" in tx("#dlg2"); q.screenshot(path="/tmp/s-rozlicz.png"); q.click("#sz0"); assert not S_(q)["trips"][0]["settle"]
+    # usunięcie oddaje kilometry, „Cofnij” je zabiera
+    q.click("[data-sz]"); boki(q, "szkic-okno"); q.click("#us"); assert not z() and a()["roz"] == 1000; q.click("#toast button"); assert len(z()) == 1 and a()["roz"] == 1043
+    # dokończenie: dzień i kilometry ze szkicu, to samo id
+    q.wait_for_timeout(300); q.click("[data-sz]"); s = z()[0]; assert q.input_value("#fk") == "43" and q.input_value("#cw") == "Laax las" and q.input_value("#cd") == s["dt"]
+    q.fill("#fl", "6"); q.click("#dlg .acts .pri"); q.click("#pozniej"); q.wait_for_selector("#dlg", state="hidden"); assert z()[0]["l"] == 6 and "spalanie" not in tx("[data-sz]")
+    q.wait_for_timeout(300); q.click("[data-sz]"); assert q.input_value("#fl") == "6"; q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .acts .pri"); q.wait_for_selector("#dlg", state="hidden")
+    k = S_(q)["trips"][0]["costs"][-1]; assert n() == 3 and k["id"] == s["id"] and k["dt"] == s["dt"] and k["fu"]["km"] == 43 and not z() and a()["roz"] == 1043 and not q.query_selector("[data-sz]"), k; c.close()
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie, do_dokonczenia]:
     f(); print(" ", f.__name__, "ok")

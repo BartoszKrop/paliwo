@@ -2,6 +2,18 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "kilometry": "kilometres",
+    "spalanie": "fuel use",
+    "cena litra": "price per litre",
+    "kto jedzie": "who is riding",
+    "Brakuje: {co}": "Missing: {co}",
+    "Dokończ: {co}": "Finish: {co}",
+    "Do dokończenia, nie wliczone": "To finish, not counted yet",
+    "Zostało coś do dokończenia": "Something is unfinished",
+    "Najpierw dokończę": "I will finish first",
+    "Rozlicz mimo to": "Settle anyway",
+    "Dokończę później": "Finish later",
+    "Czeka w „Do dokończenia”": "Waiting to be finished",
     "Krótkie wyjazdy": "Short trips",
     "Koszt wyjazdu": "Trip cost",
     "W ramach: {gdzie}": "Part of: {gdzie}",
@@ -450,6 +462,18 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "kilometry": "Kilometer",
+    "spalanie": "Verbrauch",
+    "cena litra": "Literpreis",
+    "kto jedzie": "wer mitfährt",
+    "Brakuje: {co}": "Es fehlt: {co}",
+    "Dokończ: {co}": "Fertig machen: {co}",
+    "Do dokończenia, nie wliczone": "Noch offen, nicht mitgerechnet",
+    "Zostało coś do dokończenia": "Etwas ist noch offen",
+    "Najpierw dokończę": "Erst fertig machen",
+    "Rozlicz mimo to": "Trotzdem abrechnen",
+    "Dokończę później": "Später fertig machen",
+    "Czeka w „Do dokończenia”": "Wartet aufs Fertigmachen",
     "Krótkie wyjazdy": "Kurze Ausflüge",
     "Koszt wyjazdu": "Kosten des Ausflugs",
     "W ramach: {gdzie}": "Teil von: {gdzie}",

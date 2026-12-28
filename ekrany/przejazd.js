@@ -1,16 +1,18 @@
 /* Okno przejazdu w pobycie: rideForm(t, c); trasa, cena litra i pasażerowie wpisują się same. */
-import { profil } from "../auto.js";
+import { profil, przypisz, oddaj } from "../auto.js";
 import { r2, fuelCost, num, SYM } from "../calc.js";
 import { moje } from "../droga.js";
 import { t as _, J } from "../jezyk.js";
 import { CELE } from "../miejsca.js";
 import { ostatniePaliwo, nowsze, jazda } from "../pobyt.js";
 import * as ceny from "../stacje.js";
-import { T, ustawNowych, S, save } from "../stan.js";
-import { today, wn, okno, esc, inp, doZapisu, $, dlg, lb, fmt, cenaL, press } from "../ui.js";
+import { T, ustawNowych, nowi, S, save } from "../stan.js";
+import { today, wn, okno, esc, inp, doZapisu, $, dlg, lb, fmt, cenaL, press, uid, toast } from "../ui.js";
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
 import { powtorz } from "./powtorz.js";
+import { zapiszSzkic, usunSzkic, skasujSzkic } from "./szkice.js";
+import { render } from "./widok.js";
 import { rachunek } from "./rachunek.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
@@ -19,10 +21,12 @@ import {
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
-   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. w = krótki wyjazd w pobycie. */
-export function rideForm(t, c, zAuta, w) {
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. w = krótki wyjazd w pobycie,
+   s = szkic z „Do dokończenia”. */
+export function rideForm(t, c, zAuta, w, s) {
   const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
-    by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : w ? w.ppl : t.mies ? ["me"] : t.ppl), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
+    znani = l => l.filter(p => p === "me" || S.ppl.some(x => x.id === p)),
+    by = new Set([c ? c.by : (s && znani([s.by])[0]) || "me"]), sel = new Set(c ? c.sp : s ? znani(s.sp) : w ? w.ppl : t.mies ? ["me"] : t.ppl), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
     dom = () => (T(t.id) || t).dom || ceny.VADUZ;
   /* stałe trasy: najczęstsze pierwsze, kilometry z ostatniego razu */
   [...t.costs].sort(nowsze).filter(jazda)
@@ -48,7 +52,7 @@ export function rideForm(t, c, zAuta, w) {
     szuka = { km: false, p: false }, nr = { km: 0, p: 0, pole: 0 }, zMapy = 0, czeka = false, szczegoly = false;
   okno({
     title: c ? _("Edytuj przejazd") : _("Przejazd"),
-    body: `${c || zAuta ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
+    body: `${c || zAuta || s ? "" : `<div class="pow" id="powt"></div>`}${ekran(c, cu0, `<div class="pod" id="su"></div>`)}
     <div class="rach" id="rach"></div>
     ${poleWyjazdu}<div id="dom"${c ? " hidden" : ""}>${poleStartu(_("Z"), c ? dom() : null)}</div>
     <div class="f dokad0"><label for="cw">${_("Dokąd")}</label><div class="zx"><input class="in" id="cw" maxlength="60" placeholder="${_("Wybierz albo wpisz")}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" value="${c
@@ -72,14 +76,14 @@ export function rideForm(t, c, zAuta, w) {
     <div id="pw"${zwykle ? " hidden"
       : ""}><div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb",
       "lb1")}</div><button type="button" class="przel" id="pj" aria-pressed="${sel.has("me")}"><span>${_("Koszt dzielę też na siebie")}</span><i></i></button></div>
-    ${poleDaty(c, zAuta?.dt)}`,
-    foot: stopka(c),
+    ${poleDaty(c, s?.dt || zAuta?.dt)}`,
+    foot: s ? `<button type="button" class="btn bad" id="us">${_("Usuń")}</button>${stopka()}` : stopka(c),
     submit: () => {
       pq.dopisz();
       pb.dopisz();
       /* „Dodaj” w trakcie szukania: zapisz, gdy tylko przyjdą kilometry i cena */
       if (szuka.km || szuka.p) { czekaj(true); return null; }
-      const [km, l, p] = polaTrasy(rt), popraw = (el, s) => { sum(); el.focus(); return s; };
+      const [km, l, p] = polaTrasy(rt), popraw = (el, tx) => { sum(); el.focus(); naPozniej(); return tx; };
       if (!(km > 0)) return popraw(fk, _("Wpisz kilometry"));
       if (!(l > 0)) return popraw(fl, _("Wpisz, ile paliło auto"));
       if (!(p > 0)) { szczegoly = true; return popraw(fp, _("Wpisz cenę litra")); }
@@ -87,17 +91,40 @@ export function rideForm(t, c, zAuta, w) {
       if (typeof o === "string") return o;
       o.by = [...by][0];
       o.sp = g.ids.filter(x => sel.has(x));
-      if (!o.sp.length) return _("Zaznacz, kto jedzie");
+      if (!o.sp.length) { naPozniej(); return _("Zaznacz, kto jedzie"); }
+      if (s) o.id = s.id;
       o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
       S.fuel = { l };
       if (c) return zapiszKoszt(t, o);
-      const zLicznika = zAuta && (id => zAuta.po(km, id));
+      const zLicznika = zAuta && (id => zAuta.po(km, id)), mial = s && profil()?.wpisy?.[s.id],
+        koniecSzkicu = () => { usunSzkic(s.id); render(); };
+      if (s) return zapiszKoszt(t, o, () => { koniecSzkicu(); if (!mial) zapytajOLicznik(t, o); }, id => { if (mial) przypisz(oddaj(s.id), id); koniecSzkicu(); });
       return zapiszKoszt(t, o, zLicznika || (() => zapytajOLicznik(t, o)), zLicznika);
     }
   });
   /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */
   const [cw, fk, fl, fp, cc, ca] = ["#cw", "#fk", "#fl", "#fp", "#cc", "#ca"].map($), dodaj = dlg.querySelector(".acts .pri"), zyje = () => fk.isConnected && dlg.open;
 
+  /* czegoś brakuje i nie wiadomo ile: zostaw szkic zamiast wpisywać na oko. Kilometry z licznika od razu do niego należą */
+  const naPozniej = () => {
+    if (c || $("#pozniej")) return;
+    dlg.querySelector(".acts").insertAdjacentHTML("beforebegin", `<button type="button" class="btn" id="pozniej">${_("Dokończę później")}</button>`);
+    $("#pozniej").onclick = () => {
+      pq.dopisz();
+      pb.dopisz();
+      const [km, l, p] = polaTrasy(rt), st = gdzieStart(), osoby = g.ids.filter(x => sel.has(x)), liczba = x => (x > 0 ? x : 0),
+        x = {
+          id: s?.id || uid(), t: t.id, tr: k.tr, dt: $("#cd").value || today(), w: doZapisu(cw.value.trim()), km: liczba(km), r: rt ? 1 : 0, l: liczba(l), p: liczba(p), cu: cc.value,
+          by: [...by][0], sp: osoby, ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}), ...(st ? { skad: { n: st.n, lat: st.lat, lng: st.lng } } : {})
+        };
+      nowi.forEach(n => { if ((x.sp.includes(n.id) || x.by === n.id) && !S.ppl.some(y => y.id === n.id)) S.ppl.push(n); });
+      if (!zapiszSzkic(x)) return;
+      dlg.close();
+      if (zAuta && km > 0) zAuta.po(km, x.id);
+      save();
+      toast(_("Czeka w „Do dokończenia”"));
+    };
+  };
   const gdzieStart = () => skadJ || (c ? dom() : null);
   const zKiedy = d => (d < 1 ? _("z dzisiaj") : d === 1 ? _("z wczoraj") : _("sprzed {n} dni", { n: d }));
   const skad = () => {
@@ -390,7 +417,21 @@ export function rideForm(t, c, zAuta, w) {
   });
   if (zAuta) { rt = false; reczne.km = true; }
   if (!c) ustalSpalanie();
-  if (!c && !zAuta) powtorz(t, $("#powt"), {
+  if (s) {
+    $("#us").onclick = () => { dlg.close(); skasujSzkic(s); };
+    rt = !!s.r;
+    press($("#ft"), rt);
+    if (by.has("me") === false) $("#pb").click();
+    k.waluta(s.cu);
+    if (s.km > 0) { fk.value = inp(rt ? r2(s.km / 2) : s.km); reczne.km = true; }
+    if (s.l > 0) { fl.value = inp(s.l); reczne.l = true; bezPytania(); }
+    if (s.p > 0) { cena = null; fp.value = inp(s.p); reczne.p = reczne.cu = true; }
+    naStart(s.skad || dom());
+    cw.value = wn(s.w);
+    if (s.c) naCel({ n: wn(s.w), lat: s.c.lat, lng: s.c.lng, kraj: s.c.k });
+    policz();
+  }
+  if (!c && !zAuta && !s) powtorz(t, $("#powt"), {
     start: dom(), rodzaj, tr: () => k.tr,
     /* bez dzisiejszej ceny wypełnia formularz tym przejazdem; resztę widać i można wpisać */
     nieUda: x => {
@@ -414,5 +455,5 @@ export function rideForm(t, c, zAuta, w) {
     }
   });
   sum();
-  if (!c) { kursCHF(); k.pobierz(); poloz(); }
+  if (!c) { kursCHF(); k.pobierz(); if (!s) poloz(); }
 }

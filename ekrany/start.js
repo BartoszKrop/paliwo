@@ -14,6 +14,7 @@ import { backupForm } from "./dane.js";
 import { tripForm } from "./edycja.js";
 import { znakMt } from "./mountained.js";
 import { rideForm } from "./przejazd.js";
+import { szkiceTablice, szkiceKlik } from "./szkice.js";
 import { teraz as trwa } from "./wycieczka.js";
 import { costForm } from "./wydatek.js";
 import { ustawWidok, pasek, app, wejdz, wejdzW } from "./widok.js";
@@ -24,7 +25,7 @@ const ekipaS = t => {
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
-const WERSJA = 33;
+const WERSJA = 34;
 /* dodawanie prosto ze startu: pod tytułem okna widać (i można zmienić) pobyt, do którego trafi wpis */
 function dodajDo(id, forma) {
   const t = T(id);
@@ -41,7 +42,7 @@ export function home() {
   const p = biezacyPobyt();
   app.className = "start";
   app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="moje" aria-label="${_("Moje auto")}">${IK.auto}</button><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
-  <div class="slupki">${kartaAuta()}${S.trips.flatMap(t => trwa(t).map(w => `<button class="tablica biala auto" data-tw="${esc(t.id)}/${esc(w.id)}"><span class="nazwa">${esc(wn(w.n))}</span><small>${
+  <div class="slupki">${kartaAuta()}${szkiceTablice()}${S.trips.flatMap(t => trwa(t).map(w => `<button class="tablica biala auto" data-tw="${esc(t.id)}/${esc(w.id)}"><span class="nazwa">${esc(wn(w.n))}</span><small>${
     _("W ramach: {gdzie}", { gdzie: esc(wn(t.name)) })}</small></button>`)).join("")}${ts.map(({ t, b, done }) => done
     ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(wn(t.name))}${
     t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">${_("Rozliczone")}</span></button>`
@@ -57,6 +58,7 @@ export function home() {
     : ts.length ? `<div class="bar"><button class="btn pri" id="nt">${_("Nowy wyjazd")}</button></div>` : ""}`;
   app.querySelectorAll("[data-t]").forEach(b => (b.onclick = () => wejdz(b.dataset.t)));
   app.querySelectorAll("[data-tw]").forEach(b => (b.onclick = () => wejdzW(...b.dataset.tw.split("/"))));
+  szkiceKlik();
   kartaKlik();
   if ($("#nt")) $("#nt").onclick = () => tripForm();
   if (p) {

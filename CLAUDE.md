@@ -15,6 +15,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | okno wydatku | `ekrany/wydatek.js`; kwota, kurs, wybór osób (wspólne z przejazdem): `ekrany/pola.js` |
 | krótki wyjazd w ramach pobytu: ekran, edycja, dołączanie i odłączanie | `ekrany/wycieczka.js`, liczenie `wyjazdy.js` |
 | nowy wyjazd, edycja, usuwanie | `ekrany/edycja.js`; połączony z Mountained: `ekrany/mountained.js` |
+| „Do dokończenia”: przejazdy, którym czegoś brakuje | `ekrany/szkice.js` |
 | ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
 | Twoje auto: profil, licznik, kilometry do przypisania | dane `auto.js`, ekrany `ekrany/auto.js`, dane z auta i „Znajdź auto” `ekrany/dane-auta.js`; funkcja `tools/paliwo-pleos` |
 | wysyłanie | okno `ekrany/wyslij.js`, obraz i tekst `paragon.js` |
@@ -48,8 +49,10 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Kilometry z auta** nic nie przypisuje się samo. `wpisy` w `paliwo.auto` pamięta, ile km wziął który przejazd; usunięcie je oddaje. Przejazd spoza okna auta pyta, czy odjąć.
 - **Krótki wyjazd w pobycie** leży w nim: `t.wyc = [{ id, n, od, do, ppl }]`, a wpis ma etykietę `c.tr`. Wpis jest zapisany raz i rozliczany raz, w miesiącu pobytu; ekran `#pobyt/krótki` to kopia z `wWyjezdzie()`, tylko do czytania. Krótki bez pobytu to zwykły wyjazd. Wyjazdów z Mountained nie dołączamy. Etykieta sama się nie zaznacza.
 
+- **Szkic** to przejazd bez kilometrów, spalania, ceny albo osób. Nie jest wydatkiem i nie wchodzi do sald; gotowy przejazd dostaje jego `id`, razem z kilometrami z licznika.
+
 ## Dane i usługi
-- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.szkice` niedokończone przejazdy (tylko ten telefon) · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
 - Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie w tle najwyżej raz na 15 minut; `wszystko: true` (okno auta) oddaje komplet danych, z położeniem, tylko do telefonu.

@@ -10,6 +10,7 @@ import { udzialOsoby } from "./osoby.js";
 import { rate } from "./pola.js";
 import { rideForm } from "./przejazd.js";
 import { odslon } from "./ruch.js";
+import { szkiceRzedy, szkiceKlik } from "./szkice.js";
 import { app, pasek, ustawWidok, wejdz, wejdzW, wsteczDo } from "./widok.js";
 import { costForm } from "./wydatek.js";
 import { postoje, postojeKlik } from "./wyjazd.js";
@@ -45,6 +46,7 @@ export function wycView(caly, w) {
     ${luz.length ? `<details id="d5"><summary>${_("Inne wpisy z tych dni")} (${luz.length})</summary>${luz.map(c =>
       `<div class="para"><div class="row"><span class="m">${esc(wn(c.w))}<small>${esc(dzien(c.dt))}, ${fmt(Math.round(c.a * 100), c.cu)}</small></span></div><button type="button" class="btn maly" data-wl="${
         esc(c.id)}" aria-label="${_("Dodaj")}: ${esc(wn(c.w))}">${_("Dodaj")}</button></div>`).join("")}</details>` : ""}</section>
+  ${szkiceRzedy(caly.id, w.id)}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${postoje(t)}</div></section>
   <div class="bar"><div class="dwa"><button class="btn pri" id="ar">${IK.auto}<span>${_("Przejazd")}</span></button><button class="btn pri" id="ad">${IK.wozek}<span>${_("Wydatek")}</span></button></div></div>`;
@@ -56,6 +58,7 @@ export function wycView(caly, w) {
   $("#ad").onclick = () => costForm(caly, null, w);
   app.querySelectorAll("[data-o]").forEach(b => (b.onclick = () => udzialOsoby(t, b.dataset.o)));
   app.querySelectorAll("[data-wl]").forEach(b => (b.onclick = () => { const c = T(caly.id)?.costs.find(x => x.id === b.dataset.wl); if (c) { c.tr = w.id; save(); } }));
+  szkiceKlik();
   postojeKlik(caly, t);
 }
 

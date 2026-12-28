@@ -28,18 +28,18 @@ function mapa(d) {
   const p = d.locations?.location, sz = +p?.latitude, dl = +p?.longitude;
   if (p?.latitude == null || p?.longitude == null || !(Math.abs(sz) <= 90 && Math.abs(dl) <= 180) || (!sz && !dl)) return "";
   return `<a class="btn pri auznajdz" href="https://www.google.com/maps/dir/?api=1&amp;destination=${sz},${dl}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">${_("Znajdź auto")}</a>
-  <p class="uwaga">${_("Położenie z {kiedy}", { kiedy: esc(godzina(Date.parse(d.locations.timestamp) || Date.now())) })}</p>`;
+  <p class="aukiedy">${_("Położenie z {kiedy}", { kiedy: esc(godzina(Date.parse(d.locations.timestamp) || Date.now())) })}</p>`;
 }
 export function daneAuta() {
   const a = profil(), d = a?.dane;
   if (!a?.pleos) return "";
   if (!d) return `<div id="audane"><h3>${_("Dane z auta")}</h3><p class="st wait" id="aust2" role="status">${_("Pytam auto…")}</p></div>`;
   const kiedy = Date.parse(d.driving?.timestamp) || a.at;
-  return `<div id="audane"><h3>${_("Dane z auta")}</h3><p class="uwaga">${_("Auto wysłało je {kiedy}", { kiedy: esc(godzina(kiedy)) })}</p>
+  return `<div id="audane"><h3>${_("Dane z auta")}</h3><p class="aukiedy">${_("Auto wysłało je {kiedy}", { kiedy: esc(godzina(kiedy)) })}</p>
   <dl class="audl">${wiersze(d).map(([n, w]) => `<div><dt>${n}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("nie podało") : esc(w)}</dd></div>`).join("")}</dl>
   ${mapa(d)}<button type="button" class="btn" id="auodsw">${_("Zapytaj ponownie")}</button><p class="st" id="aust2" role="status"></p>
   <details class="ausurowe"><summary>${_("Wszystko, co przyszło")}</summary>${Object.entries(d).map(([n, x]) => `<h4>${esc(n)}</h4>${x?.brak
-    ? `<p class="uwaga">${_("Brak danych, kod {kod}", { kod: esc(x.brak) })}</p>`
+    ? `<p class="aukiedy">${_("Brak danych, kod {kod}", { kod: esc(x.brak) })}</p>`
     : `<dl class="audl">${splaszcz(x).map(([k, w]) => `<div><dt>${esc(k)}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("puste") : esc(w)}</dd></div>`).join("")}</dl>`}`).join("")}</details></div>`;
 }
 /* poZmianie: licznik się ruszył, więc okno trzeba narysować od nowa */

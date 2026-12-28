@@ -44,6 +44,9 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Mapa ładuje się leniwie** (`import()` w `ekrany/ceny.js`), `lib/` dopiero w `silnik()`. Ścieżki w `fetch`, stylach i skryptach są względem strony, w `import` względem pliku; aplikacja stoi pod `/paliwo/`.
 - **Pobyt** to wyjazd z `mies: 1`; `wMiesiacu(t, m)` daje kopię zawężoną do miesiąca, tylko do czytania. Długi zawsze z `przelewy(t)`. Przejazd to wydatek z `fu: { km, l, p, r }`, `km` już podwojone, gdy `r: 1`.
 
+- **Kilometry z auta** nic nie przypisuje się samo. `wpisy` w `paliwo.auto` pamięta, ile km wziął który przejazd; usunięcie je oddaje. Przejazd spoza okna auta pyta, czy odjąć.
+- **Plan (jeszcze nie zrobione), ustalone z właścicielem:** jeden rodzaj „wyjazd”. Krótki może stać sam albo być w długim pobycie; jazda jest wtedy zapisana raz i widać ją w obu. Nic nie liczy się podwójnie.
+
 ## Dane i usługi
 - `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.

@@ -189,7 +189,17 @@ def auto_licznik():
     n = len(S_(q)["trips"][0]["costs"]); q.fill("#aukm", "50"); q.click("[data-au]"); assert q.input_value("#fk") == "50" and q.is_hidden("#ft") and q.input_value("#fl") == "6,5"
     q.fill("#cw", "Test"); q.click("#rp [data-y=p]"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden")
     assert len(S_(q)["trips"][0]["costs"]) == n + 1 and S_(q)["trips"][0]["costs"][-1]["fu"]["km"] == 50 and a()["roz"] == 12050
-    q.wait_for_selector("#au0:has-text('34 km')"); q.click("#au0"); q.click("#aupomin"); assert a()["roz"] == 12084; q.click("#cx"); assert not q.query_selector("#au0")
+    q.wait_for_selector("#au0:has-text('34 km')"); q.click("#au0"); q.click("#aupomin"); assert a()["roz"] == 12084; q.click("#toast button"); assert a()["roz"] == 12050
+    # usunięty przejazd oddaje kilometry, „Cofnij” znów je zabiera; „To to samo” też przypisuje; dzień bierze się z odczytu
+    q.click("#cx"); w = lambda: S_(q)["trips"][0]["costs"][-1]; idp = w()["id"]; q.evaluate("location.hash='#'+JSON.parse(localStorage['paliwo.v1']).trips[0].id"); q.wait_for_selector("#mm")
+    q.click(f"[data-c='{idp}']"); q.click("#dl"); assert a()["roz"] == 12000; q.click("#toast button"); assert a()["roz"] == 12050
+    q.click("#bk"); q.click("#au0"); q.evaluate("(()=>{const x=JSON.parse(localStorage['paliwo.auto']);x.at-=864e5;localStorage['paliwo.auto']=JSON.stringify(x)})()"); q.click("[data-au]"); assert q.input_value("#cd") < w()["dt"]
+    q.evaluate(f"document.querySelector('#cd').value='{w()['dt']}'"); q.evaluate("window.__dubel=false"); ile = len(S_(q)["trips"][0]["costs"]); q.fill("#cw", "Test"); q.click("#fb"); q.fill("#fp", "1,5"); q.fill("#ca", str(w()["a"]).replace(".", ",")); q.click("#dlg .pri"); q.click("#dd0")
+    assert len(S_(q)["trips"][0]["costs"]) == ile and a()["roz"] == 12084 and a()["wpisy"][idp] == 84
+    # zwykły przejazd: pyta, czy odjąć, sam nie odejmuje
+    q.evaluate("(()=>{const x=JSON.parse(localStorage['paliwo.auto']);x.km+=20;localStorage['paliwo.auto']=JSON.stringify(x)})()"); q.evaluate("location.hash='#'+JSON.parse(localStorage['paliwo.v1']).trips[0].id"); q.wait_for_selector("#mm")
+    q.click("#ar"); q.fill("#cw", "Las"); q.fill("#fk", "6"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .pri"); q.wait_for_selector("#toast.act:has-text('12 km')"); assert a()["roz"] == 12084; q.screenshot(path="/tmp/odejmij.png"); boki(q, "odejmij"); q.click("#toast button"); assert a()["roz"] == 12096
+    q.click("#bk"); q.wait_for_selector("#au0:has-text('8 km')"); q.click("#au0"); q.click("#aupomin"); q.click("#cx"); assert not q.query_selector("#au0")
     q.click("#moje"); q.wait_for_selector(".auwidok"); q.screenshot(path="/tmp/auto-moje.png"); q.click("#auust"); assert q.is_visible("#auod"); q.click("#cx"); q.screenshot(path="/tmp/auto-start.png")
     q.evaluate("localStorage.removeItem('paliwo.auto')"); q.reload(); q.click("#moje"); assert q.is_visible("#auid"); c.close()
 

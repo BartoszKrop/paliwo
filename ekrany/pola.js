@@ -1,10 +1,12 @@
 /* Wspólne części okna wydatku i przejazdu: kwota z kursem (ekran, kwoty, rate), wybór osób (grupa, wybor), ostatnie składy, zapiszKoszt(). */
+import { przypisz, oddaj, doPrzypisania, profil } from "../auto.js";
 import { CUR, num, r2 } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { dzien, nowsze, jazda, kogo, wybrany, kolejno, nowyWpis } from "../pobyt.js";
 import { S, KEY, T, save, nowi, ustawNowych } from "../stan.js";
-import { today, inp, esc, lb, $, fmt, dopasuj, uid, dlg, dlg2, okno2, toast, tarcza, press, nm, wn } from "../ui.js";
+import { today, inp, esc, lb, $, fmt, dopasuj, uid, dlg, dlg2, okno2, toast, komunikat, tarcza, press, nm, wn } from "../ui.js";
 import { kafel } from "./osoby.js";
+import { render } from "./widok.js";
 
 export const opts = (list, sel) => list.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${k}</option>`).join("");
 /* kurs EBC z dnia wydatku; bez sieci ostatni znany */
@@ -23,10 +25,10 @@ export const ekran = (c, cu, pod = "") =>
   `<div class="ekran"><div class="ln"><input id="ca" inputmode="decimal" placeholder="0" aria-label="${_("Kwota")}" value="${c ? inp(c.a)
     : ""}"><select id="cc" aria-label="${_("Waluta")}">${opts(CUR, cu)}</select></div>${pod}<div class="pod" id="cv"></div></div>
     <div class="f" id="fr"><label for="cr">${_("Kurs")}</label><input class="in" id="cr" inputmode="decimal" value="${c && c.fr ? inp(c.fr) : ""}"></div>`;
-export const poleDaty = c =>
+export const poleDaty = (c, dt = today()) =>
   `<div class="f data"><label for="cd" class="lb">${_("Data")}</label><button type="button" class="btn" id="db">${esc(dzien(c ? c.dt
-    : today()))}</button><input class="in" type="date" id="cd" max="${today()}" value="${c
-    ? c.dt : today()}" hidden></div>`;
+    : dt))}</button><input class="in" type="date" id="cd" max="${today()}" value="${c
+    ? c.dt : dt}" hidden></div>`;
 export const stopka = c =>
   `${c ? `<button type="button" class="btn bad" id="dl">${_("Usuń")}</button>` : ""}<button class="btn pri">${c ? _("Zapisz") : _("Dodaj")}</button>`;
 export const opisTrasy = (km, l) => (km > 0 ? lb(km, 3) + " km" + (l > 0 ? ", " + lb((km * l) / 100, 1) + " l" : "") : "");
@@ -88,22 +90,29 @@ export function usunKoszt(t, c) {
   const l = T(t.id).costs, i = l.findIndex(x => x.id === c.id);
   if (i < 0) return;
   l.splice(i, 1);
+  const zAuta = oddaj(c.id);
   save();
   toast(jazda(c) ? _("Przejazd usunięty") : _("Wydatek usunięty"), _("Cofnij"),
-    () => { const x = T(t.id); if (x && !x.costs.some(y => y.id === c.id)) { x.costs.splice(i, 0, c); save(); } });
+    () => { const x = T(t.id); if (x && !x.costs.some(y => y.id === c.id)) { x.costs.splice(i, 0, c); if (zAuta) przypisz(zAuta, c.id); save(); } });
 }
-/* nowy wpis o tej samej kwocie, walucie i dniu co inny: najpierw pytanie, czy to nie ten sam. po() woła się po zapisie.
+/* nowy wpis o tej samej kwocie, walucie i dniu co inny: najpierw pytanie, czy to nie ten sam. po(id) woła się po zapisie, a toSamo(id), gdy to był wpis, który już jest.
    Zwraca null, gdy pyta (okno wpisu zostaje pod pytaniem) */
-export function zapiszKoszt(t, o, po) {
+export function zapiszKoszt(t, o, po, toSamo) {
   const l = T(t.id).costs, jest = !l.some(c => c.id === o.id) && l.find(c => c.dt === o.dt && c.cu === o.cu && Math.round(c.a * 100) === Math.round(o.a * 100));
-  if (!jest) { dopisz(t, o); po?.(); return; }
+  if (!jest) { dopisz(t, o); po?.(o.id); return; }
   okno2(_("Taki wpis już jest"), `<div class="row"><span class="m">${esc(wn(jest.w))}<small>${esc(dzien(jest.dt))}, ${_("płaci {kto}", { kto: esc(nm(jest.by)) })}</small></span><span class="v">${
     fmt(Math.round(jest.a * 100), jest.cu)}</span></div><div class="dubel"><button type="button" class="btn pri" id="dd0">${_("To to samo, nie dodawaj")}</button><button type="button" class="btn" id="dd1">${
     _("Dodaj drugi raz")}</button></div>`);
   const zamknij = () => { dlg2.close(); dlg.close(); };
-  $("#dd0").onclick = zamknij;
-  $("#dd1").onclick = () => { dopisz(t, o); zamknij(); po?.(); };
+  $("#dd0").onclick = () => { zamknij(); toSamo?.(jest.id); };
+  $("#dd1").onclick = () => { dopisz(t, o); zamknij(); po?.(o.id); };
   return null;
+}
+/* przejazd dodany poza oknem auta: kilometry z licznika same nie znikają, bo to mogło być inne auto. Zapytaj */
+export function zapytajOLicznik(t, o) {
+  const n = Math.min(Math.round(o.fu.km), doPrzypisania(profil()));
+  if (n > 0) komunikat(_("Jazda Twoim autem? W liczniku czeka {km} km", { km: lb(doPrzypisania(profil()), 0) }), _("Odejmij {km} km", { km: lb(n, 0) }),
+    () => { przypisz(n, o.id); render(); }, () => !!T(t.id)?.costs.some(c => c.id === o.id) && doPrzypisania(profil()) >= n);
 }
 function dopisz(t, o) {
   const x = T(t.id), i = x.costs.findIndex(c => c.id === o.id);

@@ -3,7 +3,7 @@ import { profil, zapiszProfil, licznik, przypisz, doPrzypisania, pytajAuto, pobi
 import { num } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { pobyty } from "../pobyt.js";
-import { okno, esc, wn, lb, inp, $, dlg } from "../ui.js";
+import { okno, esc, wn, lb, inp, $, dlg, toast, dzienZ } from "../ui.js";
 import { IK } from "../znaki.js";
 import { widokAuta, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
 import { backupForm } from "./dane.js";
@@ -42,7 +42,7 @@ export function oknoAuta() {
     const n = ile();
     if (!(n > 0)) return zle();
     dlg.close();
-    rideForm(cele.find(t => t.id === b.dataset.au), null, { km: n, po: ile2 => { przypisz(ile2); render(); } });
+    rideForm(cele.find(t => t.id === b.dataset.au), null, { km: n, dt: dzienZ(profil().at), po: (ile2, id) => { przypisz(ile2, id); render(); } });
   }));
   if (km) $("#aupomin").onclick = () => {
     const n = ile();
@@ -50,6 +50,12 @@ export function oknoAuta() {
     przypisz(n);
     render();
     oknoAuta();
+    toast(_("{km} km nie będzie liczone", { km: lb(n, 0) }), _("Cofnij"), () => {
+      const x = profil();
+      zapiszProfil({ roz: Math.max(0, x.roz - n) });
+      render();
+      if (dlg.open && $("#auust")) oknoAuta();
+    });
   };
   $("#auzapisz").onclick = () => {
     const n = num($("#aulicz").value);
@@ -107,7 +113,7 @@ export function podlaczAuta() {
       const x = await pytajAuto(klucz);
       if (!st.isConnected) return;
       /* inne auto ma inny licznik: nie zostawiaj różnicy do przypisania */
-      if (profil()?.pleos?.vin !== x.vin) zapiszProfil({ roz: undefined });
+      if (profil()?.pleos?.vin !== x.vin) zapiszProfil({ roz: undefined, wpisy: undefined });
       licznik(x.km, { pleos: { ...klucz, vin: x.vin, auta: x.auta }, pytane: Date.now(), ...(x.at ? { at: x.at } : {}), ...(profil()?.n ? {} : { n: x.auta.find(y => y.vin === x.vin)?.nazwa || "" }) });
       podlaczAuta();
       render();

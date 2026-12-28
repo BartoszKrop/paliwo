@@ -15,9 +15,20 @@ export const zapiszProfil = zmiana => {
 export const doPrzypisania = a => (a && a.km > 0 && a.roz >= 0 ? Math.max(0, a.km - a.roz) : 0);
 /* pierwszy odczyt nic nie zostawia do przypisania; licznik mniejszy niż przypisane to poprawka literówki */
 export const zLicznikiem = (a, km) => ({ ...a, km, roz: a?.roz >= 0 ? Math.min(a.roz, km) : km });
-export const przypisane = (a, km) => ({ ...a, roz: Math.min(a.km, a.roz + km) });
+/* wpisy = { id przejazdu: km z licznika }, żeby usunięty przejazd oddał swoje kilometry */
+export const przypisane = (a, km, id) => {
+  const n = Math.min(km, doPrzypisania(a)), w = { ...a.wpisy };
+  if (id && n > 0) w[id] = (w[id] || 0) + n;
+  return { ...a, roz: a.roz + n, ...(id ? { wpisy: Object.fromEntries(Object.entries(w).slice(-200)) } : {}) };
+};
+export const oddane = (a, id) => {
+  const { [id]: n, ...wpisy } = a.wpisy || {};
+  return n > 0 && a.roz >= 0 ? { ...a, roz: Math.max(0, a.roz - n), wpisy } : a;
+};
 export const licznik = (km, reszta = {}) => zapiszProfil({ ...zLicznikiem(profil(), Math.floor(km)), at: Date.now(), ...reszta });
-export const przypisz = km => { const a = profil(); if (a) zapiszProfil(przypisane(a, km)); };
+export const przypisz = (km, id) => { const a = profil(); if (a?.roz >= 0) zapiszProfil(przypisane(a, km, id)); };
+/* zwraca oddane kilometry, żeby „Cofnij” mogło je znów przypisać */
+export const oddaj = id => { const a = profil(), n = a?.wpisy?.[id] || 0; if (n) zapiszProfil(oddane(a, id)); return n; };
 
 const BLEDY = () => ({
   klucz: _("Klucz nie działa, sprawdź markę, Client ID i Client Secret"),

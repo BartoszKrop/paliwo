@@ -14,12 +14,12 @@ import { powtorz } from "./powtorz.js";
 import { rachunek } from "./rachunek.js";
 import { kmMiedzy, poleStartu, doCzasu, kursCHF, toSamo, podpowiadaj, drogowskaz, zGps, startem } from "./miejsca.js";
 import {
-  sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, opisTrasy, rate, kwoty,
+  sklady, grupa, ekran, poleSkladow, poleOsob, poleDaty, stopka, polaTrasy, zapiszKoszt, zapytajOLicznik, opisTrasy, rate, kwoty,
   wybor, skladyKlik, poOsobie
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
-   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, po }: kilometry z licznika, po(km) po zapisie. */
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. */
 export function rideForm(t, c, zAuta) {
   const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
     by = new Set([c ? c.by : "me"]), sel = new Set(c ? c.sp : ["me"]), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
@@ -72,7 +72,7 @@ export function rideForm(t, c, zAuta) {
     <div id="pw"${zwykle ? " hidden"
       : ""}><div class="f"><div class="lb" id="lb1">${_("Kto zapłacił")}</div>${poleOsob("cb",
       "lb1")}</div><button type="button" class="przel" id="pj" aria-pressed="${sel.has("me")}"><span>${_("Koszt dzielę też na siebie")}</span><i></i></button></div>
-    ${poleDaty(c)}`,
+    ${poleDaty(c, zAuta?.dt)}`,
     foot: stopka(c),
     submit: () => {
       pq.dopisz();
@@ -90,7 +90,9 @@ export function rideForm(t, c, zAuta) {
       if (!o.sp.length) return _("Zaznacz, kto jedzie");
       o.fu = { km, l, p, ...(rt ? { r: 1 } : {}), ...(cel ? { c: { lat: cel.lat, lng: cel.lng, k: cel.kraj || "" } } : {}) };
       S.fuel = { l };
-      return zapiszKoszt(t, o, zAuta && (() => zAuta.po(km)));
+      if (c) return zapiszKoszt(t, o);
+      const zLicznika = zAuta && (id => zAuta.po(km, id));
+      return zapiszKoszt(t, o, zLicznika || (() => zapytajOLicznik(t, o)), zLicznika);
     }
   });
   /* pola tego okna: po otwarciu następnego są odłączone i spóźniona odpowiedź nic już nie wpisze */

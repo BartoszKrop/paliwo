@@ -1,4 +1,5 @@
 /* „Powtórz” na górze nowego przejazdu: trzy ostatnie różne pary (cel, skład) z kwotą po dzisiejszej cenie. Dotknięcie od razu zapisuje. */
+import { oddaj } from "../auto.js";
 import { fuelCost } from "../calc.js";
 import { moje } from "../droga.js";
 import { t as _ } from "../jezyk.js";
@@ -7,7 +8,7 @@ import * as ceny from "../stacje.js";
 import { T, S, save } from "../stan.js";
 import { today, esc, wn, nm, fmt, uid, toast } from "../ui.js";
 import { doCzasu, kursCHF } from "./miejsca.js";
-import { rate, zapiszKoszt } from "./pola.js";
+import { rate, zapiszKoszt, zapytajOLicznik } from "./pola.js";
 
 export const ostatniePary = t => {
   const m = new Map();
@@ -59,8 +60,8 @@ export function powtorz(t, box, { start, rodzaj, nieUda }) {
       id: uid(), w: c.w, a: v.a, cu: v.cu, dt: today(), by: c.by, at: Date.now(), ...(v.fr ? { fr: v.fr } : {}),
       sp: [...c.sp], fu: { ...c.fu, p: v.p }
     };
-    const okno = b.closest("dialog"), po = () => toast(_("Dodano") + ": " + wn(o.w) + ", " + fmt(Math.round(o.a * 100), o.cu), _("Cofnij"),
-      () => { const x = T(t.id); if (x) { x.costs = x.costs.filter(y => y.id !== o.id); save(); } });
+    const okno = b.closest("dialog"), po = () => { toast(_("Dodano") + ": " + wn(o.w) + ", " + fmt(Math.round(o.a * 100), o.cu), _("Cofnij"),
+      () => { const x = T(t.id); if (x) { x.costs = x.costs.filter(y => y.id !== o.id); oddaj(o.id); save(); } }); zapytajOLicznik(t, o); };
     S.fuel = { l: c.fu.l };
     if (zapiszKoszt(t, o, po) !== null) okno.close();
   };

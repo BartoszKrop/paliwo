@@ -6,7 +6,9 @@ import { t as _, J, LOC } from "./jezyk.js";
 export const $ = s => document.querySelector(s),
   esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"),
   uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-  today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); },
+  /* dzień chwili ms według zegara telefonu, nigdy w przyszłości */
+  dzienZ = ms => { const d = new Date(Math.min(ms || Date.now(), Date.now())); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); },
+  today = () => dzienZ(),
   fmt = (cents, cu) => (cents / 100).toLocaleString(LOC, { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0" + (SYM[cu] || cu),
   inp = x => (x == null ? "" : J === "en" ? String(x) : String(x).replace(".", ",")),
   /* liczba bez waluty: najwyżej max miejsc po przecinku */
@@ -50,7 +52,8 @@ new MutationObserver(gdzieKomunikat).observe(document.body, { subtree: true, att
 /* wiadomości z synchronizacji czekają, aż zamkniesz okno i zniknie „Cofnij” */
 const kolejka = [];
 let teraz = null;
-const dalej = () => { if (kolejka.length && wolne() && !$("#toast.on")) toast(...kolejka.shift()); potem(); };
+const dalej = () => { while (kolejka[0]?.[3]?.() === false) kolejka.shift(); if (kolejka.length && wolne() && !$("#toast.on")) toast(...kolejka.shift()); potem(); };
+/* czwarty argument: czy wiadomość ma jeszcze sens, gdy przyjdzie jej kolej */
 export function komunikat(...a) { kolejka.push(a); dalej(); }
 export function toast(msg, act, fn) {
   const el = kom, hide = () => { el.className = ""; teraz = null; dalej(); };

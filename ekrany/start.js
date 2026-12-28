@@ -23,7 +23,7 @@ const ekipaS = t => {
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
-const WERSJA = 31;
+const WERSJA = 32;
 /* dodawanie prosto ze startu: pod tytułem okna widać (i można zmienić) pobyt, do którego trafi wpis */
 function dodajDo(id, forma) {
   const t = T(id);

@@ -64,3 +64,20 @@ export function splaszcz(x, sciezka = "") {
   if (!w.length) return [[sciezka, "[]"]];
   return w.flatMap(([k, v]) => splaszcz(v, sciezka ? `${sciezka}.${k}` : String(k)));
 }
+const W_KM = { km: 1, mile: 1.609344, miles: 1.609344 };
+/* odpowiedzi Pleos → to, co rysuje ekran; czego auto nie podało, tego tu nie ma. Drzwi: [przód, tył], każde { left, right } */
+export function stanAuta(d) {
+  const drzwi = d.status?.doors || [], z = (d.powertrains?.distanceToEmpties || []).find(x => +x?.value > 0), p = d.locations?.location, o = d.status?.warnings;
+  const czesci = { lp: drzwi[0]?.left, pp: drzwi[0]?.right, lt: drzwi[1]?.left, pt: drzwi[1]?.right, maska: d.status?.hood, bagaznik: d.status?.trunk };
+  const znane = Object.entries(czesci).filter(([, w]) => typeof w === "string" && w !== "invalid"), sz = +p?.latitude, dl = +p?.longitude;
+  const otwarte = znane.filter(([, w]) => /open/i.test(w)).map(([k]) => k), odblokowane = znane.some(([, w]) => /unlock/i.test(w));
+  return {
+    otwarte, odblokowane, zamkniete: !otwarte.length && znane.some(([, w]) => w === "locked") && !odblokowane,
+    silnik: d.driving?.ignition?.status === "on",
+    zasieg: z ? Math.round(+z.value * (W_KM[z.unit] || 1)) : null,
+    paliwo: typeof d.powertrains?.engine?.fuelLevel === "number" ? d.powertrains.engine.fuelLevel : null,
+    ostrzezenia: Array.isArray(o) ? o.map(x => (typeof x === "string" ? x : JSON.stringify(x))) : [],
+    miejsce: p?.latitude != null && p?.longitude != null && Math.abs(sz) <= 90 && Math.abs(dl) <= 180 && (sz || dl) ? { sz, dl } : null,
+    kiedy: Date.parse(d.driving?.timestamp) || null
+  };
+}

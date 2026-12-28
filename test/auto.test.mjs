@@ -1,7 +1,7 @@
 /* Licznik auta: co zostaje do przypisania. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { doPrzypisania, zLicznikiem, przypisane, splaszcz } from "../auto.js";
+import { doPrzypisania, zLicznikiem, przypisane, splaszcz, stanAuta } from "../auto.js";
 
 test("pierwszy odczyt nic nie zostawia do przypisania", () => assert.equal(doPrzypisania(zLicznikiem(null, 12000)), 0));
 test("nowe kilometry czekają, przypisywać można po kawałku", () => {
@@ -18,3 +18,12 @@ test("poprawiony w dół licznik nie daje ujemnych kilometrów", () => {
 });
 test("dane z auta rozwijają się na ścieżki, puste pola zostają", () => assert.deepEqual(
   splaszcz({ a: { b: 1, c: null }, d: [{ e: false }], f: [] }), [["a.b", 1], ["a.c", null], ["d.1.e", "false"], ["f", "[]"]]));
+test("stan auta: zamknięte, otwarte, puste pola", () => {
+  const zam = { status: { doors: [{ left: "locked", right: "locked" }, { left: "locked", right: "locked" }], hood: "closed", trunk: "closed" } };
+  assert.equal(stanAuta(zam).zamkniete, true);
+  const otw = stanAuta({ status: { ...zam.status, trunk: "open" } });
+  assert.deepEqual([otw.zamkniete, otw.otwarte], [false, ["bagaznik"]]);
+  assert.equal(stanAuta({ status: { doors: [{ left: "unlocked", right: "locked" }] } }).odblokowane, true);
+  const pusto = stanAuta({ status: { brak: "4045" }, locations: { brak: "4045" } });
+  assert.deepEqual([pusto.zamkniete, pusto.miejsce, pusto.zasieg, pusto.paliwo], [false, null, null, null]);
+});

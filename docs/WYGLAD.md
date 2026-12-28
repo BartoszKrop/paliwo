@@ -30,7 +30,9 @@ Rogi: tablice 14 px z białą obwódką 3 px odsuniętą 4 px, tarcze 6, przycis
 - **Jeden żółty przycisk na ekranie.** Wyjątek: „Przejazd” i „Wydatek” w pobycie są równorzędne, ta sama szerokość, kolor i waga, każdy z ikoną.
 
 ## Ekrany
-**Start.** „Paliwo”, ikona dystrybutora (mapa) i ikona danych. Tablice na dwóch szarych słupkach: nazwa, tarcze, z prawej kwota i „dostajesz”/„oddajesz”; rozliczone na końcu, niższe. Żadnego stanu zapisu: tylko czerwona kropka przy danych, gdy trzeba coś zrobić z kodem lub logowaniem. Na dole skromny pasek Mountained, gdy konto nie jest połączone, i żółty „Nowy wyjazd”. Gdy jest pobyt, na dole są „Przejazd” i „Wydatek” dla ostatnio używanego (okno mówi „Dodajesz do” i pozwala zmienić), a „Nowy wyjazd” to biała tablica na końcu listy. Uruchomienie bez adresu otwiera pobyt używany w ostatnich 7 dniach. Pusto: jedna duża tablica „Dokąd jedziesz?”.
+**Start.** „Paliwo”, ikona auta, dystrybutora (mapa) i danych. Tablice na dwóch szarych słupkach: nazwa, tarcze, z prawej kwota i „dostajesz”/„oddajesz”; rozliczone na końcu, niższe. Żadnego stanu zapisu: tylko czerwona kropka przy danych, gdy trzeba coś zrobić z kodem lub logowaniem. Na dole skromny pasek Mountained, gdy konto nie jest połączone, i żółty „Nowy wyjazd”. Gdy jest pobyt, na dole są „Przejazd” i „Wydatek” dla ostatnio używanego (okno mówi „Dodajesz do” i pozwala zmienić), a „Nowy wyjazd” to biała tablica na końcu listy. Uruchomienie bez adresu otwiera pobyt używany w ostatnich 7 dniach. Pusto: jedna duża tablica „Dokąd jedziesz?”.
+
+**Auto.** Asfalt z autem z góry na miejscu parkingowym: jedno zdanie o stanie, otwarte części czerwone i odchylone, kłódka, pod spodem zasięg i licznik. Pola, których auto nie podaje, nie ma. Potem kilometry do przypisania, „Znajdź auto”, a zwinięte: poprawka licznika i surowe dane.
 
 **Wyjazd.** Tablica na pełną szerokość aż pod pasek stanu: wstecz, wyślij, edytuj, nazwa, tarcze, kwota 56 px (mniejsza, gdy długa). Pod nią przelewy z „Oddane”, między innymi osobami osobno (tarcza, strzałka, tarcza); „Bilans osób” i oddane zwinięte. Potem „Wydatki” z sumą i droga: znak, nazwa, kto zapłacił i na kogo pełnymi słowami, kwota.
 

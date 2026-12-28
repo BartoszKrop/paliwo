@@ -459,23 +459,33 @@ a.btn{display:block;text-decoration:none}
 .zmt.sam{margin-left:8px;vertical-align:-.05em}
 #mt{padding-bottom:4px}
 .ust{padding-bottom:4px}
+/* trzy ikony przy dużym tekście: tytuł z wersją łamie się, ikony zostają w jednym rzędzie */
+.marka h1{min-width:0;font-size:min(var(--f30),12vw);overflow-wrap:anywhere}
 /* Twoje auto */
 .tablica.auto{display:block;text-align:left}
 .tablica.auto .nazwa{display:block}
 .tablica.auto small{display:block;font-size:var(--f13);font-weight:600;color:var(--szary)}
 .autow{padding:12px var(--bok) 0}
 .autocele{display:grid;gap:8px}
-#audane{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px;padding-bottom:12px}
-#audane h3,#audane h4{margin:0}
+.auwidok{background:var(--asfalt);color:var(--bialy);border-radius:14px;padding:16px 14px 14px;display:grid;gap:10px}
+.auwidok svg{width:100%;max-width:400px;margin:0 auto;display:block}
+.austan{font-size:var(--f22);font-weight:800;line-height:1.15;overflow-wrap:anywhere}.austan.zle{color:#FF9A9D}
+.auliczby{display:flex;flex-wrap:wrap;gap:8px 28px}
+.auliczby b{display:block;font-size:var(--f30);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.auliczby span{font-size:var(--f13);color:#C9D1D4}
+.auostrz{margin-top:10px;padding:12px 14px 10px;border-radius:10px;background:var(--czerwony);color:var(--bialy);font-weight:700;overflow-wrap:anywhere}
+.aukiedy{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--f13);color:var(--szary)}
+.aukiedy button{min-height:44px;padding:0 4px;font-weight:700;color:var(--tablica);flex:none}.aukiedy button:disabled{opacity:.5}
+.aukiedy .zle{color:var(--czerwony)}
+.aukoniec{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 0 16px}
+a.btn.auznajdz{color:var(--tekst);display:flex;align-items:center;justify-content:center}
+.audl{border:0;margin:0;padding:0}
 .audl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--kreska)}
 .audl dt,.audl dd{min-width:0;overflow-wrap:anywhere}
 .audl dd{font-weight:700;text-align:right}.audl .nic{font-weight:500;color:var(--szary)}
-a.btn.auznajdz{display:flex;align-items:center;justify-content:center;text-decoration:none}
-.aukiedy{font-size:var(--f13);color:var(--szary)}
-#audane .audl{border:0;margin:0;padding:0}#audane .st:empty{display:none}
-#aupomin{margin-bottom:14px}
 .ausurowe summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-.ausurowe h4{padding-top:14px}.ausurowe .audl{font-size:var(--f13)}
+.ausurowe h4{margin:0;padding-top:14px}.ausurowe .audl{font-size:var(--f13)}
+#aupomin{width:100%}
 #auf{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:8px}
 .ust summary.nagl{min-height:48px;margin:6px 0 0;cursor:pointer;list-style:none;flex-wrap:wrap}
 .ust summary::-webkit-details-marker{display:none}

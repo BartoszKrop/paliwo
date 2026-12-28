@@ -9,7 +9,7 @@ import { S, T } from "../stan.js";
 import { esc, nm, tarcza, wn, fmt, $, dlg } from "../ui.js";
 import { IK } from "../znaki.js";
 import { mapaPaliw } from "./ceny.js";
-import { kartaAuta, kartaKlik } from "./auto.js";
+import { kartaAuta, kartaKlik, oknoAuta } from "./auto.js";
 import { backupForm } from "./dane.js";
 import { tripForm } from "./edycja.js";
 import { znakMt } from "./mountained.js";
@@ -23,7 +23,7 @@ const ekipaS = t => {
     n < l.length ? `<span class="tarcza wiecej">+${l.length - n}</span>` : ""}</span>` : "";
 };
 /* ta sama liczba co V w sw.js (pilnuje test): widać, czy telefon ma już nową wersję */
-const WERSJA = 29;
+const WERSJA = 30;
 /* dodawanie prosto ze startu: pod tytułem okna widać (i można zmienić) pobyt, do którego trafi wpis */
 function dodajDo(id, forma) {
   const t = T(id);
@@ -39,7 +39,7 @@ export function home() {
   const ts = S.trips.map(t => { return { t, b: balances(t), done: t.mies ? pobytKoniec(t) : koniec(t) }; }).sort((x, y) => x.done - y.done || y.t.at - x.t.at);
   const p = biezacyPobyt();
   app.className = "start";
-  app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
+  app.innerHTML = `<header class="marka"><h1>Paliwo <small class="wersja">v${WERSJA}</small></h1><button class="ib" id="moje" aria-label="${_("Moje auto")}">${IK.auto}</button><button class="ib" id="pal" aria-label="${_("Ceny paliw")}">${IK.dystrybutor}</button><button class="ib" id="bk" aria-label="${_("Dane i ustawienia")}">${IK.dane}</button></header>
   <div class="slupki">${kartaAuta()}${ts.map(({ t, b, done }) => done
     ? `<button class="tablica koniec" data-t="${esc(t.id)}"><span class="nazwa">${esc(wn(t.name))}${
     t.mt ? `<span class="zmt sam">${IK.gory}<span class="sr">Mountained</span></span>` : ""}</span><span class="stan">${_("Rozliczone")}</span></button>`
@@ -60,6 +60,7 @@ export function home() {
     $("#ar").onclick = () => dodajDo(p.id, rideForm);
     $("#ad").onclick = () => dodajDo(p.id, costForm);
   }
+  $("#moje").onclick = () => oknoAuta();
   $("#bk").onclick = backupForm;
   $("#pal").onclick = () => mapaPaliw({ dom: (ts.find(x => x.t.mies && x.t.dom) || { t: {} }).t.dom || ceny.VADUZ });
   uwaga();

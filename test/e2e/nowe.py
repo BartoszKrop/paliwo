@@ -184,12 +184,14 @@ def auto_licznik():
     q.goto(B); q.wait_for_selector("#bk"); q.click("#bk"); q.fill("#aubak", "45"); q.fill("#aul", "6,5"); q.fill("#auid", "i"); q.fill("#ause", "s"); q.click("#aupo")
     q.wait_for_selector("#auod"); assert a()["km"] == 12000 and a()["roz"] == 12000 and a()["n"] == "Testowe" and a()["bak"] == 45; boki(q, "auto-ustawienia"); q.screenshot(path="/tmp/auto-ust.png")
     q.click("#cx"); km[0] = 12084; q.evaluate("(()=>{const x=JSON.parse(localStorage.getItem('paliwo.auto'));x.pytane=0;localStorage.setItem('paliwo.auto',JSON.stringify(x))})()"); q.reload()
-    q.wait_for_selector("#au0:has-text('84 km')"); boki(q, "auto-karta"); q.screenshot(path="/tmp/auto-karta.png"); q.click("#au0"); q.wait_for_selector(".auznajdz"); tx = q.inner_text("#audane"); assert all(z in tx for z in ["139 km", "Zamknięte", "Otwarte", "nie podało", "<b>x</b>"]), tx
-    assert "destination=47.1,9.5" in q.get_attribute(".auznajdz", "href"); q.click(".ausurowe summary"); assert "4045" in q.inner_text(".ausurowe"); boki(q, "auto-okno"); q.screenshot(path="/tmp/auto-okno.png")
+    q.wait_for_selector("#au0:has-text('84 km')"); boki(q, "auto-karta"); q.screenshot(path="/tmp/auto-karta.png"); q.click("#au0"); q.wait_for_selector(".auznajdz"); tx = q.inner_text("#dlg"); assert all(z in tx for z in ["139 km", "Otwarte: bagażnik", "<b>x</b>", "84 km do"]), tx
+    assert "destination=47.1,9.5" in q.get_attribute(".auznajdz", "href"); q.click("#ausurowe summary"); assert "4045" in q.inner_text("#ausurowe"); q.evaluate("dlg=document.querySelector('#dlg');dlg.scrollTop=0"); boki(q, "auto-okno"); q.screenshot(path="/tmp/auto-okno.png")
     n = len(S_(q)["trips"][0]["costs"]); q.fill("#aukm", "50"); q.click("[data-au]"); assert q.input_value("#fk") == "50" and q.is_hidden("#ft") and q.input_value("#fl") == "6,5"
     q.fill("#cw", "Test"); q.click("#rp [data-y=p]"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden")
     assert len(S_(q)["trips"][0]["costs"]) == n + 1 and S_(q)["trips"][0]["costs"][-1]["fu"]["km"] == 50 and a()["roz"] == 12050
-    q.wait_for_selector("#au0:has-text('34 km')"); q.click("#au0"); q.click("#aupomin"); assert a()["roz"] == 12084; c.close()
+    q.wait_for_selector("#au0:has-text('34 km')"); q.click("#au0"); q.click("#aupomin"); assert a()["roz"] == 12084; q.click("#cx"); assert not q.query_selector("#au0")
+    q.click("#moje"); q.wait_for_selector(".auwidok"); q.screenshot(path="/tmp/auto-moje.png"); q.click("#auust"); assert q.is_visible("#auod"); q.click("#cx"); q.screenshot(path="/tmp/auto-start.png")
+    q.evaluate("localStorage.removeItem('paliwo.auto')"); q.reload(); q.click("#moje"); assert q.is_visible("#auid"); c.close()
 
 for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik]:
     f(); print(" ", f.__name__, "ok")

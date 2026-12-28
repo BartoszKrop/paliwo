@@ -5,33 +5,36 @@ import { t as _ } from "../jezyk.js";
 import { pobyty } from "../pobyt.js";
 import { okno, esc, wn, lb, inp, $, dlg } from "../ui.js";
 import { IK } from "../znaki.js";
-import { daneAuta, podlaczDane } from "./dane-auta.js";
+import { widokAuta, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
+import { backupForm } from "./dane.js";
 import { rideForm } from "./przejazd.js";
 import { render } from "./widok.js";
 
 const nazwa = a => a.n || _("Moje auto");
+/* tylko gdy coś czeka; poza tym do auta prowadzi ikona na górze startu */
 export function kartaAuta() {
   const a = profil(), km = doPrzypisania(a);
-  if (!a || !(a.n || a.km)) return "";
-  return `<button type="button" class="tablica biala auto" id="au0"><span class="nazwa">${km
-    ? _("{km} km do przypisania", { km: lb(km, 0) }) : esc(nazwa(a))}</span><small>${
-    km ? esc(nazwa(a)) : a.km ? _("Licznik: {km} km", { km: lb(a.km, 0) }) : _("Wpisz stan licznika")}</small></button>`;
+  return km ? `<button type="button" class="tablica biala auto" id="au0"><span class="nazwa">${_("{km} km do przypisania", { km: lb(km, 0) })}</span><small>${esc(nazwa(a))}</small></button>` : "";
 }
 export const kartaKlik = () => { const b = $("#au0"); if (b) b.onclick = () => oknoAuta(); };
 
+/* bez zapisanego auta ikona prowadzi do ustawień, od razu do „Moje auto” */
 export function oknoAuta() {
-  const a = profil(), km = doPrzypisania(a), cele = pobyty();
+  const a = profil();
+  if (!a || !(a.km || a.pleos || a.n)) return ustawieniaAuta();
+  const km = doPrzypisania(a), cele = pobyty();
   okno({
     title: esc(nazwa(a)),
-    body: `${km ? `<div class="f"><label for="aukm">${_("Ile kilometrów przypisać")}</label><input class="in" id="aukm" inputmode="decimal" value="${inp(km)}"></div>${
+    body: `${widokAuta()}
+    ${km ? `<div class="f"><label for="aukm">${_("{km} km do przypisania", { km: lb(km, 0) })}</label><input class="in" id="aukm" inputmode="decimal" value="${inp(km)}"></div>${
       cele.length ? `<div class="f autocele">${cele.map(t => `<button type="button" class="btn pri" data-au="${esc(t.id)}">${_("Przejazd: {gdzie}", { gdzie: esc(wn(t.name)) })}</button>`).join("")}</div>`
-        : `<p class="uwaga">${_("Utwórz pobyt, żeby dodać przejazd")}</p>`}
+        : `<p>${_("Utwórz pobyt, żeby dodać przejazd")}</p>`}
     <button type="button" class="btn" id="aupomin">${_("Nie licz tych kilometrów")}</button>` : ""}
-    <div class="f"><label for="aulicz">${_("Stan licznika, km")}</label><div class="ln"><input class="in" id="aulicz" inputmode="numeric" value="${a.km || ""}"><button type="button" class="btn" id="auzapisz">${
-      _("Zapisz")}</button></div></div>${daneAuta()}`
+    <div class="aukoniec">${znajdzAuto(!km)}
+    <details class="ausurowe" id="aurecznie"${a.pleos ? "" : " open"}><summary>${_("Popraw stan licznika")}</summary><div class="f"><label for="aulicz">${_("Stan licznika, km")}</label><div class="ln"><input class="in" id="aulicz" inputmode="numeric" value="${
+      a.km || ""}"><button type="button" class="btn" id="auzapisz">${_("Zapisz")}</button></div></div></details>
+    ${surowe()}<button type="button" class="btn" id="auust">${_("Ustawienia auta")}</button></div>`
   });
-  /* w trakcie pisania nie zabieraj pola spod palca */
-  podlaczDane(otwarte => { render(); if (otwarte && !dlg.querySelector("input:focus")) oknoAuta(); });
   /* tyle, ile wpisano, ale nie więcej niż zostało */
   const ile = () => Math.min(num($("#aukm").value), doPrzypisania(profil()));
   const zle = () => { $("#er").textContent = _("Wpisz kilometry"); };
@@ -45,8 +48,8 @@ export function oknoAuta() {
     const n = ile();
     if (!(n > 0)) return zle();
     przypisz(n);
-    dlg.close();
     render();
+    oknoAuta();
   };
   $("#auzapisz").onclick = () => {
     const n = num($("#aulicz").value);
@@ -55,6 +58,20 @@ export function oknoAuta() {
     render();
     oknoAuta();
   };
+  $("#auust").onclick = ustawieniaAuta;
+  zapytajAuto(otwarte => {
+    render();
+    if (!otwarte) return;
+    const rozwiniete = [...dlg.querySelectorAll("details[open]")].map(x => x.id), y = dlg.scrollTop;
+    oknoAuta();
+    rozwiniete.forEach(id => { const x = document.getElementById(id); if (x) x.open = true; });
+    dlg.scrollTop = y;
+  });
+}
+function ustawieniaAuta() {
+  backupForm();
+  $("#uauto").open = true;
+  $("#uauto").scrollIntoView({ block: "start" });
 }
 
 const MARKI = { kia: "Kia", hyundai: "Hyundai", genesis: "Genesis" };

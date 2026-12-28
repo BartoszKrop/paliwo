@@ -1,71 +1,77 @@
-/* Dane z auta w jego oknie: daneAuta() rysuje to, co przyszło z Pleos (najważniejsze, „Znajdź auto”, pełna lista), podlaczDane() dopytuje o nowe. */
-import { profil, splaszcz, pobierzWszystko } from "../auto.js";
+/* Widok auta w jego oknie: widokAuta() rysuje auto z góry ze stanem drzwi, zasięg, licznik i „Znajdź auto”; surowe() pełną listę z Pleos;
+   zapytajAuto() dopytuje o nowe dane i prosi o narysowanie okna od nowa. */
+import { profil, splaszcz, stanAuta, pobierzWszystko } from "../auto.js";
 import { t as _ } from "../jezyk.js";
-import { esc, lb, $ } from "../ui.js";
+import { esc, lb, $, dlg } from "../ui.js";
 
 const SWIEZE = 2 * 6e4;
 const godzina = ms => new Date(ms).toLocaleString(document.documentElement.lang || "pl", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const ZAMKNIETE = ["locked", "closed"];
-/* null = auto nic nie podało */
-const zamkniete = x => { const w = x.filter(v => v != null); return w.length ? (w.every(v => ZAMKNIETE.includes(v)) ? _("Zamknięte") : _("Otwarte")) : null; };
+const CZESCI = () => ({ lp: _("lewe przednie drzwi"), pp: _("prawe przednie drzwi"), lt: _("lewe tylne drzwi"), pt: _("prawe tylne drzwi"), maska: _("maska"), bagaznik: _("bagażnik") });
 
-function wiersze(d) {
-  const jazda = d.driving || {}, naped = d.powertrains || {}, stan = d.status || {}, kola = (stan.tire || []).flatMap(o => [o?.left, o?.right]).filter(v => v != null);
-  const zasieg = (naped.distanceToEmpties || []).find(z => +z?.value > 0), paliwo = naped.engine?.fuelLevel, ost = stan.warnings;
-  return [
-    [_("Licznik"), jazda.odometer?.value > 0 ? `${lb(jazda.odometer.value, 1)} ${jazda.odometer.unit || "km"}` : null],
-    [_("Zasięg"), zasieg ? `${zasieg.value} ${zasieg.unit || "km"}` : null],
-    [_("Paliwo"), paliwo != null ? `${lb(+paliwo, 0)}%` : null],
-    [_("Zapłon"), { on: _("Włączony"), off: _("Wyłączony") }[jazda.ignition?.status]],
-    [_("Drzwi"), zamkniete((stan.doors || []).flatMap(o => [o?.left, o?.right]))],
-    [_("Maska"), zamkniete([stan.hood])],
-    [_("Bagażnik"), zamkniete([stan.trunk])],
-    [_("Opony"), kola.length ? kola.join(" / ") : null],
-    [_("Ostrzeżenia"), Array.isArray(ost) ? (ost.length ? ost.map(o => (typeof o === "string" ? o : JSON.stringify(o))).join(", ") : _("Brak")) : null]
-  ];
+/* auto z góry, przodem w prawo, na miejscu parkingowym; otwarte części są czerwone i odchylone */
+function rysunek(s) {
+  const o = s?.otwarte || [], drzwi = (id, x, gora) => {
+    const y = gora ? 46 : 144, z = gora ? -1 : 1;
+    return o.includes(id) ? `<path d="M${x + 40} ${y} L${x + 12} ${y + z * 30}" stroke="#FF5A5F" stroke-width="8" stroke-linecap="round"/>`
+      : `<path d="M${x} ${y - z * 3} V${y - z * 15} M${x + 40} ${y - z * 3} V${y - z * 15}" stroke="#929DA2" stroke-width="2"/>`;
+  };
+  const klodka = !s || (!s.zamkniete && !o.length && !s.odblokowane) ? "" : `<g transform="translate(150 95)"><circle r="19" fill="${s.zamkniete ? "#00703C" : "#CC1220"}"/><path d="${
+    s.zamkniete ? "M-5 -2V-6a5 5 0 0 1 10 0V-2" : "M-5 -2V-7a5 5 0 0 1 10 0"}" fill="none" stroke="#fff" stroke-width="3"/><rect x="-8" y="-2" width="16" height="12" rx="2" fill="#fff"/></g>`;
+  return `<svg viewBox="0 0 340 190" aria-hidden="true"><path d="M318 14H22V176H318" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="M84 40h34v8H84zM224 40h34v8h-34zM84 142h34v8H84zM224 142h34v8h-34z" fill="#929DA2"/>
+  <path d="M66 45H262C286 45 298 62 298 95S286 145 262 145H66C50 145 44 134 44 95S50 45 66 45Z" fill="#fff"/>
+  <path d="M44 95C44 134 50 145 66 145H262C286 145 298 128 298 95Z" fill="#E1E6E8"/>
+  ${o.includes("maska") ? '<path d="M240 52H262C280 52 290 66 290 95S280 138 262 138H240Z" fill="#CC1220"/>' : '<path d="M244 56Q250 95 244 134" fill="none" stroke="#929DA2" stroke-width="2"/>'}
+  ${o.includes("bagaznik") ? '<path d="M72 52C54 52 50 66 50 95S54 138 72 138Z" fill="#CC1220"/>' : ""}
+  <path d="M208 58Q234 62 236 95T208 132Q216 95 208 58ZM96 60Q80 66 80 95T96 130Q92 95 96 60Z" fill="#3B474D"/>
+  <path d="M104 52H200L194 59H110ZM104 138H200L194 131H110Z" fill="#3B474D"/>
+  <path d="M284 60 293 72 289 78 280 64ZM284 130 293 118 289 112 280 126Z" fill="#FFC800"/><path d="M47 66h6v14h-6zM47 110h6v14h-6z" fill="#CC1220"/>
+  <path d="M206 45 212 36 219 37 217 45ZM206 145 212 154 219 153 217 145Z" fill="#fff"/>
+  ${drzwi("lp", 162, true)}${drzwi("lt", 116, true)}${drzwi("pp", 162, false)}${drzwi("pt", 116, false)}${klodka}</svg>`;
 }
-function mapa(d) {
-  const p = d.locations?.location, sz = +p?.latitude, dl = +p?.longitude;
-  if (p?.latitude == null || p?.longitude == null || !(Math.abs(sz) <= 90 && Math.abs(dl) <= 180) || (!sz && !dl)) return "";
-  return `<a class="btn pri auznajdz" href="https://www.google.com/maps/dir/?api=1&amp;destination=${sz},${dl}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">${_("Znajdź auto")}</a>
-  <p class="aukiedy">${_("Położenie z {kiedy}", { kiedy: esc(godzina(Date.parse(d.locations.timestamp) || Date.now())) })}</p>`;
+const zdanie = s => (!s ? "" : s.otwarte.length ? _("Otwarte: {co}", { co: s.otwarte.map(x => CZESCI()[x]).join(", ") })
+  : s.silnik ? _("Silnik pracuje") : s.odblokowane ? _("Niezamknięte") : s.zamkniete ? _("Zamknięte") : _("Zaparkowane"));
+
+export function widokAuta() {
+  const a = profil(), s = a.dane ? stanAuta(a.dane) : null, zle = s && (s.otwarte.length || (s.odblokowane && !s.silnik));
+  const liczby = [s?.zasieg && [`${lb(s.zasieg, 0)} km`, _("zasięg")], s?.paliwo != null && [`${lb(s.paliwo, 0)}%`, _("paliwo")], a.km && [`${lb(a.km, 0)} km`, _("licznik")]].filter(Boolean);
+  return `<div class="auwidok">${zdanie(s) ? `<p class="austan${zle ? " zle" : ""}">${esc(zdanie(s))}</p>` : ""}${rysunek(s)}
+  ${liczby.length ? `<div class="auliczby">${liczby.map(([w, n]) => `<div><b>${w}</b><span>${n}</span></div>`).join("")}</div>` : ""}</div>
+  ${s?.ostrzezenia.length ? `<p class="auostrz">${_("Auto ostrzega: {co}", { co: esc(s.ostrzezenia.join(", ")) })}</p>` : ""}
+  ${a.pleos ? `<div class="aukiedy"><span id="aust2" role="status">${a.dane ? _("Dane z auta: {kiedy}", { kiedy: esc(godzina(s.kiedy || a.at)) }) : _("Pytam auto…")}</span><button type="button" id="auodsw">${_("Odśwież")}</button></div>` : ""}`;
 }
-export function daneAuta() {
-  const a = profil(), d = a?.dane;
-  if (!a?.pleos) return "";
-  if (!d) return `<div id="audane"><h3>${_("Dane z auta")}</h3><p class="st wait" id="aust2" role="status">${_("Pytam auto…")}</p></div>`;
-  const kiedy = Date.parse(d.driving?.timestamp) || a.at;
-  return `<div id="audane"><h3>${_("Dane z auta")}</h3><p class="aukiedy">${_("Auto wysłało je {kiedy}", { kiedy: esc(godzina(kiedy)) })}</p>
-  <dl class="audl">${wiersze(d).map(([n, w]) => `<div><dt>${n}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("nie podało") : esc(w)}</dd></div>`).join("")}</dl>
-  ${mapa(d)}<button type="button" class="btn" id="auodsw">${_("Zapytaj ponownie")}</button><p class="st" id="aust2" role="status"></p>
-  <details class="ausurowe"><summary>${_("Wszystko, co przyszło")}</summary>${Object.entries(d).map(([n, x]) => `<h4>${esc(n)}</h4>${x?.brak
-    ? `<p class="aukiedy">${_("Brak danych, kod {kod}", { kod: esc(x.brak) })}</p>`
-    : `<dl class="audl">${splaszcz(x).map(([k, w]) => `<div><dt>${esc(k)}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("puste") : esc(w)}</dd></div>`).join("")}</dl>`}`).join("")}</details></div>`;
+/* glowny: żółty tylko wtedy, gdy nie czekają kilometry do przypisania */
+export function znajdzAuto(glowny) {
+  const p = profil().dane && stanAuta(profil().dane).miejsce;
+  return p ? `<a class="btn${glowny ? " pri" : ""} auznajdz" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.sz},${p.dl}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">${_("Znajdź auto")}</a>` : "";
 }
-/* poZmianie: licznik się ruszył, więc okno trzeba narysować od nowa */
-export function podlaczDane(poZmianie) {
-  const el = $("#audane");
-  if (!el) return;
+export function surowe() {
+  const d = profil().dane;
+  return d ? `<details class="ausurowe" id="ausurowe"><summary>${_("Wszystko, co przyszło")}</summary>${Object.entries(d).map(([n, x]) => `<h4>${esc(n)}</h4>${x?.brak
+    ? `<p>${_("Brak danych, kod {kod}", { kod: esc(x.brak) })}</p>`
+    : `<dl class="audl">${splaszcz(x).map(([k, w]) => `<div><dt>${esc(k)}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("puste") : esc(w)}</dd></div>`).join("")}</dl>`}`).join("")}</details>` : "";
+}
+/* odnow(): rysuje ekran i okno od nowa; nie w trakcie pisania, bo pole zniknęłoby spod palca */
+export function zapytajAuto(odnow) {
+  const b = $("#auodsw");
+  if (!b) return;
   const pytaj = async () => {
-    const st = $("#aust2"), b = $("#auodsw");
-    if (b) b.disabled = true;
-    st.className = "st wait";
+    const st = $("#aust2");
+    b.disabled = true;
+    st.className = "";
     st.textContent = _("Pytam auto…");
     try {
-      const zmiana = await pobierzWszystko(), teraz = $("#audane");
-      if (!teraz) return zmiana && poZmianie(false);
-      if (zmiana) return poZmianie(true);
-      const otwarte = teraz.querySelector("details")?.open;
-      teraz.outerHTML = daneAuta();
-      if (otwarte) $("#audane details").open = true;
-      podlaczDane(poZmianie);
+      await pobierzWszystko();
+      const pisze = dlg.querySelector("input:focus");
+      odnow(st.isConnected && !pisze);
+      if (pisze && st.isConnected) { b.disabled = false; st.textContent = _("Są nowe dane, otwórz okno ponownie"); }
     } catch (e) {
       if (!st.isConnected) return;
-      if (b) b.disabled = false;
-      st.className = "st bad";
+      b.disabled = false;
+      st.className = "zle";
       st.textContent = e.message;
     }
   };
-  if ($("#auodsw")) $("#auodsw").onclick = pytaj;
+  b.onclick = pytaj;
   if (Date.now() - (profil().daneO || 0) > SWIEZE) pytaj();
 }

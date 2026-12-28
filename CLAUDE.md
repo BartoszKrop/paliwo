@@ -15,7 +15,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | okno wydatku | `ekrany/wydatek.js`; kwota, kurs, wybór osób (wspólne z przejazdem): `ekrany/pola.js` |
 | nowy wyjazd, edycja, usuwanie | `ekrany/edycja.js`; połączony z Mountained: `ekrany/mountained.js` |
 | ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
-| Twoje auto: profil, licznik, kilometry do przypisania | dane `auto.js`, ekrany `ekrany/auto.js`; funkcja `tools/paliwo-pleos` |
+| Twoje auto: profil, licznik, kilometry do przypisania | dane `auto.js`, ekrany `ekrany/auto.js`, dane z auta i „Znajdź auto” `ekrany/dane-auta.js`; funkcja `tools/paliwo-pleos` |
 | wysyłanie | okno `ekrany/wyslij.js`, obraz i tekst `paragon.js` |
 | lista cen bez mapy, otwieranie mapy | `ekrany/ceny.js` |
 | liczenie długów i miesięcy | `calc.js` (czyste funkcje), `pobyt.js` |
@@ -48,7 +48,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
-- Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie najwyżej raz na 15 minut.
+- Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie w tle najwyżej raz na 15 minut; `wszystko: true` (okno auta) oddaje komplet danych, z położeniem, tylko do telefonu.
 - DO SPRAWDZENIA, zanim ktoś poza właścicielem podłączy auto: regulamin Pleos (wersja Hyundai/Genesis, pkt 9.2) zabrania udostępniania kluczy i działania w imieniu innych bez osobnej umowy, a klucze przechodzą przez `paliwo-pleos`. Regulaminu dla Kii nie sprawdzono. Kontakt z regulaminu: data-services.support@hyundai-europe.com.
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
 - `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.

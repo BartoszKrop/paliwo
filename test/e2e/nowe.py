@@ -172,15 +172,20 @@ def podsumowanie_pobytu():
         q.evaluate("navigator.canShare=undefined"); q.click("#wo")
     assert dl.value.suggested_filename == "Vaduz.png"; c.close()
 
+DANE_AUTA = {"driving": {"ignition": {"status": "off"}, "odometer": {"value": 12084.4, "unit": "km"}, "timestamp": "2026-01-02T08:25:55Z"},
+    "powertrains": {"engine": {"fuelLevel": None}, "distanceToEmpties": [{"type": "ICE", "value": "139", "unit": "km"}]},
+    "locations": {"location": {"latitude": 47.1, "longitude": 9.5}, "timestamp": "2026-01-02T08:25:55Z"},
+    "status": {"doors": [{"left": "locked", "right": "locked"}], "hood": "closed", "trunk": "open", "warnings": ["<b>x</b>"]}, "driving/data": {"brak": "4045"}}
 def auto_licznik():
     """profil i połączone auto: licznik z funkcji, kilometry do przypisania, przejazd z gotowymi km"""
     c, q = bl_telefon(POBYT); km = [12000]
-    c.route("**/functions/v1/paliwo-pleos", lambda r: r.fulfill(json={"auta": [{"vin": "V1", "nazwa": "Testowe"}], "vin": "V1", "km": km[0], "at": None}, headers={"Access-Control-Allow-Origin": "*"}))
+    c.route("**/functions/v1/paliwo-pleos", lambda r: r.fulfill(json={"auta": [{"vin": "V1", "nazwa": "Testowe"}], "vin": "V1", "km": km[0], "at": None, **({"dane": DANE_AUTA} if "wszystko" in (r.request.post_data or "") else {})}, headers={"Access-Control-Allow-Origin": "*"}))
     a = lambda: q.evaluate("JSON.parse(localStorage.getItem('paliwo.auto'))")
     q.goto(B); q.wait_for_selector("#bk"); q.click("#bk"); q.fill("#aubak", "45"); q.fill("#aul", "6,5"); q.fill("#auid", "i"); q.fill("#ause", "s"); q.click("#aupo")
     q.wait_for_selector("#auod"); assert a()["km"] == 12000 and a()["roz"] == 12000 and a()["n"] == "Testowe" and a()["bak"] == 45; boki(q, "auto-ustawienia"); q.screenshot(path="/tmp/auto-ust.png")
     q.click("#cx"); km[0] = 12084; q.evaluate("(()=>{const x=JSON.parse(localStorage.getItem('paliwo.auto'));x.pytane=0;localStorage.setItem('paliwo.auto',JSON.stringify(x))})()"); q.reload()
-    q.wait_for_selector("#au0:has-text('84 km')"); boki(q, "auto-karta"); q.screenshot(path="/tmp/auto-karta.png"); q.click("#au0"); boki(q, "auto-okno"); q.screenshot(path="/tmp/auto-okno.png")
+    q.wait_for_selector("#au0:has-text('84 km')"); boki(q, "auto-karta"); q.screenshot(path="/tmp/auto-karta.png"); q.click("#au0"); q.wait_for_selector(".auznajdz"); tx = q.inner_text("#audane"); assert all(z in tx for z in ["139 km", "Zamknięte", "Otwarte", "nie podało", "<b>x</b>"]), tx
+    assert "destination=47.1,9.5" in q.get_attribute(".auznajdz", "href"); q.click(".ausurowe summary"); assert "4045" in q.inner_text(".ausurowe"); boki(q, "auto-okno"); q.screenshot(path="/tmp/auto-okno.png")
     n = len(S_(q)["trips"][0]["costs"]); q.fill("#aukm", "50"); q.click("[data-au]"); assert q.input_value("#fk") == "50" and q.is_hidden("#ft") and q.input_value("#fl") == "6,5"
     q.fill("#cw", "Test"); q.click("#rp [data-y=p]"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .pri"); q.wait_for_selector("#dlg", state="hidden")
     assert len(S_(q)["trips"][0]["costs"]) == n + 1 and S_(q)["trips"][0]["costs"][-1]["fu"]["km"] == 50 and a()["roz"] == 12050

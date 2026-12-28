@@ -48,3 +48,19 @@ export async function pobierzLicznik() {
     return x.km !== a.km;
   } catch { return false; }
 }
+/* na prośbę: wszystko, co auto podaje; zostaje w telefonie, także położenie. true, gdy licznik się zmienił */
+export async function pobierzWszystko() {
+  const a = profil();
+  zapiszProfil({ daneO: Date.now(), pytane: Date.now() });
+  const x = await pytajAuto({ ...a.pleos, wszystko: true });
+  if (profil()?.pleos?.id !== a.pleos.id) return false;
+  licznik(x.km, { ...(x.at ? { at: x.at } : {}), ...(x.dane ? { dane: x.dane } : {}) });
+  return x.km !== a.km;
+}
+/* { a: { b: 1 }, c: [2] } → [["a.b", 1], ["c.1", 2]] */
+export function splaszcz(x, sciezka = "") {
+  if (x === null || typeof x !== "object") return [[sciezka, x === undefined ? null : typeof x === "boolean" ? String(x) : x]];
+  const w = Array.isArray(x) ? x.map((v, i) => [i + 1, v]) : Object.entries(x);
+  if (!w.length) return [[sciezka, "[]"]];
+  return w.flatMap(([k, v]) => splaszcz(v, sciezka ? `${sciezka}.${k}` : String(k)));
+}

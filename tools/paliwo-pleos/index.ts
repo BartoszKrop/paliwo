@@ -5,6 +5,14 @@ const STRONY = ["https://bartoszkrop.github.io", "http://localhost:8123", "http:
 const API = "https://api.pleos.ai/v1";
 const W_KM: Record<string, number> = { km: 1, "": 1, mile: 1.609344, miles: 1.609344, meter: 0.001, feet: 0.0003048 };
 
+/* historia bywa ogromna: z długiej listy zostają trzy pierwsze pozycje i liczba; VIN nie wraca */
+function skroc(x: unknown, g = 0): unknown {
+  if (g > 8) return "…";
+  if (Array.isArray(x)) return x.length > 12 ? [...x.slice(0, 3).map(y => skroc(y, g + 1)), `… (${x.length})`] : x.map(y => skroc(y, g + 1));
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).filter(([k]) => k !== "vin").map(([k, v]) => [k, skroc(v, g + 1)]));
+  return typeof x === "string" ? x.slice(0, 200) : x;
+}
+
 Deno.serve(async req => {
   const skad = req.headers.get("origin") ?? "", h = {
     "Content-Type": "application/json", "Cache-Control": "no-store", Vary: "Origin",
@@ -14,10 +22,10 @@ Deno.serve(async req => {
   const odp = (status: number, x: unknown) => new Response(JSON.stringify(x), { status, headers: h });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (req.method !== "POST") return odp(405, { blad: "metoda" });
-  let marka = "", id = "", secret = "", vin = "";
+  let marka = "", id = "", secret = "", vin = "", wszystko = false;
   try {
     const x = JSON.parse((await req.text()).slice(0, 2000));
-    marka = String(x.marka); id = String(x.id); secret = String(x.secret); vin = String(x.vin ?? "");
+    marka = String(x.marka); id = String(x.id); secret = String(x.secret); vin = String(x.vin ?? ""); wszystko = x.wszystko === true;
   } catch { return odp(400, { blad: "klucz" }); }
   if (!["kia", "hyundai", "genesis"].includes(marka) || !id || !secret) return odp(400, { blad: "klucz" });
 
@@ -46,7 +54,22 @@ Deno.serve(async req => {
     const d = await pytaj(`/vehicles/${encodeURIComponent(auto.vin)}/driving`, { headers: naglowki });
     const km = Number(d?.odometer?.value) * W_KM[d?.odometer?.unit ?? ""];
     if (!(km > 0)) return odp(404, { blad: "licznik" });
-    return odp(200, { auta, vin: auto.vin, km: Math.floor(km), at: Date.parse(d.timestamp) || null });
+    let dane: Record<string, unknown> | undefined;
+    if (wszystko) {
+      const dzien = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10).replaceAll("-", "");
+      const zakres = `?startDate=${dzien(1)}&endDate=${dzien(0)}&zoneId=UTC`;
+      const lista = ["powertrains", "locations", "status", "batteries", "driving/data", "status/data", "powertrains/data", "speed"];
+      const wyniki = await Promise.all(lista.map(async n => {
+        try {
+          const r = await fetch(`${API}/vehicles/${encodeURIComponent(auto.vin)}/${n}${n.includes("/") || n === "speed" ? zakres : ""}`,
+            { headers: naglowki, redirect: "error", signal: AbortSignal.timeout(12000) });
+          const x = await r.json().catch(() => null);
+          return [n, r.ok && x?.data ? skroc(x.data) : { brak: String(x?.error?.code ?? r.status).slice(0, 12) }];
+        } catch { return [n, { brak: "czas" }]; }
+      }));
+      dane = { driving: skroc(d), ...Object.fromEntries(wyniki) };
+    }
+    return odp(200, { auta, vin: auto.vin, km: Math.floor(km), at: Date.parse(d.timestamp) || null, dane });
   } catch (e) {
     if (e === 429) return odp(429, { blad: "limit" });
     return e === 400 || e === 401 || e === 403 ? odp(401, { blad: "klucz" }) : odp(502, { blad: "siec" });

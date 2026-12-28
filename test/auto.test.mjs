@@ -1,7 +1,7 @@
 /* Licznik auta: co zostaje do przypisania. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { doPrzypisania, zLicznikiem, przypisane } from "../auto.js";
+import { doPrzypisania, zLicznikiem, przypisane, splaszcz } from "../auto.js";
 
 test("pierwszy odczyt nic nie zostawia do przypisania", () => assert.equal(doPrzypisania(zLicznikiem(null, 12000)), 0));
 test("nowe kilometry czekają, przypisywać można po kawałku", () => {
@@ -16,3 +16,5 @@ test("poprawiony w dół licznik nie daje ujemnych kilometrów", () => {
   assert.equal(doPrzypisania(a), 0);
   assert.equal(doPrzypisania(zLicznikiem(a, 12010)), 10);
 });
+test("dane z auta rozwijają się na ścieżki, puste pola zostają", () => assert.deepEqual(
+  splaszcz({ a: { b: 1, c: null }, d: [{ e: false }], f: [] }), [["a.b", 1], ["a.c", null], ["d.1.e", "false"], ["f", "[]"]]));

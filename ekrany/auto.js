@@ -5,6 +5,7 @@ import { t as _ } from "../jezyk.js";
 import { pobyty } from "../pobyt.js";
 import { okno, esc, wn, lb, inp, $, dlg } from "../ui.js";
 import { IK } from "../znaki.js";
+import { daneAuta, podlaczDane } from "./dane-auta.js";
 import { rideForm } from "./przejazd.js";
 import { render } from "./widok.js";
 
@@ -27,8 +28,10 @@ export function oknoAuta() {
         : `<p class="uwaga">${_("Utwórz pobyt, żeby dodać przejazd")}</p>`}
     <button type="button" class="btn" id="aupomin">${_("Nie licz tych kilometrów")}</button>` : ""}
     <div class="f"><label for="aulicz">${_("Stan licznika, km")}</label><div class="ln"><input class="in" id="aulicz" inputmode="numeric" value="${a.km || ""}"><button type="button" class="btn" id="auzapisz">${
-      _("Zapisz")}</button></div></div>`
+      _("Zapisz")}</button></div></div>${daneAuta()}`
   });
+  /* w trakcie pisania nie zabieraj pola spod palca */
+  podlaczDane(otwarte => { render(); if (otwarte && !dlg.querySelector("input:focus")) oknoAuta(); });
   /* tyle, ile wpisano, ale nie więcej niż zostało */
   const ile = () => Math.min(num($("#aukm").value), doPrzypisania(profil()));
   const zle = () => { $("#er").textContent = _("Wpisz kilometry"); };
@@ -99,7 +102,7 @@ export function podlaczAuta() {
     }
   };
   if (k) {
-    $("#auod").onclick = () => { zapiszProfil({ pleos: undefined, pytane: undefined }); podlaczAuta(); render(); };
+    $("#auod").onclick = () => { zapiszProfil({ pleos: undefined, pytane: undefined, dane: undefined, daneO: undefined }); podlaczAuta(); render(); };
     if ($("#auvin")) $("#auvin").onchange = e => polacz({ marka: k.marka, id: k.id, secret: k.secret, vin: e.target.value }, e.target);
   } else $("#aupo").onclick = e => {
     const klucz = { marka: $("#aum").value, id: $("#auid").value.replace(/\s/g, ""), secret: $("#ause").value.replace(/\s/g, "") };

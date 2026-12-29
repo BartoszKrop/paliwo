@@ -134,7 +134,7 @@ export function zapytajOLicznik(t, o) {
       przypisz(n, o.id);
       /* ta jazda jest też na liście z auta: nie pytaj o nią drugi raz i naucz się trasy */
       const l = pasujace(czekaja(), o.fu.km, o.dt);
-      if (l.length) dodane(l, { id: o.id, t: t.id, w: o.w, l: o.fu.l });
+      if (l.length) dodane(l, { id: o.id, t: t.id, w: o.w, l: o.fu.l, c: o.fu.c });
       render();
     }, () => !!T(t.id)?.costs.some(c => c.id === o.id) && doPrzypisania(profil()) >= n);
 }

@@ -35,8 +35,19 @@ export function kostka(z) {
       "status/data": { ...t, doors: { openRearLeft: v.map(() => "close"), openRearRight: v.map((q, i) => (pas && i < 3 ? "open" : "close")) } }
     };
   };
+  /* ta sama droga jako linia z mapy [[lng, lat]]: łuki na zakrętach, punkty z błędem do 5 m */
+  const linia = r => {
+    const p = [[0, 0]], sz = (R() - 0.5) * 0.02 + 1, idz = (h, l) => { const [x, y] = p.at(-1); p.push([x + Math.cos(h * Math.PI / 180) * l * sz, y + Math.sin(h * Math.PI / 180) * l * sz]); };
+    let h = 0;
+    for (const [L, a] of r) {
+      const k = Math.abs(a) > 20 ? 4 : 1, reszta = Math.max(0.01, L - (k > 1 ? 0.048 : 0)), n = Math.max(1, Math.round(reszta / 0.15));
+      for (let i = 0; i < k; i++) { h += a / k; if (k > 1) idz(h, 0.012); }
+      for (let i = 0; i < n; i++) idz(h, reszta / n);
+    }
+    return p.map(([x, y]) => [+(9.5 + (x + (R() - 0.5) * 0.01) / (111.32 * Math.cos(47 * Math.PI / 180))).toFixed(6), +(47 + (y + (R() - 0.5) * 0.01) / 111.2).toFixed(6)]);
+  };
   const wstecz = r => r.map((x, k) => [r[r.length - 1 - k][0], k ? -r[r.length - k][1] : 0, r[r.length - 1 - k][2]]);
-  return { R, droga, surowa, wstecz };
+  return { R, droga, surowa, wstecz, linia };
 }
 /* kilka jazd jako jedna odpowiedź auta */
 export const razem = l => Object.fromEntries(["driving/data", "speed", "powertrains/data", "status/data"].map(n => [n, { trips: l.map(x => x[n]) }]));

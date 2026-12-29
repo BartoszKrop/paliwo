@@ -29,6 +29,17 @@ export async function droga(a, b, przez = []) {
   }
   throw new Error(t("Nie udało się policzyć trasy"));
 }
+/* do trzech dróg między punktami, z dokładną linią; z przystankami serwis liczy tylko jedną. Zwraca [{ km, min, pts }] */
+export async function warianty(a, b, przez = []) {
+  const p = [a, ...przez, b].map(p5).join(";"), ile = przez.length ? "" : "&alternatives=3";
+  for (const u of ["https://router.project-osrm.org/route/v1/driving/", "https://routing.openstreetmap.de/routed-car/route/v1/driving/"]) {
+    try {
+      const l = (await json(`${u}${p}?overview=full&geometries=geojson${ile}`)).routes.filter(r => r.distance > 0 && r.geometry.coordinates.length > 1);
+      if (l.length) return l.slice(0, 3).map(r => ({ km: r.distance / 1000, min: r.duration / 60, pts: r.geometry.coordinates }));
+    } catch {}
+  }
+  throw new Error(t("Nie udało się policzyć trasy"));
+}
 /* najbliższe miejsce na trasie: km od startu i oddalenie w linii prostej */
 export function przy(l, lng, lat, od = -Infinity, do_ = Infinity) {
   let best = { km: 0, bok: Infinity };

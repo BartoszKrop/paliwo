@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { jazdy, skroc } from "../tools/paliwo-pleos/skrot.js";
-import { podobienstwo, odwroc, dopasuj, ileSpalil, ucz, powrot, PROG } from "../trasy.js";
+import { odcisk, odbij, szukajJazd, lustro } from "../trasa-mapy.js";
+import { wspolne, CZESC, podobienstwo, odwroc, dopasuj, ileSpalil, ucz, powrot, PROG } from "../trasy.js";
 import { polacz, pusty, zywe, rok, pasujace, czekaja, suma } from "../jazdy.js";
 import { kostka, razem } from "./jazda-proba.mjs";
 
@@ -110,4 +111,43 @@ test("rok i ręczny przejazd", () => {
   assert.deepEqual([r.km, r.ile, r.mies[0], r.mies[2], r.zKims, r.wiadomo, r.cele], [30, 3, 22, 8, 1, 2, [{ n: "Laax", ile: 1, km: 22 }]]);
   assert.equal(pasujace(l, 22.4, "2026-01-05").length, 2);
   assert.equal(pasujace(l, 40, "2026-01-05").length, 0);
+});
+
+/* początek trasy do części f, a potem inna droga */
+const inaczej = (k, r, f, typ) => { const km = r.reduce((a, x) => a + x[0], 0); let d = 0, i = 0; while (d < km * f) d += r[i++][0]; return [...r.slice(0, i), ...k.droga(Math.max(0.3, km - d), typ)]; };
+test("wspólna część drogi: rośnie z podobieństwem, objazd w środku nie psuje reszty", () => {
+  const k = kostka(41), w = { ta: [], w80: [], objazd: [], inna: [] }, N = 40, med = l => l.sort((a, b) => a - b)[l.length >> 1];
+  for (let i = 0; i < N; i++) {
+    const r = k.droga(12), a = jedna(k.surowa(r)), s = x => wspolne(a, jedna(k.surowa(x, { korek: 1.4 }))).s;
+    w.ta.push(s(r)); w.w80.push(s(inaczej(k, r, 0.8))); w.inna.push(s(k.droga(12)));
+    const q = r.length >> 1; w.objazd.push(s([...r.slice(0, q), ...k.droga(1.6), ...r.slice(q + 2)]));
+  }
+  assert.ok(w.ta.filter(x => x > 0.9).length >= N - 2 && med(w.w80) > 0.75 && med(w.objazd) > 0.75 && med(w.inna) < 0.45, JSON.stringify([med(w.ta), med(w.w80), med(w.objazd), med(w.inna)]));
+  assert.ok(w.inna.filter(x => x >= CZESC).length <= 1);
+});
+test("trasa z mapy: najbardziej podobna jazda pierwsza, powrót rozpoznany, miejsce i odbicie", () => {
+  const k = kostka(52), r = k.droga(15), m = odcisk(k.linia(r)), J = (x, s, o) => ({ ...jedna(k.surowa(x, o)), s });
+  assert.ok(Math.abs(m.km - 15) < 0.6 && Math.abs(m.z.length - m.km * 10) < 3);
+  const l = [J(k.droga(15), 1), J(inaczej(k, r, 0.8), 2), J(r, 3, { korek: 1.6 }), J(k.wstecz(r), 4), J(k.droga(40), 5)], w = szukajJazd(l, [m]);
+  assert.deepEqual([w.slice(0, 2).map(x => x.j.s).sort(), w[2].j.s, w.find(x => x.j.s === 4).wr, w.find(x => x.j.s === 3).wr], [[3, 4], 2, true, false]);
+  assert.ok(w[2].s < w[1].s && w[2].s > 0.7 && !w[2].cala);
+  /* ta sama droga, ale auto stoi 10 km dalej */
+  assert.ok(szukajJazd([{ ...l[2], k: { sz: m.k.sz + 0.1, dl: m.k.dl } }], [m], 0)[0].s < 0.6);
+  assert.deepEqual([lustro(l, [m]), lustro(l.map(odbij), [m]), lustro([l[0], l[4]], [m])], [1, -1, 0]);
+});
+test("trasa z mapy podpowiada pierwszą jazdę, a potem zastępuje ją prawdziwa", () => {
+  const k = kostka(63), r = k.droga(14), m = odcisk(k.linia(r)), t = [{ id: "m1", n: "Sklep", at: 1, nogi: [{ ...m, mapa: 1, zm: 1 }], prz: [{ id: "m1", ms: 0, km: 14, reczna: 1, w: "Sklep" }] }], j = { ...jedna(k.surowa(r)), s: S };
+  assert.equal(dopasuj([j], t)[0].trasa.n, "Sklep");
+  assert.equal(ileSpalil([j], t[0].prz), null);
+  const u = ucz(t, { n: "Sklep", jazdy: [{ ...j, p: m.p, k: m.k }], id: "c", at: 2, wpis: { id: "c", ms: j.ms, km: j.km, l: 6 } });
+  assert.deepEqual([u.length, u[0].nogi[0].zm, u[0].nogi[0].mapa, u[0].nogi[0].z], [1, undefined, undefined, j.z]);
+  /* 80% wspólnej drogi: słabsza podpowiedź z częścią, odrzucona nie wraca */
+  const c = { ...jedna(k.surowa(inaczej(k, r, 0.8))), s: S + 1 }, w = dopasuj([c], t);
+  assert.ok(w.length === 1 && w[0].poziom === 1 && w[0].zgodnosc > 0.6);
+  assert.equal(dopasuj([{ ...c, nie: ["m1"] }], t).length, 0);
+  assert.equal(dopasuj([{ ...jedna(k.surowa(k.droga(14))), s: S + 2 }], t).length, 0);
+});
+test("sam powrót zapisuje się jako droga do celu", () => {
+  const { nazad } = sceny(), [t] = ucz([], { n: "Laax", jazdy: [zMiejscem(nazad(), CEL, DOM)], id: "x", at: 1, wpis: { id: "x", c: { lat: CEL.sz, lng: CEL.dl } } });
+  assert.deepEqual([t.nogi[0].p, t.nogi[0].k], [DOM, CEL]);
 });

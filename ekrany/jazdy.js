@@ -5,7 +5,7 @@ import { zbior, zapiszZbior, czekaja, suma, dodane, pominiete, przywroc, nieTa, 
 import { t as _, ile, LOC } from "../jezyk.js";
 import { dzien, pobyty, koniec, jazda, biezacyPobyt } from "../pobyt.js";
 import { S, T } from "../stan.js";
-import { dopasuj, ileSpalil, ksztalt, obrot, odwroc, podobienstwo, powrot } from "../trasy.js";
+import { dopasuj, ileSpalil, ksztalt, obrot, powrot } from "../trasy.js";
 import { okno, esc, wn, lb, $, dlg, toast, press } from "../ui.js";
 import { kiedyAuto, zapytajAuto } from "./dane-auta.js";
 import { rokForm } from "./historia-jazd.js";
@@ -42,7 +42,7 @@ function policzPodzial() {
     /* inne drogi do tego samego celu też mówią, ile pali tam auto */
     if (!x.trasa.pr) x.spal = ileSpalil(x.jazdy, trasy.filter(t => !t.pr && t.n === x.trasa.n).flatMap(t => t.prz));
   });
-  return { wyjazdy, znane: l.filter(x => !x.trasa.pr), prywatne: l.filter(x => x.trasa.pr && x.poziom > 1), reszta: wolne.filter(j => !zajete.has(j.s) || l.some(x => x.trasa.pr && x.poziom < 2 && x.jazdy.includes(j))) };
+  return { wyjazdy, znane: l.filter(x => !x.trasa.pr).sort((a, b) => !!a.czesc - !!b.czesc), prywatne: l.filter(x => x.trasa.pr && x.poziom > 1), reszta: wolne.filter(j => !zajete.has(j.s) || l.some(x => x.trasa.pr && x.poziom < 2 && x.jazdy.includes(j))) };
 }
 export function kartaJazd(auto) {
   const { wyjazdy, znane } = podzial(), l = czekaja(), x = znane[0], w = wyjazdy[0];
@@ -54,6 +54,9 @@ export function kartaJazd(auto) {
 export function rysunek(j, znana, w, h, maly) {
   if (!(j.z?.length > 3)) return "";
   let a = ksztalt(j), b = znana?.z?.length > 3 ? ksztalt(znana, obrot(j, znana)) : [];
+  /* auto liczące skręt na opak dałoby odbicie w lustrze */
+  const znak = zbior().lustro === -1 ? -1 : 1, na_ = l => (znak < 0 ? l.map(([x, y]) => [x, -y]) : l);
+  a = na_(a); b = na_(b);
   const [kx, ky] = a.reduce((m, p) => (Math.hypot(...p) > Math.hypot(...m) ? p : m), [1, 0]), al = -Math.atan2(ky, kx), c = Math.cos(al), s = Math.sin(al),
     obr = l => l.map(([x, y]) => [x * c - y * s, -(x * s + y * c)]), mar = maly ? 3 : 14;
   a = obr(a); b = obr(b);
@@ -70,12 +73,12 @@ const kiedy = l => `${dzien(dzienJazdy(l[0]))}, ${l.map(j => godz(j.s)).slice(0,
 export const wiersze = l => `<div class="panel"><dl class="audl">${l.filter(([, w]) => w).map(([k, w]) => `<div><dt>${k}</dt><dd>${w}</dd></div>`).join("")}</dl></div>`;
 
 function kartaTrasy(x) {
-  const inna = x.nogi.some(n => !n.droga), sp = x.spal, min = minut(razem(x.jazdy)), swoje = profil()?.l100, znana = !inna && x.trasa.nogi.find(n => podobienstwo(x.jazdy[0], n).s >= 0.7),
-    znak = inna ? null : znana || (x.trasa.nogi[0] && odwroc(x.trasa.nogi[0]));
+  const inna = x.nogi.some(n => !n.droga && !n.czesc), wsp = x.czesc && Math.round(x.zgodnosc * 100), sp = x.spal, min = minut(razem(x.jazdy)), swoje = profil()?.l100,
+    znak = inna ? null : x.nogi[0].wzor;
   return `<section class="jkarta"><div class="japlan"><small>${esc(kiedy(x.jazdy))}, ${km1(suma(x.jazdy))}</small><h3>${_("{gdzie}?", { gdzie: esc(wn(x.trasa.n)) })}</h3><p>${
-    x.poziom === 3 ? _("Pewne: ta sama droga i to samo miejsce") : inna ? _("To samo miejsce, ale inna droga niż zwykle") : x.poziom === 2 ? _("Bardzo podobna droga") : _("Podobna droga, sprawdź")}</p>${
+    wsp ? _("Najbardziej podobna trasa, sprawdź") : x.poziom === 3 ? _("Pewne: ta sama droga i to samo miejsce") : inna ? _("To samo miejsce, ale inna droga niż zwykle") : x.poziom === 2 ? _("Bardzo podobna droga") : _("Podobna droga, sprawdź")}</p>${
     rysunek(x.jazdy[0], znak, 320, 120)}${znak ? `<p class="leg"><b></b>${_("ta jazda")}<i></i>${_("zwykła droga")}</p>` : ""}</div>${wiersze([
-    [_("Zakręty"), inna ? _("inne niż zwykle") : _("zgodne w {n}%", { n: Math.round(x.zgodnosc * 100) })],
+    [_("Zakręty"), wsp ? _("wspólne {n}% drogi", { n: wsp }) : inna ? _("inne niż zwykle") : _("zgodne w {n}%", { n: Math.round(x.zgodnosc * 100) })],
     [_("Miejsce parkowania"), x.nogi.some(n => n.miejsce) ? _("to samo") : _("nieznane")],
     [_("Czas"), _("{n} min", { n: min }) + (sp && sp.min ? ", " + _("zwykle {n}", { n: sp.min }) : "")],
     [_("Spalanie"), sp?.l ? (sp.pewne ? _("{l} l, jak zwykle", { l: lb(sp.l, 1) }) : _("może {l} l, sprawdź", { l: lb(sp.l, 1) })) + (sp.obroty ? ", " + _("wyższe obroty niż zwykle") : "")
@@ -168,7 +171,7 @@ export function doPrzejazdu(l, x, idCelu) {
       przypisz(km, id);
       /* pobyt mógł się w oknie zmienić, a przejazd bez ceny czeka jako szkic i celu nauczy się później */
       const d = S.trips.find(y => y.costs.some(z => z.id === id)), k = d?.costs.find(z => z.id === id);
-      dodane(l, { id, t: d?.id, w: x.bezNauki ? "" : k?.w, l: k?.fu?.l, pot: k?.fu?.l === podp });
+      dodane(l, { id, t: d?.id, w: x.bezNauki ? "" : k?.w, l: k?.fu?.l, c: k?.fu?.c, pot: k?.fu?.l === podp });
       render();
     }
   }, x.w);

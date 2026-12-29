@@ -1,6 +1,6 @@
 /* Twoje auto na ekranach: kartaAuta() + kartaKlik() na starcie i w pobycie, oknoAuta() (licznik i przypisanie kilometrów), sekcjaAuta() w ustawieniach. */
 import { profil, zapiszProfil, licznik, przypisz, doPrzypisania, pytajAuto, pobierzLicznik } from "../auto.js";
-import { czekaja, suma, noweAuto } from "../jazdy.js";
+import { czekaja, suma, noweAuto, ustalLustro } from "../jazdy.js";
 import { num } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { pobyty, koniec } from "../pobyt.js";
@@ -146,4 +146,4 @@ export function podlaczAuta() {
   };
 }
 /* przy starcie i po powrocie do aplikacji */
-export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => { if (zmiana) { polaczStare(); render(); } return opiszMiejsce(); }).then(nowy => nowy && render());
+export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => { if (zmiana) { polaczStare(); ustalLustro(); render(); } return opiszMiejsce(); }).then(nowy => nowy && render());

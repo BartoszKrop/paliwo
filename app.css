@@ -611,3 +611,5 @@ a.tablica.gdzieauto{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;co
 .jnaz{margin-top:16px}.jnaz .chips{margin-top:8px}.jnaz .jinfo{margin-top:8px}
 .audl dd a{color:var(--tablica)}
 .japlan+.panel .audl>div:last-child{border-bottom:0}
+/* trasa z mapy: start tylko na to jedno szukanie, bez „Ustaw jako stały” */
+.szt #dom-u{display:none}.jszt+.jinfo{margin-top:0}

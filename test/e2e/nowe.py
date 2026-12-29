@@ -296,7 +296,7 @@ def historia_jazd():
     def auto(r):
         x = json.loads(r.request.post_data)["jazdy"]; pyt.append(x); r.fulfill(json={"auta": [], "vin": "V1", "at": 1, "km": int(st[2]["do"]), "jazdy": [stara] if len(pyt) == 1 else []}, headers={"Access-Control-Allow-Origin": "*"})
     c.route("**/functions/v1/paliwo-pleos", auto); z = lambda: q.evaluate("JSON.parse(localStorage['paliwo.jazdy'])"); tx = lambda s="#dlg": q.inner_text(s).replace("\u00a0", " "); klik = lambda s: q.evaluate("s=>document.querySelector(s).click()", s)
-    q.goto(B); q.click("#moje"); q.click("#aurok"); assert q.locator("[data-jz]").count() == 3 and tx().count("Laax") == 3 and z()["tr"][0]["n"] == "Laax", tx(); boki(q, "wszystkie jazdy"); q.wait_for_timeout(300); q.screenshot(path="/tmp/h-lista.png")
+    q.goto(B); q.click("#moje"); q.click("#aurok"); assert q.locator("[data-jz]").count() == 3 and tx().count("Laax") == 4 and z()["tr"][0]["n"] == "Laax", tx(); boki(q, "wszystkie jazdy"); q.wait_for_timeout(300); q.screenshot(path="/tmp/h-lista.png")
     q.evaluate("document.querySelector('#dlg').scrollTop=300"); q.screenshot(path="/tmp/h-lista2.png")
     klik(f"[data-jz='{st[2]['s']}']"); assert "Tylko w historii" in tx() and "km/h" in tx(); boki(q, "jedna jazda"); q.screenshot(path="/tmp/h-jazda.png"); klik("#jnzo"); assert "Wpisz nazwę" in tx("#er")
     ile = len(S_(q)["trips"][0]["costs"]); q.fill("#jnz", "Praca <b>"); klik("#jnzo"); q.wait_for_selector("[data-jz]"); assert "Praca <b>" in tx() and [t["n"] for t in z()["tr"]].count("Praca <b>") == 1 and len(S_(q)["trips"][0]["costs"]) == ile; klik("#toast button"); assert "Praca" not in tx()
@@ -306,5 +306,33 @@ def historia_jazd():
     klik("#jstar"); q.wait_for_function("document.querySelector('#jstart')?.textContent.includes('Starsze jazdy: 1')"); assert len(pyt) == 3 and all(x["do"] > x["od"] for x in pyt) and pyt[1]["do"] == pyt[0]["od"] and len(z()["j"]) == 4 and z()["j"][0]["st"] == 3 and q.locator("[data-jz]").count() == 4
     klik("#jstar"); q.wait_for_function("document.querySelector('#jstart')?.textContent.includes('nie ma starszych')"); klik("#cx"); assert not q.query_selector("#au0"); c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie, do_dokonczenia, jazdy_z_auta, historia_jazd]:
+def trasa_z_mapy():
+    """link Google Maps i nazwa: podobne jazdy z procentem, zapamiętanie, podpowiedź przy następnej jeździe, usunięcie, brak sieci"""
+    J = json.load(open(__file__.replace("ekrany.py", "jazdy.json"))); st, nw, mp = J["stare"], J["nowe"], J["mapa"]; d = json.loads(json.dumps(POBYT)); d["trips"][0]["dom"] = {"n": "Vaduz", "lat": 47, "lng": 9.5}
+    c, q = bl_telefon(d); q.add_init_script("if(!localStorage['paliwo.auto']){localStorage['paliwo.auto']=JSON.stringify({n:'Testowe',km:%d,roz:%d});localStorage['paliwo.jazdy']=JSON.stringify({j:%s,tr:[],p:[]})}" % (int(nw[2]["do"]), int(nw[2]["do"]), json.dumps([{**x, "st": 3} for x in st + nw[:3]])))
+    osrm = []; stan = {"zle": False}
+    def droga(r):
+        osrm.append(r.request.url)
+        if stan["zle"]: return r.abort()
+        r.fulfill(json={"routes": [{"distance": 14550, "duration": 1100, "geometry": {"coordinates": mp[i]}} for i in (1, 0)]}, headers={"Access-Control-Allow-Origin": "*"})
+    c.route("https://router.project-osrm.org/**", droga); c.route("https://routing.openstreetmap.de/**", droga); foton = []
+    c.route("https://photon.komoot.io/**", lambda r: (foton.append(r.request.url), r.fulfill(json={"features": [{"properties": {"name": "Sklep Testowy", "city": "Laax", "countrycode": "CH", "type": "house", "osm_key": "shop"}, "geometry": {"coordinates": mp[0][-1]}}]}, headers={"Access-Control-Allow-Origin": "*"})))
+    c.route("https://geocoding-api.open-meteo.com/**", lambda r: r.fulfill(json={"results": []}, headers={"Access-Control-Allow-Origin": "*"}))
+    z = lambda: q.evaluate("JSON.parse(localStorage['paliwo.jazdy'])"); tx = lambda s="#dlg": q.inner_text(s).replace("\u00a0", " "); klik = lambda s: q.evaluate("s=>document.querySelector(s).click()", s)
+    q.goto(B); q.click("#moje"); q.click("#aurok"); klik("#jszt"); boki(q, "trasa z mapy"); q.wait_for_timeout(300); q.screenshot(path="/tmp/m-form.png"); q.click("#tsz"); assert "Wpisz cel" in tx("#er")
+    # brak sieci: czytelny błąd, okno zostaje
+    stan["zle"] = True; LINK = "https://www.google.com/maps/dir/47.0,9.5/Sklep/@47,9.5,12z/data=!4m9!4m8!1m0!1m5!1m1!1s0x0:0x0!2m2!1d%s!2d%s" % tuple(mp[0][-1]); q.fill("#tq", LINK); q.wait_for_timeout(500); assert not foton
+    q.click("#tsz"); q.wait_for_function("document.querySelector('#er')?.textContent.includes('Nie udało się policzyć trasy')"); stan["zle"] = False
+    q.click("#tsz"); q.wait_for_selector("[data-w]"); assert "alternatives=3" in osrm[-1] and "overview=full" in osrm[-1]; l = q.locator("[data-w]").all_inner_texts(); assert len(l) >= 2 and all("9" in x.split("\n")[-1] for x in l[:2]) and any("powrót" in x for x in l[:2]), l
+    q.wait_for_timeout(300); q.screenshot(path="/tmp/m-wyniki.png"); assert q.locator("[data-w][aria-pressed=true]").count() == 2 and "wspólne" in tx("#wop") and q.query_selector("#wrys .stara") and q.input_value("#wn").startswith("Sklep"), (l, tx("#wop"), q.input_value("#wn"), z().get("lustro")); boki(q, "podobne jazdy"); q.wait_for_timeout(300); q.screenshot(path="/tmp/m-wyniki.png")
+    a = tx("#wop"); q.click("[data-w] >> nth=1"); assert tx("#wop") != a; q.click("[data-w] >> nth=1"); q.fill("#wn", "Sklep"); q.click("#wza"); q.wait_for_selector("#jszt"); assert "Zapamiętane trasy" in tx() and [j.get("n") for j in z()["j"]][:3] == ["Sklep", "Sklep", None] and not any(n.get("zm") for t in z()["tr"] for n in t["nogi"]), z()["tr"]
+    q.evaluate("document.querySelector('.jszt').scrollIntoView({block:'center'})"); boki(q, "zapamiętane trasy"); q.screenshot(path="/tmp/m-trasy.png"); klik("[data-tr]"); q.wait_for_selector("[data-w]"); assert "Najbardziej podobne" in tx() and not q.query_selector("#wza"); q.click("#wwr")
+    klik("[data-trx]"); assert not z()["tr"] and not q.query_selector("[data-tr]"); klik("#toast button"); assert q.query_selector("[data-tr]")
+    # z nazwy, bez żadnej jazdy: trasa z mapy czeka i podpowiada pierwszą
+    q.evaluate("(()=>{const z={j:%s,tr:[],p:[]};localStorage['paliwo.jazdy']=JSON.stringify(z)})()" % json.dumps([{**st[2], "st": 3}])); klik("#jszt"); q.fill("#tq", "Sklep"); q.wait_for_selector("#tl [data-j]"); q.click("#tl [data-j]"); q.click("#tsz"); q.wait_for_selector("#wza"); assert "Nie ma jeszcze podobnej jazdy" in tx("#wop"); q.click("#wza"); q.wait_for_selector("#jszt")
+    assert "z mapy, jeszcze bez jazdy" in tx() and len(z()["tr"]) == 2 and z()["tr"][0]["nogi"][0]["zm"] == 1, (tx()[:900], [(t["n"], t["prz"]) for t in z()["tr"]]); klik("#cx")
+    q.evaluate("(()=>{const z=JSON.parse(localStorage['paliwo.jazdy']);z.j.push(%s);localStorage['paliwo.jazdy']=JSON.stringify(z);const a=JSON.parse(localStorage['paliwo.auto']);a.roz-=15;localStorage['paliwo.auto']=JSON.stringify(a)})()" % json.dumps(nw[3])); q.reload(); q.wait_for_selector("#au0:has-text('Sklep?')".replace("Sklep", "Sklep Testowy") if "Testowy" in z()["tr"][0]["n"] else "#au0:has-text('Sklep?')"); q.click("#au0"); assert "Bardzo podobna droga" in tx() or "Pewne" in tx(), tx()
+    q.click("#jtak"); assert "Sklep" in q.input_value("#cw") and q.input_value("#fl") == ""; c.close()
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie, do_dokonczenia, jazdy_z_auta, historia_jazd, trasa_z_mapy]:
     f(); print(" ", f.__name__, "ok")

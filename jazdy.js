@@ -1,7 +1,8 @@
 /* Historia jazd auta (localStorage „paliwo.jazdy”, tylko ten telefon, bez kopii i bazy): { j: jazdy, tr: trasy, p: miejsca parkowania }.
    Jazda = opis z tools/paliwo-pleos/skrot.js oraz p, k = miejsce startu i końca { sz, dl } i st: brak = do sprawdzenia, 1 dodana (id = przejazd), 2 pominięta, 3 sprzed listy.
    Rozpoznawanie tras jest w trasy.js, ekran w ekrany/jazdy.js. */
-import { ucz } from "./trasy.js";
+import { lustro, odbij } from "./trasa-mapy.js";
+import { ucz, odwroc } from "./trasy.js";
 
 const KEY = "paliwo.jazdy", DZIEN = 864e5;
 const r1 = x => Math.round(x * 10) / 10;
@@ -64,11 +65,11 @@ export const zajmij = id => zmien(j => !j.st && j.id === id, () => ({ st: 1 }));
 export const przywroc = s => zmien(j => j.s === s, () => ({ st: 0, jawna: 1 }));
 
 /* jazdy stały się przejazdem: wpis = { id, t, w, l, pot }; trasa uczy się celu, czasu i spalania */
-export function dodane(jazdy, { id, t, w, l, pot }, st = 1) {
+export function dodane(jazdy, { id, t, w, l, pot, c }, st = 1) {
   const z = zbior(), s = new Set(jazdy.map(j => j.s)), at = Date.now(), ob = jazdy.map(j => j.obr).filter(x => x > 0).sort((a, b) => a - b);
   z.j = z.j.map(j => (s.has(j.s) ? { ...j, st, id, n: w } : j));
   if (w && w !== "Przejazd") z.tr = ucz(z.tr, {
-    n: w, jazdy, id, at, wpis: { id, t, at, ms: jazdy.reduce((a, j) => a + j.ms, 0), km: suma(jazdy), l, ...(pot ? { pot: 1 } : {}), ...(ob.length ? { obr: ob[ob.length >> 1] } : {}) }
+    n: w, jazdy, id, at, wpis: { id, t, at, ms: jazdy.reduce((a, j) => a + j.ms, 0), km: suma(jazdy), l, ...(c ? { c } : {}), ...(pot ? { pot: 1 } : {}), ...(ob.length ? { obr: ob[ob.length >> 1] } : {}) }
   });
   zapiszZbior(z);
 }
@@ -79,14 +80,14 @@ export function pominiete(jazdy) {
   jazdy.forEach(j => { z.tr = ucz(z.tr, { n: "", pr: 1, jazdy: [j], id: "x" + j.s, at }); });
   zapiszZbior(z);
 }
-/* nazwana ręcznie („to było tu”): sama nauka, bez kosztów. Wcześniejsze skojarzenie z przejazdem znika. c = miejsce celu, gdy znane; "" zdejmuje nazwę */
-export function nazwij(s, n, c) {
+/* nazwana ręcznie („to było tu”): sama nauka, bez kosztów. Wcześniejsze skojarzenie z przejazdem znika. c = miejsce celu, gdy znane; wr = to był powrót stamtąd; "" zdejmuje nazwę */
+export function nazwij(s, n, c, wr) {
   const z = zbior(), j = z.j.find(x => x.s === s), id = "n" + s;
   if (!j) return;
   const stare = [id, ...(j.st === 3 && j.id ? [j.id] : [])];
   z.tr = z.tr.map(t => (t.prz.some(x => stare.includes(x.id)) ? { ...t, prz: t.prz.filter(x => !stare.includes(x.id)) } : t)).filter(t => t.pr || t.prz.length);
   z.j = z.j.map(x => (x.s === s ? { ...x, n: n || undefined, ...(x.st === 3 ? { id: undefined, sam: 1 } : {}) } : x));
-  if (n) z.tr = ucz(z.tr, { n, jazdy: [j], id, at: Date.now(), wpis: { id, at: j.s, ms: j.ms, km: j.km, reczna: 1, w: n, ...(c ? { c } : {}), ...(j.obr ? { obr: j.obr } : {}) } });
+  if (n) z.tr = ucz(z.tr, { n, jazdy: [wr ? odwroc(j) : j], id, at: Date.now(), wpis: { id, at: j.s, ms: j.ms, km: j.km, reczna: 1, w: n, ...(c ? { c } : {}), ...(j.obr ? { obr: j.obr } : {}) } });
   zapiszZbior(z);
 }
 /* stare jazdy i przejazdy wpisane kiedyś ręcznie: ten sam dzień i te same kilometry to ta sama jazda, o ile pasuje tylko jeden układ.
@@ -102,7 +103,7 @@ export function skojarz(wpisy) {
       /* dwa wpisy o tej samej długości tego dnia: nie wiadomo, który jest który */
       bliznie = wpisy.filter(x => x.id !== w.id && x.dt === w.dt && x.w !== w.w && Math.abs(x.km - w.km) <= Math.max(0.6, w.km * 0.06)).length;
     if (u.length !== 1 || bliznie) continue;
-    dodane(u[0], { id: w.id, t: w.t, w: w.w, l: w.l }, 3);
+    dodane(u[0], { id: w.id, t: w.t, w: w.w, l: w.l, c: w.c }, 3);
     l = wolne();
     ile++;
   }
@@ -125,6 +126,24 @@ function uklady(l, km, dt) {
 }
 export const dzienJazdy = j => { const d = new Date(j.s); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
+/* trasa z linku Google Maps albo z nazwy miejsca: aplikacja zna ją, zanim nią pojedziesz. warianty = odciski z mapy (skręt w lewo dodatni) */
+export function zapamietajTrase(n, c, warianty) {
+  const z = zbior(), at = Date.now();
+  z.tr = [...warianty.map((w, i) => ({
+    id: "m" + at + i, n, at, nogi: [{ ...(z.lustro === -1 ? odbij(w) : w), mapa: 1, zm: 1 }], prz: [{ id: "m" + at + i, at, ms: 0, km: w.km, reczna: 1, w: n, ...(c ? { c } : {}) }]
+  })), ...z.tr].slice(0, 80);
+  zapiszZbior(z);
+}
+/* wszystkie drogi do tego celu; przejazdy i jazdy zostają */
+export const zapomnij = n => { const z = zbior(), m = n.toLowerCase(); zapiszZbior({ ...z, tr: z.tr.filter(t => t.pr || (t.n.toLowerCase() !== m && t.prz.at(-1)?.w?.toLowerCase() !== m)) }); };
+/* w którą stronę auto liczy skręt, wychodzi z pierwszej jazdy trasą z mapy; wtedy kształty z mapy odwracają się, jeśli trzeba */
+export function ustalLustro(warianty = []) {
+  const z = zbior(), zm = z.tr.flatMap(t => t.nogi.filter(n => n.zm)), w = [...warianty, ...zm];
+  if (z.lustro || !w.length) return z.lustro || 0;
+  const g = lustro(z.j.filter(j => j.z.length > 8 && w.some(x => Math.min(x.km, j.km) > 0.75 * Math.max(x.km, j.km))).slice(-40), w);
+  if (g) zapiszZbior({ ...z, lustro: g, tr: g > 0 ? z.tr : z.tr.map(t => ({ ...t, nogi: t.nogi.map(n => (n.zm ? odbij(n) : n)) })) });
+  return g;
+}
 /* zapisane przejazdy są ważniejsze niż pamięć tras: poprawiona nazwa albo spalanie od razu działa, usunięty przejazd przestaje się liczyć.
    wpis(id) = { w, l, sp, c, t } albo nic */
 export function zywe(trasy, wpis) {

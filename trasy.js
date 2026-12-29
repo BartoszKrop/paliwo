@@ -1,6 +1,7 @@
 /* Rozpoznawanie tras bez mapy: podobienstwo(a, b) porównuje odciski jazd (kierunek auta co kr km), dopasuj() szuka znanej trasy i sprawdza miejsce parkowania,
    ileSpalil() podpowiada spalanie z potwierdzonych jazd. Czyste funkcje, bez DOM i pamięci.
-   Trasa = { id, n: cel, pr: 1 gdy pomijana, nogi: [{ z, kr, km, p, k }], prz: [{ id, t, ms, km, l, pot, obr }], at }; p i k to miejsca { sz, dl } startu i końca. */
+   Trasa = { id, n: cel, pr: 1 gdy pomijana, nogi: [{ z, kr, km, p, k }], prz: [{ id, t, ms, km, l, pot, obr }], at }; p i k to miejsca { sz, dl } startu i końca.
+   Noga z linku Google Maps ma mapa: 1 (miejsca przybliżone) i zm: 1 (kształt policzony z mapy, nie z auta), dopóki nie zastąpi jej prawdziwa jazda. */
 /* PROG: od tej zgodności to ta sama droga; wyżej niż PEWNA wystarcza bez miejsca. BLISKO i DALEKO w km: to samo i na pewno inne miejsce parkowania */
 export const PROG = 0.78, PEWNA = 0.86, BLISKO = 0.35, DALEKO = 1;
 const KROK = 0.5, WAGA_ZLE = 0.6;
@@ -54,6 +55,52 @@ export function podobienstwo(a, b) {
   const caly = Math.min(...k) / suma(w, 0, n);
   return { s: Math.max(0, 1 - Math.max(caly, zle * WAGA_ZLE)), zakr: Math.round(zakr / o) };
 }
+/* ile drogi dwie jazdy mają wspólnej, 0..1 dłuższej z nich: także gdy w środku był objazd, a koniec wypadł gdzie indziej (wtedy podobienstwo() mówi „nie ta”).
+   Dopasowanie kawałkami jak przy porównywaniu tekstów: zgodny zakręt daje punkty, niezgodny zabiera, przerwa kosztuje raz i trochę za każdy krok.
+   Zwraca { s, zakr }; przy mniej niż trzech wspólnych zakrętach wspólność nic nie znaczy */
+export function wspolne(a, b) {
+  const nic = { s: 0, zakr: 0 };
+  if (!(a?.z?.length > 8) || !(b?.z?.length > 8)) return nic;
+  const dl = Math.max(a.km, b.km);
+  if (Math.min(a.km, b.km) < 0.4 * dl) return nic;
+  const kr = dl > 60 ? KROK : Math.max(a.kr, b.kr), o = kr >= KROK ? 1 : 3, x = zmiany(rzadziej(a.z, a.kr, kr), o), y = zmiany(rzadziej(b.z, b.kr, kr), o), n = x.length, m = y.length;
+  if (n < 4 || m < 4) return nic;
+  const skr = l => ({ od: l.map((v, i) => Math.min(l[Math.max(0, i - 1)], v, l[Math.min(l.length - 1, i + 1)])), doo: l.map((v, i) => Math.max(l[Math.max(0, i - 1)], v, l[Math.min(l.length - 1, i + 1)])) }),
+    A = skr(x), B = skr(y), OTW = 1.8, KROK_P = 0.03, W = m + 1, skad = new Uint8Array((n + 1) * W);
+  /* M kończy się zgodną parą, P przerwą; skad: 0 początek, 1 z M, 2 z P; bity 2-3 dla P: 4 = w górę, 8 = w lewo, 16 = P zaczyna się z M */
+  let M = new Float64Array(W), P = new Float64Array(W).fill(-1e9), naj = 0, ni = 0, nj = 0;
+  for (let i = 1; i <= n; i++) {
+    const M2 = new Float64Array(W), P2 = new Float64Array(W).fill(-1e9);
+    for (let j = 1; j <= m; j++) {
+      const u = x[i - 1], v = y[j - 1], duzo = Math.max(Math.abs(u), Math.abs(v)), waga = 0.06 + Math.min(1, Math.max(0, duzo - 8) / 50),
+        d = Math.max(0, B.od[j - 1] - u, u - B.doo[j - 1], A.od[i - 1] - v, v - A.doo[i - 1]), pkt = waga * (1 - 2.2 * Math.min(1, d / Math.max(30, 0.5 * duzo)));
+      let q = 0, z = 0;
+      if (M[j - 1] > q) { q = M[j - 1]; z = 1; }
+      if (P[j - 1] > q) { q = P[j - 1]; z = 2; }
+      const w = q + pkt;
+      M2[j] = w > 0 ? w : 0;
+      let k = w > 0 ? z : 3;
+      const g = Math.max(M[j] - OTW, P[j] - KROK_P), l = Math.max(M2[j - 1] - OTW, P2[j - 1] - KROK_P);
+      if (g >= l) { P2[j] = g; k |= 4 | (M[j] - OTW >= P[j] - KROK_P ? 16 : 0); } else { P2[j] = l; k |= 8 | (M2[j - 1] - OTW >= P2[j - 1] - KROK_P ? 16 : 0); }
+      skad[i * W + j] = k;
+      if (M2[j] > naj) { naj = M2[j]; ni = i; nj = j; }
+    }
+    M = M2; P = P2;
+  }
+  let i = ni, j = nj, wP = false, para = 0, zakr = 0;
+  while (i > 0 && j > 0) {
+    const k = skad[i * W + j];
+    if (!wP) {
+      if ((k & 3) === 3) break;
+      para++;
+      if (Math.abs(x[i - 1]) > 30) zakr++;
+      i--; j--;
+      if ((k & 3) === 0) break;
+      wP = (k & 3) === 2;
+    } else { if (k & 4) i--; else j--; if (k & 16) wP = false; }
+  }
+  return { s: Math.min(1, para / Math.max(n, m)), zakr: Math.round(zakr / o) };
+}
 /* kształt trasy: punkty co kr km od startu, x w prawo, y w górę */
 export function ksztalt(j, obrot = 0) {
   const p = [[0, 0]];
@@ -77,17 +124,32 @@ const mediana = l => { const s = [...l].sort((a, b) => a - b), n = s.length; ret
    Jedna jazda i jedna noga znanej trasy: { s, droga, miejsce }; miejsce: true to samo, false inne, null nie wiadomo.
    To samo miejsce inną drogą też się liczy, gdy długość jest podobna do czegoś, czym już tam jeżdżono */
 export function noga(j, n, wroc) {
-  const d = dzieli(j.k, n.k), dp = dzieli(j.p, n.p), miejsce = d === null ? null : d <= BLISKO ? true : d >= DALEKO ? false : null;
-  if (miejsce === false || (dp !== null && dp >= DALEKO)) return null;
+  const [blisko, daleko] = n.mapa ? [0.6, 3] : [BLISKO, DALEKO], d = dzieli(j.k, n.k), dp = dzieli(j.p, n.p), miejsce = d === null ? null : d <= blisko ? true : d >= daleko ? false : null;
+  if (miejsce === false || (dp !== null && dp >= daleko)) return null;
   const p = podobienstwo(j, n),
     /* bardzo krótka albo prawie prosta droga pasuje do wielu; bez miejsca to za mało */
     slaba = p.zakr < 3 || j.km < 2, droga = p.s >= PROG && !(slaba && miejsce !== true && p.s < 0.93);
-  if (!droga && !(miejsce === true && (dp === null ? !wroc : dp <= BLISKO) && j.km < n.km * 1.6 + 1 && j.km > n.km * 0.6 - 1)) return null;
+  if (!droga && !(miejsce === true && (dp === null ? !wroc : dp <= blisko) && j.km < n.km * 1.6 + 1 && j.km > n.km * 0.6 - 1)) return null;
   return { s: p.s, droga, miejsce, pewna: droga && (miejsce === true || (p.s >= PEWNA && !slaba)) };
 }
 /* poziom: 3 droga i miejsce (przy tam i z powrotem wystarczy jedno znane, inne na pewno odpada w noga()), 2 sama droga bardzo podobna albo to samo miejsce inną drogą, 1 podobna droga */
 const poziom = l => (l.every(x => x.droga) && l.some(x => x.miejsce) ? 3 : l.every(x => x.pewna || x.miejsce) ? 2 : 1);
 const DOBA = 20 * 36e5;
+/* druga runda dla jazd bez podpowiedzi: trasa, z którą mają najwięcej wspólnej drogi. Liczenie trwa, więc wyniki zostają w pamięci, a sprawdza się tylko świeże jazdy */
+export const CZESC = 0.65;
+const znane = new Map();
+function czesciowe(j, t) {
+  let naj = null;
+  t.nogi.flatMap((n, i) => (t.nogi.length === 1 ? [[n, false], [odwroc(n), true]] : [[n, i > 0]])).forEach(([n, wr], i) => {
+    const daleko = n.mapa ? 3 : DALEKO, d = dzieli(j.k, n.k), dp = dzieli(j.p, n.p), miejsce = d === null ? null : d <= (n.mapa ? 0.6 : BLISKO) ? true : d >= daleko ? false : null;
+    if (miejsce === false || (dp !== null && dp >= daleko) || Math.min(j.km, n.km) < 0.6 * Math.max(j.km, n.km)) return;
+    const klucz = [j.s, j.z.length, t.id, i, n.z.length, n.z[n.z.length >> 1]].join();
+    if (!znane.has(klucz)) { if (znane.size > 4000) znane.clear(); znane.set(klucz, wspolne(j, n)); }
+    const w = znane.get(klucz);
+    if (w.s >= CZESC && w.zakr >= 4 && (!naj || w.s > naj.s)) naj = { s: w.s, droga: false, czesc: true, miejsce, pewna: false, wzor: n, wr };
+  });
+  return naj;
+}
 /* jazdy = nieprzypisane, od najstarszej. Zwraca [{ jazdy, trasa, nogi, poziom }] bez powtórzeń: najpierw pewniejsze i dłuższe (tam i z powrotem w całości) */
 export function dopasuj(jazdy, trasy) {
   const l = [];
@@ -101,7 +163,7 @@ export function dopasuj(jazdy, trasy) {
         if (!x || (k && x.s - jazdy[i + k - 1].s > DOBA)) break;
         const m = noga(x, nogi[k], wroc || k > 0);
         if (!m) break;
-        w.push(m);
+        w.push({ ...m, wzor: nogi[k] });
       }
       if (w.length && (w.length === nogi.length || !start)) l.push({ jazdy: jazdy.slice(i, i + w.length), trasa: t, nogi: w, poziom: poziom(w), cala: w.length === nogi.length });
     };
@@ -115,6 +177,10 @@ export function dopasuj(jazdy, trasy) {
   const ile = x => x.nogi.reduce((s, n) => s + n.s, 0) / x.nogi.length, uzyte = new Set(), wynik = [];
   l.sort((a, b) => b.poziom - a.poziom || b.jazdy.length - a.jazdy.length || !!a.trasa.pr - !!b.trasa.pr || ile(b) - ile(a) || b.trasa.at - a.trasa.at);
   for (const x of l) if (!x.jazdy.some(j => uzyte.has(j.s))) { x.jazdy.forEach(j => uzyte.add(j.s)); wynik.push({ ...x, zgodnosc: ile(x) }); }
+  for (const j of jazdy.filter(x => !uzyte.has(x.s) && x.z?.length > 8).slice(-12)) {
+    const n = trasy.filter(t => !t.pr && !j.nie?.includes(t.id)).map(t => ({ t, m: czesciowe(j, t) })).filter(x => x.m).sort((a, b) => b.m.s - a.m.s || b.t.at - a.t.at)[0];
+    if (n) wynik.push({ jazdy: [j], trasa: n.t, nogi: [n.m], poziom: 1, cala: false, czesc: true, zgodnosc: n.m.s });
+  }
   return wynik.sort((a, b) => b.jazdy[0].s - a.jazdy[0].s);
 }
 /* następna jazda wygląda na powrót z tej */
@@ -135,13 +201,15 @@ export function ileSpalil(jazdy, prz, teraz = Date.now()) {
     rozrzut = Math.sqrt(zl.reduce((a, x, i) => a + w[i] * (x.l - wynik) ** 2, 0) / (suma || 1));
   return { ...o, l: Math.round(wynik * 10) / 10, pewne: suma >= 0.75 && !o.obroty && rozrzut <= Math.max(0.6, wynik * 0.12) };
 }
+/* sam powrót: start przy celu, koniec daleko od niego. Zapisz go jako drogę do celu, inaczej „celem” byłby dom. c = { lat, lng } celu */
+const doCelu = (j, c) => { const m = c && { sz: c.lat, dl: c.lng }; return m && dzieli(j.p, m) < 3 && dzieli(j.p, m) !== null && dzieli(j.k, m) > 3 ? odwroc(j) : j; };
 /* potwierdzony przejazd: dopisz go do trasy o tej nazwie albo zapamiętaj nową drogę do tego celu */
 export function ucz(trasy, { n, pr, jazdy, wpis, id, at }) {
-  const nogi = jazdy.filter(j => j.z?.length > 8 && j.km >= 1).map(({ z, kr, km, p, k }) => ({ z, kr, km, p, k }));
+  const nogi = (jazdy.length === 1 ? [doCelu(jazdy[0], wpis?.c)] : jazdy).filter(j => j.z?.length > 8 && j.km >= 1).map(({ z, kr, km, p, k }) => ({ z, kr, km, p, k }));
   if (!nogi.length || nogi.length !== jazdy.length || nogi.length > 6) return trasy;
   const ten = t => !!t.pr === !!pr && t.n.toLowerCase() === n.toLowerCase() && t.nogi.length === nogi.length && nogi.every((x, i) => podobienstwo(x, t.nogi[i]).s >= PROG),
     /* kilka zapisanych jazd: miejsce, którego wtedy nie znaliśmy, uzupełnia się z następnej */
-    scal = (a, b) => ({ ...a, p: a.p || b.p, k: a.k || b.k }), jest = trasy.find(ten);
+    scal = (a, b) => (a.zm ? { ...b, p: b.p || a.p, k: b.k || a.k, ...(b.p && b.k ? {} : { mapa: 1 }) } : { ...a, p: (!a.mapa && a.p) || b.p || a.p, k: (!a.mapa && a.k) || b.k || a.k }), jest = trasy.find(ten);
   if (jest) return trasy.map(t => (t !== jest ? t : { ...t, at, nogi: t.nogi.map((x, i) => scal(x, nogi[i])), prz: [...t.prz.filter(x => x.id !== wpis?.id), ...(wpis ? [wpis] : [])].slice(-20) }));
   return [...trasy, { id, n, ...(pr ? { pr: 1 } : {}), at, nogi, prz: wpis ? [wpis] : [] }].sort((a, b) => b.at - a.at).slice(0, 80);
 }

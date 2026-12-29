@@ -1,7 +1,7 @@
 /* Wszystkie jazdy auta: rokForm() statystyki roku i lista dzień po dniu, jazdaForm() jedna jazda z kształtem drogi i nazwą („to było tu”),
    polaczStare() kojarzy stare jazdy z przejazdami wpisanymi kiedyś ręcznie. */
 import { profil, pobierzStarsze } from "../auto.js";
-import { zbior, zapiszZbior, rok, lata, dzienJazdy, pusty, nazwij, skojarz, przywroc } from "../jazdy.js";
+import { zbior, zapiszZbior, rok, lata, dzienJazdy, pusty, nazwij, skojarz, przywroc, zywe, zapomnij } from "../jazdy.js";
 import { t as _, ile, LOC } from "../jezyk.js";
 import { CELE } from "../miejsca.js";
 import { dzien, jazda } from "../pobyt.js";
@@ -9,19 +9,31 @@ import { S } from "../stan.js";
 import { okno, esc, wn, doZapisu, lb, $, dlg, toast } from "../ui.js";
 import { IK } from "../znaki.js";
 import { godz, rysunek, obok, wiersze, wpisy, doPrzejazdu, oddajKm } from "./jazdy.js";
+import { trasaForm, wynikiForm } from "./szukaj-trasy.js";
 import { render } from "./widok.js";
 
 const km1 = x => lb(x, 1) + "\u00a0km", minut = ms => Math.max(1, Math.round(ms / 6e4)), PORCJA = 14;
 /* tylko przejazdy, które zapłaciłeś Ty: cudzym autem licznik się nie ruszył */
-export const polaczStare = () => skojarz(S.trips.flatMap(t => t.costs.filter(c => jazda(c) && c.by === "me").map(c => ({ id: c.id, t: t.id, w: c.w, l: c.fu.l, km: c.fu.km, dt: c.dt }))));
+export const polaczStare = () => skojarz(S.trips.flatMap(t => t.costs.filter(c => jazda(c) && c.by === "me").map(c => ({ id: c.id, t: t.id, w: c.w, l: c.fu.l, km: c.fu.km, dt: c.dt, c: c.fu.c }))));
 /* nazwa z zapisanego przejazdu jest świeższa niż zapamiętana przy jeździe */
 const nazwa = (j, wpis) => (j.id && wpis(j.id)?.w) || j.n || "";
 const stan = j => (!j.st ? _("Do sprawdzenia") : j.st === 1 ? _("Dodana jako przejazd") : j.st === 2 ? _("Pominięta") : j.id ? _("Połączona z Twoim wpisem") : _("Tylko w historii"));
 
+/* jeden wiersz na cel, choć prowadzi do niego kilka dróg; ile = ilu jazd się z nich nauczył. Same powroty i dłuższe układy pokazuje pierwsza noga */
+function zapamietane(wpis) {
+  const m = new Map();
+  zywe(zbior().tr, wpis).filter(t => !t.pr).forEach(t => {
+    const x = m.get(t.n) || { n: t.n, km: t.nogi[0].km, ile: 0, nogi: [], c: t.c };
+    x.ile += t.prz.filter(p => p.ms > 0).length; x.c ||= t.c;
+    if (x.nogi.length < 4) x.nogi.push(t.nogi[0]);
+    m.set(t.n, x);
+  });
+  return [...m.values()].sort((a, b) => b.ile - a.ile).slice(0, 12);
+}
 export function rokForm(r, dni = PORCJA) {
   polaczStare();
   const l = zbior().j.filter(j => j.km > 0), lat = lata(l), rr = r || lat[0], x = rr && rok(l, rr), naj = x && Math.max(...x.mies, 1),
-    nazwaM = i => new Date(2026, i, 15).toLocaleDateString(LOC, { month: "short" }), wpis = wpisy(), grupy = new Map(), starsze = profil()?.pleos;
+    nazwaM = i => new Date(2026, i, 15).toLocaleDateString(LOC, { month: "short" }), wpis = wpisy(), trasy = zapamietane(wpis), grupy = new Map(), starsze = profil()?.pleos;
   if (x) [...l].reverse().filter(j => dzienJazdy(j).startsWith(rr + "-")).forEach(j => grupy.set(dzienJazdy(j), [...(grupy.get(dzienJazdy(j)) || []), j]));
   okno({
     title: _("Jazdy, {rok}", { rok: rr || new Date().getFullYear() }),
@@ -32,6 +44,9 @@ export function rokForm(r, dni = PORCJA) {
         `<div><em>${v >= 1 ? lb(v, 0) : ""}</em><i style="height:${v ? Math.max(3, (v / naj) * 100).toFixed(0) : 0}%"></i><span>${nazwaM(i)}</span></div>`).join("")}</div></div>
     ${x.cele.length ? `<h3 class="jh">${_("Najczęstsze cele")}</h3><div class="panel">${x.cele.map(c => `<div class="row"><span class="m">${esc(wn(c.n))}<small>${
       ile(c.ile, "przejazd", "przejazdy", "przejazdów")}</small></span><span class="v">${km1(c.km)}</span></div>`).join("")}</div>` : ""}
+    <h3 class="jh">${_("Zapamiętane trasy")}</h3>${trasy.length ? `<div class="panel">${trasy.map((y, i) => `<div class="para"><button type="button" class="row" data-tr="${i}"><span class="m">${esc(wn(y.n))}<small>${
+      y.ile ? ile(y.ile, "jazda", "jazdy", "jazd") : _("z mapy, jeszcze bez jazdy")}</small></span><span class="v">${km1(y.km)}</span></button><button type="button" class="btn maly" data-trx="${i}">${_("Usuń")}</button></div>`).join("")}</div>` : ""}
+    <button type="button" class="btn jrokb jszt" id="jszt">${_("Dodaj trasę z mapy")}</button><p class="jinfo">${_("Wklej link z Google Maps albo wpisz cel. Znajdę podobne jazdy i będę ją podpowiadać następnym razem.")}</p>
     <h3 class="jh">${_("Wszystkie jazdy")}</h3>${[...grupy].slice(0, dni).map(([d, w]) => `<div class="jdzien">${esc(dzien(d))}, ${km1(w.reduce((a, j) => a + j.km, 0))}</div><div class="panel">${w.map(j => {
       const n = nazwa(j, wpis);
       return `<button type="button" class="row jaz" data-jz="${j.s}"><span class="m">${n ? esc(wn(n)) : godz(j.s)}<small>${n ? godz(j.s) + ", " : ""}${_("{n} min", { n: minut(j.ms) })}${j.pas === true ? ", " + _("ktoś jechał obok") : ""}</small></span>${
@@ -45,6 +60,13 @@ export function rokForm(r, dni = PORCJA) {
   const wroc = y => { rokForm(rr, dni); dlg.scrollTop = y; };
   dlg.querySelectorAll("[data-rok]").forEach(b => (b.onclick = () => rokForm(b.dataset.rok)));
   dlg.querySelectorAll("[data-jz]").forEach(b => (b.onclick = () => { const y = dlg.scrollTop; jazdaForm(+b.dataset.jz, () => wroc(y)); }));
+  if ($("#jszt")) $("#jszt").onclick = () => { const y = dlg.scrollTop; trasaForm(() => wroc(y)); };
+  dlg.querySelectorAll("[data-tr]").forEach(b => (b.onclick = () => { const y = dlg.scrollTop, t = trasy[+b.dataset.tr]; wynikiForm({ n: t.n, c: t.c, warianty: t.nogi, zapisana: true }, () => wroc(y)); }));
+  dlg.querySelectorAll("[data-trx]").forEach(b => (b.onclick = () => {
+    const byl = zbior(), y = dlg.scrollTop, t = trasy[+b.dataset.trx];
+    zapomnij(t.n); render(); wroc(y);
+    toast(_("Trasa usunięta: {gdzie}", { gdzie: wn(t.n) }), _("Cofnij"), () => { zapiszZbior(byl); render(); if (dlg.open) wroc(y); });
+  }));
   if ($("#jwiecej")) $("#jwiecej").onclick = () => { const y = dlg.scrollTop; rokForm(rr, dni + 30); dlg.scrollTop = y; };
   if (starsze) $("#jstar").onclick = async e => {
     const b = e.currentTarget, st = $("#jstart"), d = ms => new Date(ms).toLocaleDateString(LOC, { day: "numeric", month: "short" });
@@ -61,7 +83,7 @@ export function rokForm(r, dni = PORCJA) {
   if (x) $("#jkas").onclick = () => {
     const byl = zbior(), ost = byl.j.at(-1);
     /* ostatnia jazda zostaje bez śladu trasy: bez niej auto przysłałoby cały tydzień od nowa */
-    zapiszZbior({ ...pusty(), j: ost ? [{ s: ost.s, ms: 0, od: ost.do, do: ost.do, km: 0, kr: 0.1, z: [], st: 3 }] : [] });
+    zapiszZbior({ ...pusty(), lustro: byl.lustro, j: ost ? [{ s: ost.s, ms: 0, od: ost.do, do: ost.do, km: 0, kr: 0.1, z: [], st: 3 }] : [] });
     dlg.close();
     render();
     toast(_("Historia jazd usunięta"), _("Cofnij"), () => { zapiszZbior(byl); render(); });

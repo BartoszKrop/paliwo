@@ -46,11 +46,11 @@ export function doZmierzenia(M) {
   const z = zakresy(p.r0.postoje, p.o);
   return [...new Set(p.r0.postoje.flatMap((s, i) => (s.srednia ? naPostoj(M, p.sw, s, z[i], p.a.l100).filter(c => c.srednia).slice(0, 5).map(c => c.key) : [])))];
 }
-/* o ceny tych stacji pytamy Google: po 10 najlepszych na postój (na jedyny 15), razem najwyżej 50, od najlepszych na każdym postoju */
+/* o ceny tych stacji pytamy Google: po 10 najlepszych na postój (na jedyny 15), razem najwyżej 32 (tyle dziennie mieści się w darmowym limicie Google), po równo na postoje */
 export function doGooglePytan(M) {
   const p = policzPlan(M), l = p?.r?.postoje || [], z = l.length ? zakresy(l, p.o) : [], n = l.length < 2 ? 15 : 10,
     g = l.map((s, i) => opcjeTankowania(p.sw.bez.filter(bezCenyG), { km: s.km, od: z[i].od, max: z[i].do, litry: Math.max(10, s.litry), l100: p.a.l100, srednia: k => sredniaE(M, k) }).slice(0, n));
-  return [...new Set(Array.from({ length: n }, (_, i) => g.map(x => x[i])).flat().filter(Boolean))].slice(0, 50);
+  return [...new Set(Array.from({ length: n }, (_, i) => g.map(x => x[i])).flat().filter(Boolean))].slice(0, 32);
 }
 export function policzPlan(M) {
   if (!M.T || !M.T.l || !M.T.odc || !["gotowe", "ceny"].includes(M.T.faza)) return null;

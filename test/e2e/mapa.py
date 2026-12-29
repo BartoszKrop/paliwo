@@ -268,7 +268,7 @@ def zakres():
     c.close()
 
 def goog():
-    # ceny z Google: tylko wybrane stacje, najwyżej 50; w planie i na liście, nigdy na mapie; brak ceny ma link; limit nie wypuszcza pytań
+    # ceny z Google: tylko wybrane stacje, najwyżej 32; w planie i na liście, nigdy na mapie; brak ceny ma link; limit nie wypuszcza pytań
     MIES_ = "new Intl.DateTimeFormat('sv',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(new Date())"
     for w, h, uzyte in ((390, 844, 0), (320, 640, 0), (390, 844, 995)):
         c, q, st = telefon(w, h); pyt = {"id": 0, "cena": 0}; gdzie = {}
@@ -284,7 +284,7 @@ def goog():
         otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); q.wait_for_timeout(1500)
         if uzyte:
             assert "Miesięczny limit 1000" in tx(q) and pyt == {"id": 0, "cena": 0}, (pyt, tx(q)[:400]); foto(q, "390-goog-limit"); c.close(); continue
-        assert 0 < pyt["cena"] <= 50, pyt; assert "Google Maps" in tx(q, ".m-droga") or "1,234" in tx(q), tx(q); assert "1,23" not in " ".join(q.locator(".m-znak").all_inner_texts()).replace("\n", "")
+        assert 0 < pyt["cena"] <= 32, pyt; assert "Google Maps" in tx(q, ".m-droga") or "1,234" in tx(q), tx(q); assert "1,23" not in " ".join(q.locator(".m-znak").all_inner_texts()).replace("\n", "")
         boki(q, "goog plan"); q.click("#m-uchwyt"); foto(q, f"{w}-goog-plan"); q.locator("[data-zmien]").first.click(); q.wait_for_selector("[data-opcja]"); q.wait_for_timeout(1500)
         assert "Google Maps" in tx(q); foto(q, f"{w}-goog-opcje-gora")
         while q.locator("[data-wiecejo]").count(): q.click("[data-wiecejo]")

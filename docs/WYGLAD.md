@@ -34,6 +34,10 @@ Rogi: tablice 14 px z białą obwódką 3 px odsuniętą 4 px, tarcze 6, przycis
 
 **Auto.** Asfalt z autem z góry na miejscu parkingowym: jedno zdanie o stanie, otwarte części czerwone i odchylone, kłódka, pod spodem zasięg i licznik. Pola, których auto nie podaje, nie ma. Potem kilometry do przypisania, „Znajdź auto”, a zwinięte: poprawka licznika i surowe dane.
 
+**Jazdy.** Najpierw jedna podpowiedź na asfalcie: cel ze znakiem zapytania, jednym zdaniem jak pewna, kształt drogi (żółta ta jazda, szara zwykła) i pod spodem fakty: zakręty, miejsce, czas, spalanie, kto obok. „Tak, dodaj” wypełnia okno przejazdu, nic nie zapisuje się samo. Niżej inne rozpoznane, zwykle pomijane i reszta z polami do zaznaczenia. Gdy jest podpowiedź, dolny przycisk nie jest żółty.
+
+**Gdzie stoi auto.** Biała tablica na górze startu: cel albo adres i godzina danych; cała prowadzi do auta pieszo w Google Maps.
+
 **Wyjazd.** Tablica na pełną szerokość aż pod pasek stanu: wstecz, wyślij, edytuj, nazwa, tarcze, kwota 56 px (mniejsza, gdy długa). Pod nią przelewy z „Oddane”, między innymi osobami osobno (tarcza, strzałka, tarcza); „Bilans osób” i oddane zwinięte. Potem „Wydatki” z sumą i droga: znak, nazwa, kto zapłacił i na kogo pełnymi słowami, kwota.
 
 **Pobyt.** Pod nazwą przewijany pasek miesięcy z saldem przy każdym: wybrany biały, rozliczony przekreślony na czerwono (stuknięcie w wybrany: okno wszystkich miesięcy), niżej „6 przejazdów, 312 km”. Domyślnie bieżący miesiąc, po zapisie wpisu przeskakuje na jego miesiąc. Długi z innych miesięcy pod przelewami („Zaległe”). Pod drogą zwijany, domyślnie otwarty panel „Razem z każdym”. „Rozlicz [miesiąc]” zapisuje wszystkie spłaty naraz. „Paliwo” to słupek na miesiąc, „Podsumowanie” to tablica do wysłania. Wpis przesunięty w lewo odsłania „Zmień” i „Usuń”.

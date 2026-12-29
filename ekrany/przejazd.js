@@ -1,5 +1,6 @@
 /* Okno przejazdu w pobycie: rideForm(t, c); trasa, cena litra i pasażerowie wpisują się same. */
 import { profil, przypisz, oddaj } from "../auto.js";
+import { doucz } from "../jazdy.js";
 import { r2, fuelCost, num, SYM } from "../calc.js";
 import { moje } from "../droga.js";
 import { t as _, J } from "../jezyk.js";
@@ -21,12 +22,13 @@ import {
 } from "./pola.js";
 
 /* przejazd: cel, pasażerowie, „Dodaj”. Start to miejsce, w którym jesteś (nie jest zapisywany). Kilometry i cena wpisują się same, ale nigdy na to, co wpisano ręcznie.
-   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie. w = krótki wyjazd w pobycie,
+   Prowadzisz i płacisz Ty, chyba że zmienisz to niżej. zAuta = { km, dt, po }: kilometry i dzień z licznika, po(km, id) po zapisie;
+   z listy jazd także { cel, nazwa, osoby, l, lMoze: { l, co }, pas }: rozpoznany cel, ostatni skład, spalanie, czy ktoś siedział obok. w = krótki wyjazd w pobycie,
    s = szkic z „Do dokończenia”. */
 export function rideForm(t, c, zAuta, w, s) {
   const op = ostatniePaliwo(), fu = c ? c.fu : null, cu0 = c ? c.cu : op ? op.cu : t.cur,
     znani = l => l.filter(p => p === "me" || S.ppl.some(x => x.id === p)),
-    by = new Set([c ? c.by : (s && znani([s.by])[0]) || "me"]), sel = new Set(c ? c.sp : s ? znani(s.sp) : w ? w.ppl : t.mies ? ["me"] : t.ppl), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
+    by = new Set([c ? c.by : (s && znani([s.by])[0]) || "me"]), sel = new Set(c ? c.sp : s ? znani(s.sp) : zAuta?.osoby?.length ? znani(zAuta.osoby) : w ? w.ppl : t.mies ? ["me"] : t.ppl), sk = sklady(t), stale = new Map(), odKiedy = () => ceny.pamiec().start[t.id] || 0,
     dom = () => (T(t.id) || t).dom || ceny.VADUZ;
   /* stałe trasy: najczęstsze pierwsze, kilometry z ostatniego razu */
   [...t.costs].sort(nowsze).filter(jazda)
@@ -70,7 +72,8 @@ export function rideForm(t, c, zAuta, w, s) {
     <div class="por"><span id="po"></span><button type="button" class="lk" id="oc" hidden>${_("Odśwież cenę")}</button></div>
     <div class="f" id="fpw" hidden><label for="fp" id="fpl">${_("Cena litra")}</label><input class="in" id="fp" inputmode="decimal" value="${zapas
       ? inp(zapas.cena) : ""}"></div>
-    <div class="f"><div class="lb" id="lb2">${_("Kto jedzie z Tobą")}</div>${poleSkladow(sk)}${poleOsob("cq", "lb2")}</div>
+    <div class="f"><div class="lb" id="lb2">${_("Kto jedzie z Tobą")}</div>${zAuta && typeof zAuta.pas === "boolean" ? `<p class="zauta">${
+      zAuta.pas ? _("Auto: ktoś siedział obok Ciebie") : _("Auto: nikt nie siedział obok Ciebie")}</p>` : ""}${poleSkladow(sk)}${poleOsob("cq", "lb2")}</div>
     <div class="zwin" id="pz"${zwykle ? ""
       : " hidden"}><span>${_("Płacisz Ty")}</span><button type="button" class="lk" id="pb" aria-label="${_("Zmień, kto płaci")}">${_("Zmień")}</button></div>
     <div id="pw"${zwykle ? " hidden"
@@ -98,7 +101,7 @@ export function rideForm(t, c, zAuta, w, s) {
       if (c) return zapiszKoszt(t, o);
       const zLicznika = zAuta && (id => zAuta.po(km, id)), mial = s && profil()?.wpisy?.[s.id],
         koniecSzkicu = () => { usunSzkic(s.id); render(); };
-      if (s) return zapiszKoszt(t, o, () => { koniecSzkicu(); if (!mial) zapytajOLicznik(t, o); }, id => { if (mial) przypisz(oddaj(s.id), id); koniecSzkicu(); });
+      if (s) return zapiszKoszt(t, o, () => { koniecSzkicu(); if (mial) doucz(s.id, o.w, l, t.id); else zapytajOLicznik(t, o); }, id => { if (mial) przypisz(oddaj(s.id), id); koniecSzkicu(); });
       return zapiszKoszt(t, o, zLicznika || (() => zapytajOLicznik(t, o)), zLicznika);
     }
   });
@@ -258,10 +261,10 @@ export function rideForm(t, c, zAuta, w, s) {
     if (reczne.l) return;
     const w = doZapisu(cw.value.trim()).toLowerCase(), swoje = profil()?.l100,
       x = w && S.trips.flatMap(y => y.costs.filter(jazda)).sort(nowsze).find(y => (cel && y.fu.c ? kmMiedzy(y.fu.c, cel) < 1.5 : y.w.toLowerCase() === w)),
-      ost = op ? op.fu.l : S.fuel?.l, przycisk = (l, co) => `<button type="button" class="btn" data-l="${l}"><b>${inp(l)}</b> ${co}</button>`;
-    fl.value = swoje ? inp(swoje) : "";
-    const html = swoje ? `<p>${_("Spalanie Twojego auta")}</p>` : `<p id="flq">${_("Ile paliło auto?")}</p>${x || ost ? `<div role="group" aria-labelledby="flq">${
-      x ? przycisk(x.fu.l, _("ostatnio do tego celu")) : ""}${ost && ost !== x?.fu?.l ? przycisk(ost, _("ostatnio")) : ""}</div>` : ""}`;
+      ost = zAuta?.lMoze ? 0 : op ? op.fu.l : S.fuel?.l, przycisk = (l, co) => `<button type="button" class="btn" data-l="${l}"><b>${inp(l)}</b> ${co}</button>`;
+    fl.value = swoje && !zAuta?.lMoze ? inp(swoje) : "";
+    const html = swoje && !zAuta?.lMoze ? `<p>${_("Spalanie Twojego auta")}</p>` : `<p id="flq">${_("Ile paliło auto?")}</p>${x || ost || zAuta?.lMoze ? `<div role="group" aria-labelledby="flq">${zAuta?.lMoze ? przycisk(zAuta.lMoze.l, zAuta.lMoze.co) : ""}${
+      x && x.fu.l !== zAuta?.lMoze?.l ? przycisk(x.fu.l, _("ostatnio do tego celu")) : ""}${ost && ost !== x?.fu?.l ? przycisk(ost, _("ostatnio")) : ""}</div>` : ""}`;
     /* bez zmiany nie rysuj: wyjście z pola nie może zabrać przycisku spod palca */
     if (html !== pytanie) $("#fls").innerHTML = pytanie = html;
   };
@@ -415,8 +418,17 @@ export function rideForm(t, c, zAuta, w, s) {
       save();
     }
   });
-  if (zAuta) { rt = false; reczne.km = true; }
+  if (zAuta) {
+    rt = false;
+    reczne.km = true;
+    if (zAuta.l > 0) { fl.value = inp(zAuta.l); reczne.l = true; }
+  }
   if (!c) ustalSpalanie();
+  if (zAuta?.l > 0) $("#fls").innerHTML = `<p>${_("Zwykle na tej trasie, popraw, jeśli było inaczej")}</p>`;
+  if (zAuta?.nazwa) cw.value = wn(zAuta.nazwa);
+  if (zAuta?.cel) naCel(zAuta.cel);
+  /* kilometry, spalanie i ostatnia cena już są: kwota od razu */
+  if (zAuta) policz();
   if (s) {
     $("#us").onclick = () => { dlg.close(); skasujSzkic(s); };
     rt = !!s.r;

@@ -1,23 +1,27 @@
 /* Twoje auto na ekranach: kartaAuta() + kartaKlik() na starcie i w pobycie, oknoAuta() (licznik i przypisanie kilometrów), sekcjaAuta() w ustawieniach. */
 import { profil, zapiszProfil, licznik, przypisz, doPrzypisania, pytajAuto, pobierzLicznik } from "../auto.js";
+import { czekaja, suma, noweAuto } from "../jazdy.js";
 import { num } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { pobyty, koniec } from "../pobyt.js";
 import { S } from "../stan.js";
 import { okno, esc, wn, lb, inp, $, dlg, toast, dzienZ } from "../ui.js";
 import { IK } from "../znaki.js";
-import { widokAuta, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
+import { widokAuta, opiszMiejsce, gdzieAuto, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
 import { backupForm } from "./dane.js";
+import { kartaJazd, oknoJazd, rokForm } from "./jazdy.js";
 import { rideForm } from "./przejazd.js";
 import { render } from "./widok.js";
 
 const nazwa = a => a.n || _("Moje auto");
+/* kilometry, których nie ma na liście jazd: auto podaje licznik od razu, a jazdy z opóźnieniem */
+export const reszta = a => { const n = doPrzypisania(a) - suma(czekaja()); return n >= 1 ? Math.round(n * 10) / 10 : 0; };
 /* tylko gdy coś czeka; poza tym do auta prowadzi ikona na górze startu */
 export function kartaAuta() {
-  const a = profil(), km = doPrzypisania(a);
-  return km ? `<button type="button" class="tablica biala auto" id="au0"><span class="nazwa">${_("{km} km do przypisania", { km: lb(km, 0) })}</span><small>${esc(nazwa(a))}</small></button>` : "";
+  const a = profil(), km = reszta(a);
+  return czekaja().length ? kartaJazd(nazwa(a)) : km ? `<button type="button" class="tablica biala auto" id="au0"><span class="nazwa">${_("{km} km do przypisania", { km: lb(km, 0) })}</span><small>${esc(nazwa(a))}</small></button>` : "";
 }
-export const kartaKlik = () => { const b = $("#au0"); if (b) b.onclick = () => oknoAuta(); };
+export const kartaKlik = () => { const b = $("#au0"); if (b) b.onclick = () => (czekaja().length ? oknoJazd() : oknoAuta()); };
 
 /* krótkie wyjazdy bez pobytu, jeszcze nierozliczone */
 const osobne = () => S.trips.filter(t => !t.mies && !t.mt && !koniec(t)).sort((a, b) => b.at - a.at).slice(0, 3);
@@ -25,21 +29,23 @@ const osobne = () => S.trips.filter(t => !t.mies && !t.mt && !koniec(t)).sort((a
 export function oknoAuta() {
   const a = profil();
   if (!a || !(a.km || a.pleos || a.n)) return ustawieniaAuta();
-  const km = doPrzypisania(a), cele = [...pobyty(), ...osobne()];
+  const km = reszta(a), jazd = czekaja(), cele = [...pobyty(), ...osobne()];
   okno({
     title: esc(nazwa(a)),
     body: `${widokAuta()}
+    ${jazd.length ? `<button type="button" class="btn pri aujazdy" id="aujaz">${_("Jazdy do sprawdzenia: {n}", { n: jazd.length })}</button>` : ""}
     ${km ? `<div class="f"><label for="aukm">${_("{km} km do przypisania", { km: lb(km, 0) })}</label><input class="in" id="aukm" inputmode="decimal" value="${inp(km)}"></div>${
-      cele.length ? `<div class="f autocele">${cele.map(t => `<button type="button" class="btn pri" data-au="${esc(t.id)}">${_("Przejazd: {gdzie}", { gdzie: esc(wn(t.name)) })}</button>`).join("")}</div>`
+      cele.length ? `<div class="f autocele">${cele.map(t => `<button type="button" class="btn${jazd.length ? "" : " pri"}" data-au="${esc(t.id)}">${_("Przejazd: {gdzie}", { gdzie: esc(wn(t.name)) })}</button>`).join("")}</div>`
         : `<p>${_("Utwórz wyjazd, żeby dodać przejazd")}</p>`}
     <button type="button" class="btn" id="aupomin">${_("Nie licz tych kilometrów")}</button>` : ""}
-    <div class="aukoniec">${znajdzAuto(!km)}
+    <div class="aukoniec">${gdzieAuto(true) || znajdzAuto(!km && !jazd.length)}
+    <button type="button" class="btn" id="aurok">${_("Wszystkie jazdy i podsumowanie")}</button>
     <details class="ausurowe" id="aurecznie"${a.pleos ? "" : " open"}><summary>${_("Popraw stan licznika")}</summary><div class="f"><label for="aulicz">${_("Stan licznika, km")}</label><div class="ln"><input class="in" id="aulicz" inputmode="numeric" value="${
       a.km || ""}"><button type="button" class="btn" id="auzapisz">${_("Zapisz")}</button></div></div></details>
     ${surowe()}<button type="button" class="btn" id="auust">${_("Ustawienia auta")}</button></div>`
   });
   /* tyle, ile wpisano, ale nie więcej niż zostało */
-  const ile = () => Math.min(num($("#aukm").value), doPrzypisania(profil()));
+  const ile = () => Math.min(num($("#aukm").value), reszta(profil()));
   const zle = () => { $("#er").textContent = _("Wpisz kilometry"); };
   dlg.querySelectorAll("[data-au]").forEach(b => (b.onclick = () => {
     const n = ile();
@@ -68,6 +74,8 @@ export function oknoAuta() {
     oknoAuta();
   };
   $("#auust").onclick = ustawieniaAuta;
+  $("#aurok").onclick = () => rokForm();
+  if (jazd.length) $("#aujaz").onclick = () => oknoJazd();
   zapytajAuto(otwarte => {
     render();
     if (!otwarte) return;
@@ -116,7 +124,7 @@ export function podlaczAuta() {
       const x = await pytajAuto(klucz);
       if (!st.isConnected) return;
       /* inne auto ma inny licznik: nie zostawiaj różnicy do przypisania */
-      if (profil()?.pleos?.vin !== x.vin) zapiszProfil({ roz: undefined, wpisy: undefined });
+      if (profil()?.pleos?.vin !== x.vin) { noweAuto(); zapiszProfil({ roz: undefined, wpisy: undefined }); }
       licznik(x.km, { pleos: { ...klucz, vin: x.vin, auta: x.auta }, pytane: Date.now(), ...(x.at ? { at: x.at } : {}), ...(profil()?.n ? {} : { n: x.auta.find(y => y.vin === x.vin)?.nazwa || "" }) });
       podlaczAuta();
       render();
@@ -128,7 +136,7 @@ export function podlaczAuta() {
     }
   };
   if (k) {
-    $("#auod").onclick = () => { zapiszProfil({ pleos: undefined, pytane: undefined, dane: undefined, daneO: undefined }); podlaczAuta(); render(); };
+    $("#auod").onclick = () => { zapiszProfil({ pleos: undefined, pytane: undefined, dane: undefined, daneO: undefined, stoi: undefined, adres: undefined }); podlaczAuta(); render(); };
     if ($("#auvin")) $("#auvin").onchange = e => polacz({ marka: k.marka, id: k.id, secret: k.secret, vin: e.target.value }, e.target);
   } else $("#aupo").onclick = e => {
     const klucz = { marka: $("#aum").value, id: $("#auid").value.replace(/\s/g, ""), secret: $("#ause").value.replace(/\s/g, "") };
@@ -137,4 +145,4 @@ export function podlaczAuta() {
   };
 }
 /* przy starcie i po powrocie do aplikacji */
-export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => zmiana && render());
+export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => { if (zmiana) render(); return opiszMiejsce(); }).then(nowy => nowy && render());

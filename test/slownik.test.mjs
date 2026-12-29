@@ -16,7 +16,7 @@ for (const f of DO_APLIKACJI) {
 }
 const pola = s => [...s.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join();
 for (const j of ["en", "de"]) test("słownik aplikacji: " + j, () => {
-  assert.ok(teksty.size > 250 && liczby.size === 3, `${teksty.size} ${liczby.size}`);
+  assert.ok(teksty.size > 250 && liczby.size === 4, `${teksty.size} ${liczby.size}`);
   assert.deepEqual([...teksty].filter(k => typeof S[j][k] !== "string" || !S[j][k]), []);
   assert.deepEqual([...liczby].filter(k => !(Array.isArray(S[j][k]) && S[j][k].length === 2)), []);
   for (const k of teksty) assert.equal(pola(S[j][k]), pola(k), k);

@@ -1,5 +1,4 @@
 /* Ekran wyjazdu i miesiąca pobytu: tripView() rysuje bilans, przelewy i listę wydatków. */
-import { profil } from "../auto.js";
 import { r2, wMiesiacu, balances, przelewy, withEach, baseCents } from "../calc.js";
 import { t as _, LOC } from "../jezyk.js";
 import { jazda, kogo, miesPobytu, koniec, lista, zeMna, nowsze, miesN, trasy, netto, teraz, naMiesiac, uzytoPobytu, nowyWpis, miesM } from "../pobyt.js";
@@ -76,6 +75,7 @@ export function tripView(caly) {
   /* są krótkie wyjazdy: nad drogą; samo „+” nie spycha wydatków, więc jest pod nią */
   const sa = m ? wycMiesiaca(caly, m).length : caly.wyc, wycs = m || sa ? `<section class="dlugi wycs">${wycRzad(caly, m)}</section>` : "";
   app.className = "wyjazd";
+  const zAuta = m ? kartaAuta() : "";
   app.innerHTML = `<header class="szyld${done ? " koniec" : ""}${nowy ? " nowy"
     : ""}"><div class="pas"><button class="ib" id="bk" aria-label="${_("Wszystkie wyjazdy")}">${IK.wstecz}</button>${
     total ? `<button class="ib" id="sd" aria-label="${_("Wyślij rozliczenie")}">${IK.wyslij}</button>` : ""
@@ -114,7 +114,7 @@ export function tripView(caly) {
   </section>` : ""}
   ${m && caly.costs.length ? `<div class="przeg">${caly.costs.some(jazda) ? `<button type="button" class="btn" id="pp">${_("Paliwo")}</button>` : ""}<button type="button" class="btn" id="po0">${_("Podsumowanie")}</button></div>` : ""}
   ${szkiceRzedy(caly.id)}${sa ? wycs : ""}
-  ${m && profil()?.km > profil()?.roz ? `<div class="autow">${kartaAuta()}</div>` : ""}
+  ${zAuta ? `<div class="autow">${zAuta}</div>` : ""}
   <section class="trasa"><div class="hd"><h2>${t.costs.length ? _("Wydatki") : _("Brak wydatków")}</h2>${total ? `<b>${fmt(total, t.cur)}</b>` : ""}</div>${
     missing ? `<p class="uwaga">${_("Bez kursu: {n}. Nie wliczone do sumy.", { n: missing })}</p>` : ""}<div class="droga">${
       costs || (!m || m === teraz() ? slupek(today()) : "")}</div></section>

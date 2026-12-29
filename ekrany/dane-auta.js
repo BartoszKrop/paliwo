@@ -1,8 +1,12 @@
 /* Widok auta w jego oknie: widokAuta() rysuje auto z góry ze stanem drzwi, zasięg, licznik i „Znajdź auto”; surowe() pełną listę z Pleos;
    zapytajAuto() dopytuje o nowe dane i prosi o narysowanie okna od nowa. */
-import { profil, splaszcz, stanAuta, pobierzWszystko } from "../auto.js";
+import { profil, zapiszProfil, splaszcz, stanAuta, pobierzWszystko } from "../auto.js";
+import { zbior } from "../jazdy.js";
 import { t as _ } from "../jezyk.js";
-import { esc, lb, $, dlg } from "../ui.js";
+import { adres } from "../stacje.js";
+import { dzieli } from "../trasy.js";
+import { esc, wn, lb, $, dlg } from "../ui.js";
+import { IK } from "../znaki.js";
 
 const SWIEZE = 2 * 6e4;
 const godzina = ms => new Date(ms).toLocaleString(document.documentElement.lang || "pl", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -38,18 +42,56 @@ export function widokAuta() {
   return `<div class="auwidok">${zdanie(s) ? `<p class="austan${zle ? " zle" : ""}">${esc(zdanie(s))}</p>` : ""}${rysunek(s)}
   ${liczby.length ? `<div class="auliczby">${liczby.map(([w, n]) => `<div><b>${w}</b><span>${n}</span></div>`).join("")}</div>` : ""}</div>
   ${s?.ostrzezenia.length ? `<p class="auostrz">${_("Auto ostrzega: {co}", { co: esc(s.ostrzezenia.join(", ")) })}</p>` : ""}
-  ${a.pleos ? `<div class="aukiedy"><span id="aust2" role="status">${a.dane ? _("Dane z auta: {kiedy}", { kiedy: esc(godzina(s.kiedy || a.at)) }) : _("Pytam auto…")}</span><button type="button" id="auodsw">${_("Odśwież")}</button></div>` : ""}`;
+  ${kiedyAuto()}`;
+}
+export function kiedyAuto() {
+  const a = profil(), s = a?.dane ? stanAuta(a.dane) : null;
+  return `${a?.pleos ? `<div class="aukiedy"><span id="aust2" role="status">${a.at && (a.dane || a.daneO) ? _("Dane z auta: {kiedy}", { kiedy: esc(godzina(s?.kiedy || a.at)) }) : _("Pytam auto…")}</span><button type="button" id="auodsw">${_("Odśwież")}</button></div>` : ""}`;
 }
 /* glowny: żółty tylko wtedy, gdy nie czekają kilometry do przypisania */
 export function znajdzAuto(glowny) {
-  const p = profil().dane && stanAuta(profil().dane).miejsce;
-  return p ? `<a class="btn${glowny ? " pri" : ""} auznajdz" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.sz},${p.dl}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">${_("Znajdź auto")}</a>` : "";
+  const p = miejsceAuta();
+  return p ? `<a class="btn${glowny ? " pri" : ""} auznajdz" ${doAuta(p)}>${_("Znajdź auto")}</a>` : "";
 }
+const doAuta = p => `href="https://www.google.com/maps/dir/?api=1&amp;destination=${+p.sz},${+p.dl}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer"`;
+/* ostatnie znane miejsce postoju: z pytania w tle albo z okna auta, to nowsze */
+function miejsceAuta() {
+  const a = profil(), s = a?.dane ? stanAuta(a.dane) : null, z = s?.miejsce ? { ...s.miejsce, at: s.kiedy || 0 } : null;
+  return a?.stoi && a.stoi.at >= (z?.at || 0) ? a.stoi : z;
+}
+/* cel znanej trasy, który kończy się w tym miejscu */
+const znaneMiejsce = p => zbior().tr.filter(t => t.n && !t.pr).map(t => ({ n: t.n, d: dzieli(t.nogi[0].k, p) })).filter(x => x.d !== null && x.d <= 0.25).sort((a, b) => a.d - b.d)[0]?.n || "";
+/* tablica na starcie: gdzie stoi auto; dotknięcie prowadzi do niego pieszo */
+export function gdzieAuto(wOknie) {
+  const p = miejsceAuta(), a = profil();
+  if (!p) return "";
+  const ad = a.adres && dzieli(a.adres, p) < 0.03 ? a.adres.n : "", n = znaneMiejsce(p);
+  return `<a class="tablica biala auto gdzieauto${wOknie ? " auznajdz" : ""}"${wOknie ? "" : ' id="gdzauto"'} ${doAuta(p)}><span class="gzt"><span class="nazwa">${esc([n && wn(n), ad].filter(Boolean).join(", ") || _("Znajdź auto"))}</span><small>${
+    _("Tu stoi auto")}${p.at ? ", " + esc(godzina(p.at)) : ""}</small></span>${IK.idz}</a>`;
+}
+/* adres dopytuje się raz na nowe miejsce; bez odpowiedzi zostaje samo „Znajdź auto”. true, gdy jest nowy */
+export async function opiszMiejsce() {
+  const p = miejsceAuta(), a = profil();
+  if (!p || (a.adres && dzieli(a.adres, p) < 0.03)) return false;
+  const n = await adres({ lat: p.sz, lng: p.dl }).catch(() => "");
+  if (n) zapiszProfil({ adres: { sz: p.sz, dl: p.dl, n } });
+  return !!n;
+}
+const DZIALY = () => ({
+  driving: _("Stan jazdy"), powertrains: _("Zasięg i paliwo"), locations: _("Położenie"), status: _("Drzwi, opony, klimatyzacja"), batteries: _("Bateria"),
+  "driving/data": _("Historia: jazdy"), "status/data": _("Historia: drzwi i opony"), "powertrains/data": _("Historia: silnik"), speed: _("Historia: prędkość")
+});
 export function surowe() {
   const d = profil().dane;
-  return d ? `<details class="ausurowe" id="ausurowe"><summary>${_("Wszystko, co przyszło")}</summary>${Object.entries(d).map(([n, x]) => `<h4>${esc(n)}</h4>${x?.brak
+  if (!d) return "";
+  let puste = 0;
+  /* bez pól, których auto nie podało, i bez baterii napędowej w aucie spalinowym */
+  const pola = x => splaszcz(x).filter(([k, w]) => { const jest = w !== null && w !== "invalid" && w !== "[]" && !/^… /.test(w); if (!jest) puste++; return jest; }),
+    spalinowe = !d.batteries?.charge?.stateOfCharge && !d.batteries?.charge?.batteryCapacity;
+  return `<details class="ausurowe" id="ausurowe"><summary>${_("Wszystko, co przyszło")}</summary>${Object.entries(d).filter(([n]) => n !== "batteries" || !spalinowe).map(([n, x]) => `<h4>${DZIALY()[n] || esc(n)}</h4>${x?.brak
     ? `<p>${_("Brak danych, kod {kod}", { kod: esc(x.brak) })}</p>`
-    : `<dl class="audl">${splaszcz(x).map(([k, w]) => `<div><dt>${esc(k)}</dt><dd${w == null ? ' class="nic"' : ""}>${w == null ? _("puste") : esc(w)}</dd></div>`).join("")}</dl>`}`).join("")}</details>` : "";
+    : `<dl class="audl">${pola(x).map(([k, w]) => `<div><dt>${esc(k)}</dt><dd>${esc(w)}</dd></div>`).join("")}</dl>`}`).join("")}${
+    puste ? `<p class="aupuste">${_("Pominięte puste pola: {n}", { n: puste })}</p>` : ""}</details>`;
 }
 /* odnow(): rysuje ekran i okno od nowa; nie w trakcie pisania, bo pole zniknęłoby spod palca */
 export function zapytajAuto(odnow) {

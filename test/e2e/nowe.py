@@ -247,5 +247,45 @@ def do_dokonczenia():
     q.wait_for_timeout(300); q.click("[data-sz]"); assert q.input_value("#fl") == "6"; q.click("#fb"); q.fill("#fp", "1,5"); q.click("#dlg .acts .pri"); q.wait_for_selector("#dlg", state="hidden")
     k = S_(q)["trips"][0]["costs"][-1]; assert n() == 3 and k["id"] == s["id"] and k["dt"] == s["dt"] and k["fu"]["km"] == 43 and not z() and a()["roz"] == 1043 and not q.query_selector("[data-sz]"), k; c.close()
 
-for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie, do_dokonczenia]:
+def jazdy_z_auta():
+    """lista jazd: tam i z powrotem jako jeden przejazd, nauka trasy, podpowiedź z miejscem, pomijanie, gdzie stoi auto, rok"""
+    J = json.load(open(__file__.replace("ekrany.py", "jazdy.json"))); st, nw = J["stare"], J["nowe"]; nw[3]["ms"], nw[4]["ms"] = st[0]["ms"], st[1]["ms"]; DOM, CEL = {"sz": 47.1, "dl": 9.5}, {"sz": 46.81, "dl": 9.26}
+    d = json.loads(json.dumps(POBYT)); d["trips"].append({"id": "t2", "name": "Chur", "cur": "EUR", "at": 2, "mies": 1, "ppl": ["me", "o"], "settle": [], "costs": []})
+    odp = {"km": int(st[0]["do"]), "jazdy": st[:1], "postoj": {**CEL, "km": st[0]["do"], "at": 1805300000000}}; pytania = []
+    c, q = bl_telefon(d); q.add_init_script("if(!localStorage['paliwo.auto'])localStorage['paliwo.auto']=JSON.stringify({n:'Testowe',km:%d,roz:%d,pleos:{marka:'kia',id:'i',secret:'s',vin:'V1'}})" % (int(st[0]["od"]), int(st[0]["od"])))
+    def auto(r): pytania.append(json.loads(r.request.post_data)); r.fulfill(json={"auta": [], "vin": "V1", "at": 1805300000000, **odp}, headers={"Access-Control-Allow-Origin": "*"})
+    c.route("**/functions/v1/paliwo-pleos", auto)
+    c.route("**/photon.komoot.io/reverse**", lambda r: r.fulfill(json={"features": [{"properties": {"street": "Testowa", "housenumber": "<3>", "city": "Laax" if "46.81" in r.request.url else "Vaduz"}}]}, headers={"Access-Control-Allow-Origin": "*"}))
+    a = lambda: q.evaluate("JSON.parse(localStorage['paliwo.auto'])"); z = lambda: q.evaluate("JSON.parse(localStorage['paliwo.jazdy'])"); tx = lambda s="#dlg": q.inner_text(s).replace("\u00a0", " ")
+    pyt = lambda: (q.evaluate("(()=>{const x=JSON.parse(localStorage['paliwo.auto']);x.pytane=0;localStorage['paliwo.auto']=JSON.stringify(x)})()"), q.evaluate("location.hash=''"), q.reload(), q.wait_for_timeout(300))
+    q.goto(B); q.wait_for_selector("#gdzauto:has-text('Testowa <3>, Laax')"); assert "destination=46.81,9.26" in q.get_attribute("#gdzauto", "href") and "Jazdy do sprawdzenia: 1" in tx("#au0"); boki(q, "gdzie auto"); assert pytania[0]["jazdy"] == {"od": 0, "km": 0}
+    odp.update(km=int(st[-1]["do"]), jazdy=st, postoj={**DOM, "km": st[-1]["do"], "at": 1805350000000}); pyt(); q.wait_for_selector("#gdzauto:has-text('Vaduz')"); assert len(z()["j"]) == 3 and pytania[-1]["jazdy"]["km"] == st[0]["do"]; q.screenshot(path="/tmp/j-start.png")
+    # tam i powrót razem
+    q.click("#au0"); q.wait_for_selector("[data-j]"); assert not q.is_visible("#jdod") and not q.query_selector("#jtak"); q.click(f"[data-j='{st[0]['s']}']"); assert "14,5 km" in tx("#jdod"); q.click(".jpow"); assert "29 km" in tx("#jdod"); boki(q, "jazdy lista"); q.screenshot(path="/tmp/j-lista.png")
+    q.click("#jdod"); assert q.input_value("#fk") == "29" and "ktoś siedział" in tx() and q.input_value("#cd") == "2027-03-10" and q.is_visible("#gd"); q.select_option("#gd", "t1"); assert q.input_value("#fk") == "29"
+    q.fill("#cw", "Laax"); q.keyboard.press("Tab"); q.fill("#fl", "6,4"); q.click("#rp [data-y=p]"); q.click("#fb"); q.fill("#fp", "1,5"); q.click("#cq [data-p=o]"); q.click("#dlg .acts .pri"); q.wait_for_selector("#dlg", state="hidden")
+    k = S_(q)["trips"][0]["costs"][-1]; assert k["fu"]["km"] == 29 and [j.get("st") for j in z()["j"]] == [1, 1, None] and z()["tr"][0]["n"] == "Laax" and len(z()["tr"][0]["nogi"]) == 2 and abs(a()["roz"] - (int(st[0]["od"]) + 29)) < .01
+    # pominięcie, Cofnij, przywrócenie z „Ostatnio załatwione”
+    q.wait_for_timeout(300); q.click("#au0"); q.click("[data-j]"); q.click("#jpom"); assert "Nie ma jazd" in tx() and z()["tr"][-1].get("pr") == 1; q.click("#toast button"); assert len(z()["tr"]) == 1 and q.is_visible("[data-j]")
+    q.click("[data-j]"); q.click("#jpom"); klik = lambda s: q.evaluate("s=>document.querySelector(s).click()", s); klik("#jzal summary"); klik("[data-pr]"); assert q.is_visible("[data-j]"); q.click("[data-j]"); q.click("#jpom"); q.click("#cx"); assert not q.query_selector("#au0"), (tx("#au0"), a(), [(j["km"], j.get("st")) for j in z()["j"]])
+    # nowe jazdy: znana trasa jest pewna, dojazd bez pasażera zwykle pomijany, reszta do wyboru
+    odp.update(km=int(nw[3]["do"]), jazdy=nw[:4], postoj={**CEL, "km": nw[3]["do"], "at": 1805360000000}); pyt(); odp.update(km=int(nw[4]["do"]), jazdy=nw, postoj={**DOM, "km": nw[4]["do"], "at": 1805364000000}); pyt()
+    q.wait_for_selector("#au0:has-text('Laax?')"); assert "Jazdy do sprawdzenia: 5" in tx("#au0"); q.screenshot(path="/tmp/j-start2.png"); q.click("#au0"); q.wait_for_selector("#jtak"); t = tx()
+    assert all(s in t for s in ["Laax?", "29,2 km", "to samo", "Te trasy zwykle pomijasz", "Pozostałe", "ktoś jechał, otwierano też tylne drzwi"]), t; assert "zgodne w 9" in t or "zgodne w 100" in t, t; boki(q, "jazdy podpowiedź"); q.screenshot(path="/tmp/j-podp.png"); q.evaluate("document.querySelector('#dlg').scrollTop=9999"); q.screenshot(path="/tmp/j-podp2.png")
+    klik("#jpry"); assert "Te trasy" not in tx(); klik("#jtak"); assert q.input_value("#cw") == "Laax" and q.input_value("#fk") == "29,2" and q.input_value("#fl") == "6,4" and "Zwykle na tej trasie" in tx("#fls") and q.eval_on_selector("#gd", "e=>e.value") == "t1"
+    assert q.eval_on_selector_all("#cq [aria-pressed=true]", "l=>l.map(e=>e.dataset.p)") == ["o"]; boki(q, "przejazd z podpowiedzi"); q.screenshot(path="/tmp/j-przejazd.png")
+    q.wait_for_function("document.querySelector('#ca').value!=''")
+    if not q.is_visible("#fp"): q.click("#fb")
+    q.fill("#fp", "1,5"); q.click("#dlg .acts .pri"); q.wait_for_selector("#dlg", state="hidden"); k = S_(q)["trips"][0]["costs"][-1]; assert k["w"] == "Laax" and k["fu"]["l"] == 6.4 and z()["tr"][0]["prz"][-1]["pot"] == 1
+    # usunięty przejazd oddaje jazdy, „Cofnij” je zabiera
+    q.evaluate("location.hash='#t1'"); q.wait_for_selector("#mm"); q.wait_for_timeout(400); q.click(f"[data-c='{k['id']}']"); q.click("#dl"); assert len([j for j in z()["j"] if not j.get("st")]) == 4; q.click("#toast button"); assert len([j for j in z()["j"] if not j.get("st")]) == 2
+    # to coś innego: trafia na listę i nie wraca
+    q.evaluate("(()=>{const x=JSON.parse(localStorage['paliwo.v1']);x.trips[0].costs=x.trips[0].costs.filter(c=>c.id!='%s');localStorage['paliwo.v1']=JSON.stringify(x);const z=JSON.parse(localStorage['paliwo.jazdy']);z.j.forEach(j=>{if(j.id=='%s')j.st=0});localStorage['paliwo.jazdy']=JSON.stringify(z)})()" % (k["id"], k["id"])); q.reload(); q.wait_for_selector("#mm"); q.click("#au0"); q.click("#jnie"); assert not q.query_selector("#jtak") and "29,2 km" in tx("#jdod")
+    q.click("#jrok"); assert "Laax" in tx() and "%" in tx(); boki(q, "rok"); q.wait_for_timeout(300); q.screenshot(path="/tmp/j-rok.png"); q.click("#jkas"); assert len(z()["j"]) == 1 and not z()["tr"]; q.click("#toast button"); assert len(z()["j"]) == 8
+    q.evaluate("location.hash=''"); q.wait_for_selector("#moje"); q.click("#moje"); q.wait_for_selector("#aujaz"); boki(q, "auto z jazdami"); q.wait_for_timeout(300); q.screenshot(path="/tmp/j-auto.png", full_page=False); c.close()
+    for w in (320,):
+        c, q = bl_telefon(d); q.set_viewport_size({"width": w, "height": 640}); q.add_init_script("localStorage['paliwo.auto']=JSON.stringify({n:'Testowe',km:%d,roz:%d});localStorage['paliwo.jazdy']=JSON.stringify({j:%s,tr:[],p:[]})" % (int(nw[-1]["do"]), int(nw[0]["od"]), json.dumps(nw)))
+        q.goto(B); q.click("#au0"); q.click("[data-j]"); boki(q, "jazdy wąsko"); q.screenshot(path="/tmp/j-wasko.png"); q.click("#jrok"); boki(q, "rok wąsko"); c.close()
+
+for f in [znaki, start, skrot, powtorka_trasy, zapis_widac, okno_zjezdza, rozlicz_miesiac, ceny_bez_sieci, paliwo_miesiace, pasek_miesiecy, skad_kwota, przesuniecie, final_rozliczenia, cele_w_rzedzie, ustawienia_zwiniete, paragon_na_gorze, zwarty, podwojny_wpis, dane_do_przelewu, podsumowanie_pobytu, auto_licznik, krotkie_w_pobycie, do_dokonczenia, jazdy_z_auta]:
     f(); print(" ", f.__name__, "ok")

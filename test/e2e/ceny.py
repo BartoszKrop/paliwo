@@ -9,7 +9,7 @@ def ceny_trasy(c,st):
     c.route("https://api.e-control.at/**",stac)
     c.route("https://geocoding-api.open-meteo.com/**",lambda r:r.fulfill(json={"results":[{"name":"Feldkirch","country_code":"AT","admin1":"Vorarlberg","latitude":47.23,"longitude":9.6},{"name":"Feldkirchen <i>","country_code":"DE","admin1":"Bayern","latitude":48.1,"longitude":11.7}]},headers={"access-control-allow-origin":"*"}))
 if "ceny_tylko" not in globals():
-    st={}; c3,z=telefon(viewport={"width":320,"height":640},service_workers="block",timezone_id="Europe/Berlin"); ceny_trasy(c3,st); c3.route("**/ceny.json",lambda r:r.fulfill(path="/home/claude/paliwo/ceny.json") if not st["zepsute"] else r.abort()); z.set_default_timeout(6000)
+    st={}; c3,z=telefon(viewport={"width":320,"height":640},service_workers="block",timezone_id="Europe/Berlin"); ceny_trasy(c3,st); c3.route("**/ceny.json",lambda r:r.fulfill(path=__file__.replace("ekrany.py","ceny-test.json")) if not st["zepsute"] else r.abort()); z.set_default_timeout(6000)
     c3.route("**/api.frankfurter.dev/**",lambda r:r.fulfill(json={"rates":{"CHF":0.95,"EUR":1.05}}))
     c3.clock.set_fixed_time(datetime.datetime(2027,3,18,10,0)); z.goto(B); tx=lambda s:z.inner_text(s).replace("\u00a0"," ")
     # pierwszy raz: bez paliwa nic się nie ładuje; wybór i miejsce zostają zapamiętane
@@ -30,7 +30,7 @@ if "ceny_tylko" not in globals():
     z.mouse.click(160,3); assert z.evaluate("document.querySelector('#dlg').open"),"okno z wpisem zamknęło się od stuknięcia obok"
     z.fill("#cqi",""); z.click("dialog .pri"); k=z.evaluate("JSON.parse(localStorage['paliwo.v1']).trips[0].costs[0]"); assert k["fu"]["p"]==1.617 and k["cu"]=="EUR" and k["fr"]==0.95 and len(k["sp"])==2,k
     # samo obejrzenie cen niczego nie zmienia; średnia kraju też działa; cena starsza niż 10 dni jest opisana
-    z.click("#ar"); z.click("#ct button"); assert z.input_value("#ca")=="5,59" and "ostatnia cena, z dzisiaj" in tx("#ps0"); z.click("#fc"); z.wait_for_selector(".pylon"); z.keyboard.press("Escape"); assert z.input_value("#ca")=="5,59" and z.input_value("#fp")=="1,617" and "sprzed" not in tx("dialog"); z.click("#fc"); z.click("[data-u='1.541']"); assert z.input_value("#fp")=="1,541" and "Czechy" in tx("#ps0")
+    z.click("#ar"); z.click("#ct button"); z.fill("#fl","7,2"); assert z.input_value("#ca")=="5,59" and "ostatnia cena, z dzisiaj" in tx("#ps0"); z.click("#fc"); z.wait_for_selector(".pylon"); z.keyboard.press("Escape"); assert z.input_value("#ca")=="5,59" and z.input_value("#fp")=="1,617" and "sprzed" not in tx("dialog"); z.click("#fc"); z.click("[data-u='1.541']"); assert z.input_value("#fp")=="1,541" and "Czechy" in tx("#ps0")
     # Liechtenstein i Szwajcaria zaraz po Austrii, w CHF z przeliczeniem; „Użyj” bierze cenę razem z walutą
     z.click("#fc"); z.wait_for_function("document.querySelector('#pk')?.textContent.includes('czyli')"); x=[y.split("\n")[0] for y in z.locator("#pk .kraj .m").all_inner_texts()[:4]]; assert x==["Austria","Liechtenstein","Szwajcaria","Niemcy"] and "w CHF, czyli 1,87 €" in tx("#pk") and "FL" in tx("#pk") and "1,780 CHF za litr" in tx("#pk") and "Stacje w Szwajcarii" in tx("#dlg2"),(x,tx("#pk"))
     assert z.locator(".zrodla a[href='https://openvan.camp/'][rel='noopener noreferrer']").count()==1 and "CC BY 4.0" in tx(".zrodla") and "OpenStreetMap" in tx(".zrodla"); boki(z,"kraje 320"); z.click("[data-u='1.78']"); assert z.input_value("#fp")=="1,78" and z.input_value("#cc")=="CHF" and z.input_value("#ca")=="6,15"; z.click("#cx")

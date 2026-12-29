@@ -574,3 +574,36 @@ a.btn.auznajdz{color:var(--tekst);display:flex;align-items:center;justify-conten
 #wd{margin-bottom:18px}
 .postoj .wyjn{font-weight:700;color:var(--tablica)}
 #pozniej{width:100%;margin:0 0 10px}
+/* jazdy z auta: podpowiedź na asfalcie, żółta linia to ta jazda, szara zwykła droga */
+.japlan{background:var(--asfalt);color:var(--bialy);border-radius:14px;padding:14px 14px 12px;margin:4px 0 8px}
+.japlan small{font-size:var(--f13);color:#C9D1D4}
+.tresc .japlan h3,.japlan h3{margin:2px 0 0;font-size:var(--f30);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.japlan p{font-weight:600}
+.jrys{display:block;width:100%;max-width:420px;margin:10px auto 2px}
+.jrys path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.jrys .stara{stroke:#6B767C;stroke-width:11}.jrys .ta{stroke:var(--zolty);stroke-width:4}
+.jrys circle{fill:var(--bialy)}.jrys rect{fill:var(--tablica);stroke:var(--bialy);stroke-width:1.5}.jrys .p{stroke:var(--bialy);stroke-width:2.4}
+.japlan .leg{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:var(--f13);font-weight:500;color:#C9D1D4}
+.leg b,.leg i{width:18px;height:4px;border-radius:2px;background:var(--zolty)}.leg i{height:8px;margin-left:10px;background:#6B767C}
+.jkarta .panel{margin-bottom:0}.jkarta .audl>div:last-child{border-bottom:0}
+.jacts{margin-bottom:6px}
+.jh{margin:20px 0 8px;font-size:var(--f17);font-weight:800}
+.jdzien{font-weight:700;color:var(--szary);margin:10px 0 6px}
+.jaz{flex-wrap:nowrap;min-height:54px}
+.jaz .pt{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid var(--szary);background:var(--bialy)}
+.jaz[aria-pressed=true] .pt{border-color:var(--tablica);background:var(--tablica) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
+.jaz .v{flex:none;font-weight:800;font-variant-numeric:tabular-nums}
+.row>.jmini{flex:none;width:64px;height:34px;margin:0}.jmini path{fill:none;stroke:var(--slup);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.jaz[aria-pressed=true] .jmini path{stroke:var(--tablica)}
+.jpow{display:block;margin:-2px 0 6px 36px}
+.jrokb{width:100%;margin:16px 0 8px}
+.aujazdy{width:100%;margin-top:12px}
+.jmies{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:150px;margin-top:6px}
+.jmies div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;height:100%}
+.jmies i{width:100%;background:var(--zolty);border-radius:3px 3px 0 0;flex:0 1 auto}
+.jmies span{font-size:.62rem;color:#C9D1D4;padding-top:4px;white-space:nowrap}.jmies em{font-style:normal;font-size:.62rem;font-weight:700;padding-bottom:2px;white-space:nowrap}
+.jinfo,.aupuste,.zauta{font-size:var(--f13);color:var(--szary)}.jinfo{margin-top:16px}.aupuste{padding:10px 0}.zauta{margin:-2px 0 8px;font-weight:600}
+/* gdzie stoi auto: cała tablica prowadzi do niego */
+a.tablica.gdzieauto{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;color:var(--tekst);text-decoration:none}
+.gzt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.gdzieauto>svg{flex:none;width:30px;height:30px;color:var(--tablica)}
+@media (max-width:22.4rem){.row>.jmini{display:none}}

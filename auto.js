@@ -1,6 +1,7 @@
 /* Twoje auto: profil i stan licznika (localStorage „paliwo.auto”, tylko ten telefon, bez kopii i bazy, bo jest tu klucz).
    doPrzypisania() = kilometry przejechane, a jeszcze nigdzie nie wpisane; pobierzLicznik() pyta Pleos przez funkcję paliwo-pleos. */
 import { t as _ } from "./jezyk.js";
+import { przyjmij, ostatnia, zwolnij, zajmij } from "./jazdy.js";
 
 const KEY = "paliwo.auto", FUNKCJA = "https://njlchhakwujlnazihoxh.supabase.co/functions/v1/paliwo-pleos";
 const CO_ILE = 15 * 6e4;
@@ -26,9 +27,9 @@ export const oddane = (a, id) => {
   return n > 0 && a.roz >= 0 ? { ...a, roz: Math.max(0, a.roz - n), wpisy } : a;
 };
 export const licznik = (km, reszta = {}) => zapiszProfil({ ...zLicznikiem(profil(), Math.floor(km)), at: Date.now(), ...reszta });
-export const przypisz = (km, id) => { const a = profil(); if (a?.roz >= 0) zapiszProfil(przypisane(a, km, id)); };
+export const przypisz = (km, id) => { const a = profil(); if (a?.roz >= 0) zapiszProfil(przypisane(a, km, id)); if (id) zajmij(id); };
 /* zwraca oddane kilometry, żeby „Cofnij” mogło je znów przypisać */
-export const oddaj = id => { const a = profil(), n = a?.wpisy?.[id] || 0; if (n) zapiszProfil(oddane(a, id)); return n; };
+export const oddaj = id => { const a = profil(), n = a?.wpisy?.[id] || 0; if (n) zapiszProfil(oddane(a, id)); zwolnij(id); return n; };
 
 const BLEDY = () => ({
   klucz: _("Klucz nie działa, sprawdź markę, Client ID i Client Secret"),
@@ -40,33 +41,36 @@ const BLEDY = () => ({
 export async function pytajAuto(klucz) {
   let r, x;
   try {
-    r = await fetch(FUNKCJA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(klucz), signal: AbortSignal.timeout(25000) });
+    r = await fetch(FUNKCJA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(klucz), signal: AbortSignal.timeout(45000) });
     x = await r.json();
   } catch { throw new Error(_("Nie udało się połączyć z autem")); }
   if (!r.ok) throw new Error(BLEDY()[x.blad] || _("Nie udało się połączyć z autem"));
   return x;
 }
+/* licznik i jazdy, które auto przysłało; true, gdy jest coś nowego */
+const przyjete = (a, x, reszta) => {
+  licznik(x.km, { ...(x.at ? { at: x.at } : {}), ...(x.postoj ? { stoi: x.postoj } : {}), ...reszta });
+  return !!przyjmij(x, doPrzypisania(profil()), profil().km) || x.km !== a.km;
+};
 /* w tle: najwyżej raz na kwadrans; true, gdy licznik się zmienił */
 export async function pobierzLicznik() {
   const a = profil();
   if (!a?.pleos || Date.now() - (a.pytane || 0) < CO_ILE) return false;
   zapiszProfil({ pytane: Date.now() });
   try {
-    const x = await pytajAuto(a.pleos);
+    const x = await pytajAuto({ ...a.pleos, auta: undefined, jazdy: ostatnia() });
     /* w międzyczasie mogli odłączyć auto */
     if (profil()?.pleos?.id !== a.pleos.id) return false;
-    licznik(x.km, x.at ? { at: x.at } : {});
-    return x.km !== a.km;
+    return przyjete(a, x);
   } catch { return false; }
 }
 /* na prośbę: wszystko, co auto podaje; zostaje w telefonie, także położenie. true, gdy licznik się zmienił */
 export async function pobierzWszystko() {
   const a = profil();
   zapiszProfil({ daneO: Date.now(), pytane: Date.now() });
-  const x = await pytajAuto({ ...a.pleos, wszystko: true });
+  const x = await pytajAuto({ ...a.pleos, auta: undefined, wszystko: true, jazdy: ostatnia() });
   if (profil()?.pleos?.id !== a.pleos.id) return false;
-  licznik(x.km, { ...(x.at ? { at: x.at } : {}), ...(x.dane ? { dane: x.dane } : {}) });
-  return x.km !== a.km;
+  return przyjete(a, x, x.dane ? { dane: x.dane } : {});
 }
 /* { a: { b: 1 }, c: [2] } → [["a.b", 1], ["c.1", 2]] */
 export function splaszcz(x, sciezka = "") {

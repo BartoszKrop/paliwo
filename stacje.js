@@ -62,6 +62,12 @@ export function dokladnie(q) {
   nomKolej = w.catch(() => {}).then(() => new Promise(r => setTimeout(r, 1100)));
   return w;
 }
+/* ulica z numerem (albo nazwa miejsca) i miejscowość przy punkcie (Photon); "" gdy nie wiadomo */
+export async function adres({ lat, lng }) {
+  const p = (((await get(`https://photon.komoot.io/reverse?lat=${(+lat).toFixed(5)}&lon=${(+lng).toFixed(5)}&limit=1`)).features || [])[0] || {}).properties || {},
+    ul = p.street ? [p.street, p.housenumber].filter(Boolean).join(" ") : p.name || "";
+  return [ul, p.city || p.town || p.village || p.district || ""].filter((x, i, l) => x && l.indexOf(x) === i).join(", ").slice(0, 80);
+}
 /* nazwa miejscowości przy punkcie (Photon); "" gdy nie wiadomo */
 export async function najblizsze(lat, lng) {
   const p = (((await get(`https://photon.komoot.io/reverse?lat=${(+lat).toFixed(3)}&lon=${(+lng).toFixed(3)}&limit=1`)).features || [])[0] || {}).properties || {};

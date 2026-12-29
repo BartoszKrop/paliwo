@@ -18,6 +18,8 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | „Do dokończenia”: przejazdy, którym czegoś brakuje | `ekrany/szkice.js` |
 | ustawienia, język, kod do bazy, kopia | `ekrany/dane.js` |
 | Twoje auto: profil, licznik, kilometry do przypisania | dane `auto.js`, ekrany `ekrany/auto.js`, dane z auta i „Znajdź auto” `ekrany/dane-auta.js`; funkcja `tools/paliwo-pleos` |
+| jazdy z auta: lista, podpowiedzi, podsumowanie roku | `ekrany/jazdy.js`; historia i nauka `jazdy.js`; rozpoznawanie tras i spalanie `trasy.js` (czyste funkcje); skrót po stronie serwera `tools/paliwo-pleos/skrot.js` |
+| gdzie stoi auto (tablica na starcie, adres) | `gdzieAuto`, `opiszMiejsce` w `ekrany/dane-auta.js` |
 | wysyłanie | okno `ekrany/wyslij.js`, obraz i tekst `paragon.js` |
 | lista cen bez mapy, otwieranie mapy | `ekrany/ceny.js` |
 | liczenie długów i miesięcy | `calc.js` (czyste funkcje), `pobyt.js` |
@@ -47,15 +49,16 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Pobyt** to wyjazd z `mies: 1`; `wMiesiacu(t, m)` daje kopię zawężoną do miesiąca, tylko do czytania. Długi zawsze z `przelewy(t)`. Przejazd to wydatek z `fu: { km, l, p, r }`, `km` już podwojone, gdy `r: 1`.
 
 - **Kilometry z auta** nic nie przypisuje się samo. `wpisy` w `paliwo.auto` pamięta, ile km wziął który przejazd; usunięcie je oddaje. Przejazd spoza okna auta pyta, czy odjąć.
+- **Jazdy z auta** (`paliwo.jazdy` = `{ j, tr, p }`): serwer zamienia próbki co sekundę na opis z odciskiem trasy (kierunek co 100 m, `z`). `podobienstwo()` porównuje odciski, `noga()` sprawdza jeszcze miejsce parkowania: inne miejsce odrzuca trasę, to samo pozwala poznać cel inną drogą. Miejsce znamy tylko z ostatniego postoju przed pytaniem, dlatego łączy się z jazdą po stanie licznika. Trasa uczy się z zapisanego przejazdu; nazwa, spalanie i skład idą na żywo z `S.trips` (`zywe()`). `st`: brak = czeka, 1 dodana, 2 pominięta, 3 sprzed listy. Progi sprawdzone na udawanych jazdach (`test/jazda-proba.mjs`), po zmianie puść `test/jazdy.test.mjs`.
 - **Krótki wyjazd w pobycie** leży w nim: `t.wyc = [{ id, n, od, do, ppl }]`, a wpis ma etykietę `c.tr`. Wpis jest zapisany raz i rozliczany raz, w miesiącu pobytu; ekran `#pobyt/krótki` to kopia z `wWyjezdzie()`, tylko do czytania. Krótki bez pobytu to zwykły wyjazd. Wyjazdów z Mountained nie dołączamy. Etykieta sama się nie zaznacza.
 
 - **Szkic** to przejazd bez kilometrów, spalania, ceny albo osób. Nie jest wydatkiem i nie wchodzi do sald; gotowy przejazd dostaje jego `id`, razem z kilometrami z licznika.
 
 ## Dane i usługi
-- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.moje` własne ceny · `.szkice` niedokończone przejazdy (tylko ten telefon) · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.jazdy` historia jazd, trasy i miejsca parkowania (tylko ten telefon) · `.moje` własne ceny · `.szkice` niedokończone przejazdy (tylko ten telefon) · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
-- Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie w tle najwyżej raz na 15 minut; `wszystko: true` (okno auta) oddaje komplet danych, z położeniem, tylko do telefonu.
+- Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie w tle najwyżej raz na 15 minut; `wszystko: true` (okno auta) oddaje komplet danych, z położeniem, tylko do telefonu; `jazdy: { od, km }` oddaje nowe jazdy (najwyżej tydzień) i miejsce postoju. Funkcja ma dwa pliki, wgrywaj oba. Adres postoju daje Photon, raz na nowe miejsce.
 - DO SPRAWDZENIA, zanim ktoś poza właścicielem podłączy auto: regulamin Pleos (wersja Hyundai/Genesis, pkt 9.2) zabrania udostępniania kluczy i działania w imieniu innych bez osobnej umowy, a klucze przechodzą przez `paliwo-pleos`. Regulaminu dla Kii nie sprawdzono. Kontakt z regulaminu: data-services.support@hyundai-europe.com.
 - Mountained: osobny Supabase, `shared_trips`; zmieniamy tylko `data.costs` i `data.settle`.
 - `ceny.json`: średnie krajów, odświeża Actions na `main`. Gałąź `dane`: kafelki stacji z `tools/stacje.py`, zawsze jeden commit nadpisywany siłą; nie scalać jej.

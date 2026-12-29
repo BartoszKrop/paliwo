@@ -1,5 +1,6 @@
 /* Wspólne części okna wydatku i przejazdu: kwota z kursem (ekran, kwoty, rate), wybór osób (grupa, wybor), ostatnie składy, zapiszKoszt(). */
 import { przypisz, oddaj, doPrzypisania, profil } from "../auto.js";
+import { czekaja, dodane, pasujace } from "../jazdy.js";
 import { CUR, num, r2 } from "../calc.js";
 import { t as _ } from "../jezyk.js";
 import { dzien, nowsze, jazda, kogo, wybrany, kolejno, nowyWpis } from "../pobyt.js";
@@ -129,7 +130,13 @@ export function zapiszKoszt(t, o, po, toSamo) {
 export function zapytajOLicznik(t, o) {
   const n = Math.min(Math.round(o.fu.km), doPrzypisania(profil()));
   if (n > 0) komunikat(_("Jazda Twoim autem? W liczniku czeka {km} km", { km: lb(doPrzypisania(profil()), 0) }), _("Odejmij {km} km", { km: lb(n, 0) }),
-    () => { przypisz(n, o.id); render(); }, () => !!T(t.id)?.costs.some(c => c.id === o.id) && doPrzypisania(profil()) >= n);
+    () => {
+      przypisz(n, o.id);
+      /* ta jazda jest też na liście z auta: nie pytaj o nią drugi raz i naucz się trasy */
+      const l = pasujace(czekaja(), o.fu.km, o.dt);
+      if (l.length) dodane(l, { id: o.id, t: t.id, w: o.w, l: o.fu.l });
+      render();
+    }, () => !!T(t.id)?.costs.some(c => c.id === o.id) && doPrzypisania(profil()) >= n);
 }
 function dopisz(t, o) {
   const x = T(t.id), i = x.costs.findIndex(c => c.id === o.id);

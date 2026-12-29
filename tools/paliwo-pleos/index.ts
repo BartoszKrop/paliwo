@@ -16,11 +16,11 @@ Deno.serve(async req => {
   const odp = (status: number, x: unknown) => new Response(JSON.stringify(x), { status, headers: h });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (req.method !== "POST") return odp(405, { blad: "metoda" });
-  let marka = "", id = "", secret = "", vin = "", wszystko = false, historia: { od: number; km: number } | null = null;
+  let marka = "", id = "", secret = "", vin = "", wszystko = false, historia: { od: number; km: number; do: number } | null = null;
   try {
     const x = JSON.parse((await req.text()).slice(0, 2000));
     marka = String(x.marka); id = String(x.id); secret = String(x.secret); vin = String(x.vin ?? ""); wszystko = x.wszystko === true;
-    if (x.jazdy) historia = { od: Number(x.jazdy.od) || 0, km: Number(x.jazdy.km) || 0 };
+    if (x.jazdy) historia = { od: Number(x.jazdy.od) || 0, km: Number(x.jazdy.km) || 0, do: Number(x.jazdy.do) || 0 };
   } catch { return odp(400, { blad: "klucz" }); }
   if (!["kia", "hyundai", "genesis"].includes(marka) || !id || !secret) return odp(400, { blad: "klucz" });
 
@@ -51,25 +51,32 @@ Deno.serve(async req => {
     if (!(km > 0)) return odp(404, { blad: "licznik" });
     const dzien = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", ""), teraz = Date.now(), DZIEN = 864e5;
     /* historia: od ostatniej znanej jazdy, najwyżej tydzień; gdy licznik stoi tam, gdzie ona się skończyła, nic nowego nie ma */
-    const noweJazdy = historia !== null && Math.abs(km - historia.km) > 0.15;
+    const noweJazdy = historia !== null && !historia.do && Math.abs(km - historia.km) > 0.15;
     let odKiedy = Math.min(teraz - DZIEN, noweJazdy ? Math.max(historia!.od, teraz - 6 * DZIEN) : teraz);
+    let doKiedy = teraz;
+    /* starsze jazdy, tydzień na raz: telefon sam cofa się tydzień po tygodniu */
+    const starsze = historia !== null && historia.do > 0 && historia.do <= teraz;
+    if (starsze) { doKiedy = historia!.do; odKiedy = Math.max(historia!.od, doKiedy - 6 * DZIEN); }
     const wez = async (n: string, od?: number): Promise<{ data?: unknown; brak?: string; kod?: number }> => {
       try {
-        const r = await fetch(`${API}/vehicles/${encodeURIComponent(auto.vin)}/${n}${od ? `?startDate=${dzien(od)}&endDate=${dzien(teraz)}&zoneId=UTC` : ""}`,
+        const r = await fetch(`${API}/vehicles/${encodeURIComponent(auto.vin)}/${n}${od ? `?startDate=${dzien(od)}&endDate=${dzien(doKiedy)}&zoneId=UTC` : ""}`,
           { headers: naglowki, redirect: "error", signal: AbortSignal.timeout(20000) });
         const x = await r.json().catch(() => null);
         return r.ok && x?.data ? { data: x.data } : { brak: String(x?.error?.code ?? r.status).slice(0, 12), kod: r.status };
       } catch { return { brak: "czas" }; }
     };
-    const HISTORIA = ["driving/data", "status/data", "powertrains/data", "speed"], stany = [...(wszystko ? ["powertrains", "status", "batteries"] : []), ...(wszystko || historia ? ["locations"] : [])];
+    const HISTORIA = ["driving/data", "status/data", "powertrains/data", "speed"], stany = [...(wszystko ? ["powertrains", "status", "batteries"] : []), ...(wszystko || (historia && !starsze) ? ["locations"] : [])];
     const w: Record<string, { data?: unknown; brak?: string; kod?: number }> = {};
-    const [pierwsza] = await Promise.all([noweJazdy || wszystko ? wez(HISTORIA[0], odKiedy) : null, ...stany.map(async n => { w[n] = await wez(n); })]);
+    const [pierwsza] = await Promise.all([noweJazdy || starsze || wszystko ? wez(HISTORIA[0], odKiedy) : null, ...stany.map(async n => { w[n] = await wez(n); })]);
     if (pierwsza) {
       w[HISTORIA[0]] = pierwsza;
       /* najdłuższy zakres nie jest opisany: gdy tydzień nie przejdzie, wystarczą dwa dni */
-      if (pierwsza.kod && pierwsza.brak !== "4045" && [400, 422].includes(pierwsza.kod) && odKiedy < teraz - DZIEN) { odKiedy = teraz - DZIEN; w[HISTORIA[0]] = await wez(HISTORIA[0], odKiedy); }
+      if (pierwsza.kod && pierwsza.brak !== "4045" && [400, 422].includes(pierwsza.kod) && odKiedy < doKiedy - DZIEN) { odKiedy = doKiedy - DZIEN; w[HISTORIA[0]] = await wez(HISTORIA[0], odKiedy); }
       if (w[HISTORIA[0]].data || wszystko) await Promise.all(HISTORIA.slice(1).map(async n => { w[n] = await wez(n, odKiedy); }));
     }
+    /* „nic starszego nie ma” tylko wtedy, gdy auto tak powiedziało, a nie gdy zawiodła sieć albo limit */
+    const pusto = w[HISTORIA[0]];
+    if (starsze && !pusto.data && (!pusto.kod || pusto.kod === 429 || pusto.kod >= 500)) throw pusto.kod ?? 504;
     const m = w.locations?.data as { location?: { latitude?: unknown; longitude?: unknown }; timestamp?: string } | undefined, sz = m?.location?.latitude, dl = m?.location?.longitude,
       /* miejsce parkowania: tylko przy zgaszonym silniku i z tej samej chwili co licznik */
       postoj = historia && d?.ignition?.status === "off" && typeof sz === "number" && typeof dl === "number" && (sz || dl)
@@ -77,7 +84,7 @@ Deno.serve(async req => {
     const dane = wszystko ? { driving: skroc(d), ...Object.fromEntries(["powertrains", "locations", "status", "batteries", ...HISTORIA].map(n => [n, w[n]?.data ? skroc(w[n].data) : { brak: w[n]?.brak ?? "brak" }])) } : undefined;
     return odp(200, {
       auta, vin: auto.vin, km: Math.floor(km), at: Date.parse(d.timestamp) || null, dane, postoj,
-      jazdy: historia ? jazdy(Object.fromEntries(HISTORIA.map(n => [n, w[n]?.data]))) : undefined
+      jazdy: historia ? jazdy(Object.fromEntries(HISTORIA.map(n => [n, w[n]?.data]))) : undefined, odkad: starsze ? odKiedy : undefined
     });
   } catch (e) {
     if (e === 429) return odp(429, { blad: "limit" });

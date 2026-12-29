@@ -36,6 +36,8 @@ Rogi: tablice 14 px z białą obwódką 3 px odsuniętą 4 px, tarcze 6, przycis
 
 **Jazdy.** Najpierw jedna podpowiedź na asfalcie: cel ze znakiem zapytania, jednym zdaniem jak pewna, kształt drogi (żółta ta jazda, szara zwykła) i pod spodem fakty: zakręty, miejsce, czas, spalanie, kto obok. „Tak, dodaj” wypełnia okno przejazdu, nic nie zapisuje się samo. Niżej inne rozpoznane, zwykle pomijane i reszta z polami do zaznaczenia. Gdy jest podpowiedź, dolny przycisk nie jest żółty.
 
+**Wszystkie jazdy.** Rok na asfalcie, cele, potem każda jazda dzień po dniu z małym kształtem; dotknięcie otwiera jedną jazdę z dużym kształtem, faktami i polem „To było tu”.
+
 **Gdzie stoi auto.** Biała tablica na górze startu: cel albo adres i godzina danych; cała prowadzi do auta pieszo w Google Maps.
 
 **Wyjazd.** Tablica na pełną szerokość aż pod pasek stanu: wstecz, wyślij, edytuj, nazwa, tarcze, kwota 56 px (mniejsza, gdy długa). Pod nią przelewy z „Oddane”, między innymi osobami osobno (tarcza, strzałka, tarcza); „Bilans osób” i oddane zwinięte. Potem „Wydatki” z sumą i droga: znak, nazwa, kto zapłacił i na kogo pełnymi słowami, kwota.

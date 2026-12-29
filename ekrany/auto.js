@@ -9,7 +9,8 @@ import { okno, esc, wn, lb, inp, $, dlg, toast, dzienZ } from "../ui.js";
 import { IK } from "../znaki.js";
 import { widokAuta, opiszMiejsce, gdzieAuto, znajdzAuto, surowe, zapytajAuto } from "./dane-auta.js";
 import { backupForm } from "./dane.js";
-import { kartaJazd, oknoJazd, rokForm } from "./jazdy.js";
+import { rokForm, polaczStare } from "./historia-jazd.js";
+import { kartaJazd, oknoJazd } from "./jazdy.js";
 import { rideForm } from "./przejazd.js";
 import { render } from "./widok.js";
 
@@ -145,4 +146,4 @@ export function podlaczAuta() {
   };
 }
 /* przy starcie i po powrocie do aplikacji */
-export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => { if (zmiana) render(); return opiszMiejsce(); }).then(nowy => nowy && render());
+export const sprawdzLicznik = () => pobierzLicznik().then(zmiana => { if (zmiana) { polaczStare(); render(); } return opiszMiejsce(); }).then(nowy => nowy && render());

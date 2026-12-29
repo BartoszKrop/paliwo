@@ -7,7 +7,13 @@ const KEY = "paliwo.jazdy", DZIEN = 864e5;
 const r1 = x => Math.round(x * 10) / 10;
 export const pusty = () => ({ j: [], tr: [], p: [] });
 export const zbior = () => { try { return { ...pusty(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return pusty(); } };
-export const zapiszZbior = z => { try { localStorage.setItem(KEY, JSON.stringify(z)); return true; } catch { return false; } };
+export function zapiszZbior(z) {
+  const pisz = x => { try { localStorage.setItem(KEY, JSON.stringify(x)); return true; } catch { return false; } };
+  if (pisz(z)) return true;
+  /* pełna pamięć telefonu: najpierw odpadają kształty starszej połowy jazd, liczby zostają */
+  const pol = z.j.length >> 1;
+  return pisz({ ...z, j: z.j.map((j, i) => (i < pol && j.st ? { ...j, z: [] } : j)) });
+}
 export const suma = l => r1(l.reduce((a, j) => a + j.km, 0));
 export const czekaja = (z = zbior()) => z.j.filter(j => !j.st);
 
@@ -28,8 +34,8 @@ export function polacz(z, { jazdy = [], postoj }, wolne, licznik, teraz = Date.n
     const y = { ...x };
     y.p ||= gdzie(p, x.od);
     y.k ||= gdzie(p, x.do);
-    /* odcisk starej, załatwionej jazdy nie jest już potrzebny: trasy mają swoje */
-    if (y.st && teraz - y.s > 60 * DZIEN) y.z = [];
+    /* odcisk bardzo starej, załatwionej jazdy nie jest już potrzebny: trasy mają swoje */
+    if (y.st && teraz - y.s > 200 * DZIEN) y.z = [];
     return y;
   }).slice(-6000);
   return { z: { ...z, j, p }, nowe: nowe.length };
@@ -38,6 +44,12 @@ export function polacz(z, { jazdy = [], postoj }, wolne, licznik, teraz = Date.n
 export function przyjmij(x, wolne, licznik) {
   if (!x.jazdy && !x.postoj) return 0;
   const w = polacz(zbior(), x, wolne, licznik);
+  zapiszZbior(w.z);
+  return w.nowe;
+}
+/* starsze jazdy na prośbę: ich kilometry dawno rozliczono albo są sprzed połączenia auta, więc na listę do sprawdzenia nie trafiają */
+export function przyjmijStarsze(jazdy) {
+  const w = polacz(zbior(), { jazdy }, 0, 0);
   zapiszZbior(w.z);
   return w.nowe;
 }
@@ -52,9 +64,9 @@ export const zajmij = id => zmien(j => !j.st && j.id === id, () => ({ st: 1 }));
 export const przywroc = s => zmien(j => j.s === s, () => ({ st: 0, jawna: 1 }));
 
 /* jazdy stały się przejazdem: wpis = { id, t, w, l, pot }; trasa uczy się celu, czasu i spalania */
-export function dodane(jazdy, { id, t, w, l, pot }) {
+export function dodane(jazdy, { id, t, w, l, pot }, st = 1) {
   const z = zbior(), s = new Set(jazdy.map(j => j.s)), at = Date.now(), ob = jazdy.map(j => j.obr).filter(x => x > 0).sort((a, b) => a - b);
-  z.j = z.j.map(j => (s.has(j.s) ? { ...j, st: 1, id, n: w } : j));
+  z.j = z.j.map(j => (s.has(j.s) ? { ...j, st, id, n: w } : j));
   if (w && w !== "Przejazd") z.tr = ucz(z.tr, {
     n: w, jazdy, id, at, wpis: { id, t, at, ms: jazdy.reduce((a, j) => a + j.ms, 0), km: suma(jazdy), l, ...(pot ? { pot: 1 } : {}), ...(ob.length ? { obr: ob[ob.length >> 1] } : {}) }
   });
@@ -67,6 +79,35 @@ export function pominiete(jazdy) {
   jazdy.forEach(j => { z.tr = ucz(z.tr, { n: "", pr: 1, jazdy: [j], id: "x" + j.s, at }); });
   zapiszZbior(z);
 }
+/* nazwana ręcznie („to było tu”): sama nauka, bez kosztów. Wcześniejsze skojarzenie z przejazdem znika. c = miejsce celu, gdy znane; "" zdejmuje nazwę */
+export function nazwij(s, n, c) {
+  const z = zbior(), j = z.j.find(x => x.s === s), id = "n" + s;
+  if (!j) return;
+  const stare = [id, ...(j.st === 3 && j.id ? [j.id] : [])];
+  z.tr = z.tr.map(t => (t.prz.some(x => stare.includes(x.id)) ? { ...t, prz: t.prz.filter(x => !stare.includes(x.id)) } : t)).filter(t => t.pr || t.prz.length);
+  z.j = z.j.map(x => (x.s === s ? { ...x, n: n || undefined, ...(x.st === 3 ? { id: undefined, sam: 1 } : {}) } : x));
+  if (n) z.tr = ucz(z.tr, { n, jazdy: [j], id, at: Date.now(), wpis: { id, at: j.s, ms: j.ms, km: j.km, reczna: 1, w: n, ...(c ? { c } : {}), ...(j.obr ? { obr: j.obr } : {}) } });
+  zapiszZbior(z);
+}
+/* stare jazdy i przejazdy wpisane kiedyś ręcznie: ten sam dzień i te same kilometry to ta sama jazda, o ile pasuje tylko jeden układ.
+   wpisy = [{ id, t, w, l, km, dt }]; zwraca liczbę skojarzonych */
+export function skojarz(wpisy) {
+  const z = zbior(), zajete = new Set(z.j.map(j => j.id).filter(Boolean));
+  const wolne = () => zbior().j.filter(j => j.st === 3 && !j.id && !j.n && !j.sam && j.km > 0);
+  let ile = 0, l = wolne();
+  const dni = new Set(l.map(dzienJazdy));
+  for (const w of wpisy) {
+    if (zajete.has(w.id) || !dni.has(w.dt)) continue;
+    const u = uklady(l, w.km, w.dt),
+      /* dwa wpisy o tej samej długości tego dnia: nie wiadomo, który jest który */
+      bliznie = wpisy.filter(x => x.id !== w.id && x.dt === w.dt && x.w !== w.w && Math.abs(x.km - w.km) <= Math.max(0.6, w.km * 0.06)).length;
+    if (u.length !== 1 || bliznie) continue;
+    dodane(u[0], { id: w.id, t: w.t, w: w.w, l: w.l }, 3);
+    l = wolne();
+    ile++;
+  }
+  return ile;
+}
 /* „To coś innego”: tej trasy dla tych jazd już nie podpowiadaj */
 export const nieTa = (jazdy, trasa) => { const s = new Set(jazdy.map(j => j.s)); zmien(j => s.has(j.s), j => ({ nie: [...(j.nie || []), trasa] })); };
 /* inne auto ma inny licznik: stare jazdy zostają w podsumowaniu, ale nie łączą się już z niczym */
@@ -75,9 +116,12 @@ export function noweAuto() { const z = zbior(); zapiszZbior({ ...z, p: [], j: z.
 export const doucz = (id, w, l, t) => { const l0 = zbior().j.filter(j => j.st === 1 && j.id === id); if (l0.length) dodane(l0, { id, t, w, l }); };
 /* przejazd wpisany ręcznie i odjęty od licznika: jazdy z tego dnia, kolejne, o tej samej długości */
 export function pasujace(l, km, dt) {
-  const d = l.filter(j => dzienJazdy(j) === dt);
-  for (let i = 0; i < d.length; i++) for (let k = i + 1; k <= d.length; k++) if (Math.abs(suma(d.slice(i, k)) - km) <= Math.max(0.6, km * 0.06)) return d.slice(i, k);
-  return [];
+  return uklady(l, km, dt)[0] || [];
+}
+function uklady(l, km, dt) {
+  const d = l.filter(j => dzienJazdy(j) === dt), w = [];
+  for (let i = 0; i < d.length; i++) for (let k = i + 1; k <= d.length; k++) if (Math.abs(suma(d.slice(i, k)) - km) <= Math.max(0.6, km * 0.06)) w.push(d.slice(i, k));
+  return w;
 }
 export const dzienJazdy = j => { const d = new Date(j.s); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
@@ -86,8 +130,9 @@ export const dzienJazdy = j => { const d = new Date(j.s); return new Date(d - d.
 export function zywe(trasy, wpis) {
   return trasy.flatMap(t => {
     if (t.pr) return [t];
-    const prz = t.prz.flatMap(x => { const c = wpis(x.id); /* poprawione spalanie to już nie jest sama podpowiedź */ return c ? [{ ...x, ...c, pot: x.pot && c.l === x.l ? 1 : 0 }] : []; }), ost = prz.at(-1);
-    return ost ? [{ ...t, n: ost.w, prz, sp: ost.sp, c: prz.filter(x => x.c).at(-1)?.c, t: ost.t }] : [];
+    const prz = t.prz.flatMap(x => { if (x.reczna) return [x]; const c = wpis(x.id); /* poprawione spalanie to już nie jest sama podpowiedź */ return c ? [{ ...x, ...c, pot: x.pot && c.l === x.l ? 1 : 0 }] : []; }), ost = prz.at(-1);
+    const zKosztem = prz.filter(x => !x.reczna).at(-1);
+    return ost ? [{ ...t, n: ost.w, prz, sp: zKosztem?.sp, c: prz.filter(x => x.c).at(-1)?.c, t: zKosztem?.t }] : [];
   });
 }
 /* podsumowanie roku: { km, ile, ms, zKims, wiadomo, mies: [12 × km], cele: [{ n, ile, km }] } */
@@ -95,7 +140,7 @@ export function rok(l, r) {
   const w = l.filter(j => dzienJazdy(j).startsWith(r + "-")), mies = Array(12).fill(0), cele = new Map();
   w.forEach(j => {
     mies[+dzienJazdy(j).slice(5, 7) - 1] += j.km;
-    if (j.st === 1 && j.n) { const c = cele.get(j.n) || { n: j.n, id: new Set(), km: 0 }; c.id.add(j.id); c.km += j.km; cele.set(j.n, c); }
+    if (j.n) { const c = cele.get(j.n) || { n: j.n, id: new Set(), km: 0 }; c.id.add(j.id || j.s); c.km += j.km; cele.set(j.n, c); }
   });
   return {
     km: suma(w), ile: w.length, ms: w.reduce((a, j) => a + j.ms, 0), zKims: w.filter(j => j.pas).length, wiadomo: w.filter(j => typeof j.pas === "boolean").length,

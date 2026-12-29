@@ -1,20 +1,21 @@
-/* Jazdy z auta: kartaJazd() na starcie, oknoJazd() rozpoznane trasy do zatwierdzenia i lista reszty, rokForm() podsumowanie roku.
+/* Jazdy z auta: kartaJazd() na starcie, oknoJazd() rozpoznane trasy do zatwierdzenia i lista reszty. Wszystkie jazdy i rok: ekrany/historia-jazd.js.
    Nic nie zapisuje się samo: podpowiedź wypełnia okno przejazdu, a zapisuje je dopiero „Dodaj”. */
 import { profil, przypisz, zapiszProfil } from "../auto.js";
-import { zbior, zapiszZbior, czekaja, suma, dodane, pominiete, przywroc, nieTa, zywe, rok, lata, dzienJazdy, pusty } from "../jazdy.js";
+import { zbior, zapiszZbior, czekaja, suma, dodane, pominiete, przywroc, nieTa, zywe, dzienJazdy } from "../jazdy.js";
 import { t as _, ile, LOC } from "../jezyk.js";
 import { dzien, pobyty, koniec, jazda, biezacyPobyt } from "../pobyt.js";
 import { S, T } from "../stan.js";
 import { dopasuj, ileSpalil, ksztalt, obrot, odwroc, podobienstwo, powrot } from "../trasy.js";
 import { okno, esc, wn, lb, $, dlg, toast, press } from "../ui.js";
 import { kiedyAuto, zapytajAuto } from "./dane-auta.js";
+import { rokForm } from "./historia-jazd.js";
 import { rideForm } from "./przejazd.js";
 import { render } from "./widok.js";
 
-const godz = ms => new Date(ms).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }), minut = ms => Math.max(1, Math.round(ms / 6e4)),
+export const godz = ms => new Date(ms).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }), minut = ms => Math.max(1, Math.round(ms / 6e4)),
   km1 = x => lb(x, 1) + "\u00a0km", razem = l => l.reduce((a, j) => a + j.ms, 0);
 /* zapisane przejazdy po id: z nich trasy biorą nazwę, spalanie i skład */
-function wpisy() {
+export function wpisy() {
   const m = new Map();
   S.trips.forEach(t => t.costs.filter(jazda).forEach(c => m.set(c.id, { w: c.w, l: c.fu.l, sp: c.sp, c: c.fu.c, t: t.id })));
   return id => m.get(id);
@@ -50,7 +51,7 @@ export function kartaJazd(auto) {
 }
 
 /* kształt drogi z samych zakrętów: żółta ta jazda, szara znana trasa pod spodem. Obrócony tak, żeby zmieścił się wszerz */
-function rysunek(j, znana, w, h, maly) {
+export function rysunek(j, znana, w, h, maly) {
   if (!(j.z?.length > 3)) return "";
   let a = ksztalt(j), b = znana?.z?.length > 3 ? ksztalt(znana, obrot(j, znana)) : [];
   const [kx, ky] = a.reduce((m, p) => (Math.hypot(...p) > Math.hypot(...m) ? p : m), [1, 0]), al = -Math.atan2(ky, kx), c = Math.cos(al), s = Math.sin(al),
@@ -64,9 +65,9 @@ function rysunek(j, znana, w, h, maly) {
   return `<svg class="jrys" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.length ? `<path class="stara" d="${linia(b)}"/>` : ""}<path class="ta" d="${linia(a)}"/><circle cx="${px}" cy="${py}" r="5"/><g transform="translate(${ex} ${
     ey})"><rect x="-9" y="-9" width="18" height="18" rx="3"/><path class="p" d="M-2.6 6V-5H1a3 3 0 0 1 0 6H-2.6"/></g></svg>`;
 }
-const obok = l => (l.some(j => j.pas === true) ? (l.some(j => j.tyl) ? _("ktoś jechał, otwierano też tylne drzwi") : _("ktoś jechał")) : l.every(j => j.pas === false) ? _("nikt") : "");
+export const obok = l => (l.some(j => j.pas === true) ? (l.some(j => j.tyl) ? _("ktoś jechał, otwierano też tylne drzwi") : _("ktoś jechał")) : l.every(j => j.pas === false) ? _("nikt") : "");
 const kiedy = l => `${dzien(dzienJazdy(l[0]))}, ${l.map(j => godz(j.s)).slice(0, 3).join(", ")}`;
-const wiersze = l => `<div class="panel"><dl class="audl">${l.filter(([, w]) => w).map(([k, w]) => `<div><dt>${k}</dt><dd>${w}</dd></div>`).join("")}</dl></div>`;
+export const wiersze = l => `<div class="panel"><dl class="audl">${l.filter(([, w]) => w).map(([k, w]) => `<div><dt>${k}</dt><dd>${w}</dd></div>`).join("")}</dl></div>`;
 
 function kartaTrasy(x) {
   const inna = x.nogi.some(n => !n.droga), sp = x.spal, min = minut(razem(x.jazdy)), swoje = profil()?.l100, znana = !inna && x.trasa.nogi.find(n => podobienstwo(x.jazdy[0], n).s >= 0.7),
@@ -145,7 +146,7 @@ export function oknoJazd(wyb = new Set(), ktora = 0) {
   zapytajAuto(otwarte => { render(); if (otwarte && $("#jrok")) znow(); });
 }
 /* pominięte kilometry wracają do puli „do przypisania” */
-const oddajKm = km => { const a = profil(); if (a?.roz >= 0) zapiszProfil({ roz: Math.max(0, a.roz - km) }); };
+export const oddajKm = km => { const a = profil(); if (a?.roz >= 0) zapiszProfil({ roz: Math.max(0, a.roz - km) }); };
 function pomin(l, wyb) {
   const byl = zbior(), roz = profil()?.roz;
   pominiete(l);
@@ -156,7 +157,7 @@ function pomin(l, wyb) {
 }
 
 /* okno przejazdu wypełnione tym, co wiadomo z jazd; x: { cel, nazwa, osoby, l, lMoze, w, bezNauki } */
-function doPrzejazdu(l, x, idCelu) {
+export function doPrzejazdu(l, x, idCelu) {
   const c = cele(), t = c.find(y => y.id === idCelu) || c.find(y => y.id === biezacyPobyt()?.id) || c[0];
   if (!t) { $("#er").textContent = _("Utwórz wyjazd, żeby dodać przejazd"); return; }
   const pas = l.some(j => j.pas === true) ? true : l.every(j => j.pas === false) ? false : undefined, podp = x.l || x.lMoze?.l;
@@ -185,27 +186,3 @@ function dodajTrase({ jazdy, trasa, spal }) {
   }, trasa.t);
 }
 const dodajWyjazd = ({ jazdy, t, w }) => doPrzejazdu(jazdy, { nazwa: w.n, w, bezNauki: true, osoby: w.ppl }, t.id);
-
-export function rokForm(r) {
-  const l = zbior().j, lat = lata(l), rr = r || lat[0], x = rr && rok(l, rr), naj = x && Math.max(...x.mies, 1), nazwaM = i => new Date(2026, i, 15).toLocaleDateString(LOC, { month: "short" });
-  okno({
-    title: _("Jazdy, {rok}", { rok: rr || new Date().getFullYear() }),
-    body: x ? `${lat.length > 1 ? `<div class="chips">${lat.map(y => `<button type="button" class="chip" data-rok="${y}" aria-pressed="${y === rr}"><span>${y}</span></button>`).join("")}</div>` : ""}
-    <div class="auwidok jrokw"><div class="auliczby"><div><b>${lb(x.km, 0)} km</b><span>${ile(x.ile, "jazda", "jazdy", "jazd")}</span></div><div><b>${lb(x.ms / 36e5, 0)} h</b><span>${_("za kierownicą")}</span></div>${
-      x.wiadomo ? `<div><b>${Math.round((100 * x.zKims) / x.wiadomo)}%</b><span>${_("jazd z kimś obok")}</span></div>` : ""}</div>
-      <div class="jmies" role="img" aria-label="${_("Kilometry w miesiącach")}: ${x.mies.map((v, i) => `${nazwaM(i)} ${lb(v, 0)}`).join(", ")}">${x.mies.map((v, i) =>
-        `<div><em>${v >= 1 ? lb(v, 0) : ""}</em><i style="height:${v ? Math.max(3, (v / naj) * 100).toFixed(0) : 0}%"></i><span>${nazwaM(i)}</span></div>`).join("")}</div></div>
-    ${x.cele.length ? `<h3 class="jh">${_("Najczęstsze cele")}</h3><div class="panel">${x.cele.map(c => `<div class="row"><span class="m">${esc(wn(c.n))}<small>${ile(c.ile, "przejazd", "przejazdy", "przejazdów")}</small></span><span class="v">${km1(c.km)}</span></div>`).join("")}</div>` : ""}
-    <p class="jinfo">${_("Historia jazd i miejsca parkowania są tylko w tym telefonie. Adres, pod którym stoi auto, podaje serwis Photon (OpenStreetMap).")}</p>
-    <button type="button" class="btn bad jrokb" id="jkas">${_("Usuń historię jazd")}</button>` : `<p class="pusto">${_("Auto nie przysłało jeszcze żadnych jazd")}</p>`
-  });
-  dlg.querySelectorAll("[data-rok]").forEach(b => (b.onclick = () => rokForm(b.dataset.rok)));
-  if (x) $("#jkas").onclick = () => {
-    const byl = zbior(), ost = byl.j.at(-1);
-    /* ostatnia jazda zostaje bez śladu trasy: bez niej auto przysłałoby cały tydzień od nowa */
-    zapiszZbior({ ...pusty(), j: ost ? [{ s: ost.s, ms: 0, od: ost.do, do: ost.do, km: 0, kr: 0.1, z: [], st: 3 }] : [] });
-    dlg.close();
-    render();
-    toast(_("Historia jazd usunięta"), _("Cofnij"), () => { zapiszZbior(byl); render(); });
-  };
-}

@@ -607,3 +607,7 @@ a.btn.auznajdz{color:var(--tekst);display:flex;align-items:center;justify-conten
 a.tablica.gdzieauto{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;color:var(--tekst);text-decoration:none}
 .gzt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.gdzieauto>svg{flex:none;width:30px;height:30px;color:var(--tablica)}
 @media (max-width:22.4rem){.row>.jmini{display:none}}
+.jaz>svg:last-child{margin-left:-4px}
+.jnaz{margin-top:16px}.jnaz .chips{margin-top:8px}.jnaz .jinfo{margin-top:8px}
+.audl dd a{color:var(--tablica)}
+.japlan+.panel .audl>div:last-child{border-bottom:0}

@@ -1,7 +1,7 @@
 /* Twoje auto: profil i stan licznika (localStorage „paliwo.auto”, tylko ten telefon, bez kopii i bazy, bo jest tu klucz).
    doPrzypisania() = kilometry przejechane, a jeszcze nigdzie nie wpisane; pobierzLicznik() pyta Pleos przez funkcję paliwo-pleos. */
 import { t as _ } from "./jezyk.js";
-import { przyjmij, ostatnia, zwolnij, zajmij } from "./jazdy.js";
+import { przyjmij, przyjmijStarsze, zbior, ostatnia, zwolnij, zajmij } from "./jazdy.js";
 
 const KEY = "paliwo.auto", FUNKCJA = "https://njlchhakwujlnazihoxh.supabase.co/functions/v1/paliwo-pleos";
 const CO_ILE = 15 * 6e4;
@@ -71,6 +71,22 @@ export async function pobierzWszystko() {
   const x = await pytajAuto({ ...a.pleos, auta: undefined, wszystko: true, jazdy: ostatnia() });
   if (profil()?.pleos?.id !== a.pleos.id) return false;
   return przyjete(a, x, x.dane ? { dane: x.dane } : {});
+}
+/* starsze jazdy, tydzień po tygodniu wstecz, aż auto dwa razy z rzędu nic nie odda; krok(od, do) mówi, o co właśnie pyta. Zwraca liczbę nowych */
+export async function pobierzStarsze(krok, tygodni = 26) {
+  const a = profil(), DZIEN = 864e5;
+  let ile = 0, puste = 0, do_ = (zbior().j[0]?.s || Date.now()) - DZIEN / 2;
+  for (let i = 0; i < tygodni && puste < 2; i++) {
+    const od = do_ - 6 * DZIEN;
+    krok(od, do_);
+    const x = await pytajAuto({ ...a.pleos, auta: undefined, jazdy: { od, do: do_, km: 0 } });
+    if (profil()?.pleos?.id !== a.pleos.id) break;
+    if (x.jazdy?.length) puste = 0; else puste++;
+    ile += przyjmijStarsze(x.jazdy || []);
+    /* auto mogło przyjąć krótszy zakres */
+    do_ = x.odkad || od;
+  }
+  return ile;
 }
 /* { a: { b: 1 }, c: [2] } → [["a.b", 1], ["c.1", 2]] */
 export function splaszcz(x, sciezka = "") {

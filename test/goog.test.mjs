@@ -2,7 +2,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 const P = new Map();
 globalThis.localStorage = { getItem: k => P.get(k) ?? null, setItem: (k, v) => P.set(k, v), removeItem: k => P.delete(k) };
-const { czytajG, pobierzG, cenaG, pytanaG, linkG, zapiszKlucz, zuzyte, LIMIT } = await import("../goog.js");
+const { czytajG, pobierzG, cenaG, pytanaG, linkG, surowaG, zapiszKlucz, zuzyte, LIMIT } = await import("../goog.js");
 const { mnoznik, poziom, bardzoDrogo, opcjeTankowania } = await import("../marki.js");
 const teraz = new Date().toISOString(), cena = (type, units, nanos, currencyCode = "EUR", updateTime = teraz) => ({ type, price: { units, nanos, currencyCode }, updateTime });
 const st = (key, lat = 48) => ({ key, n: "JET", lat, lng: 11 });
@@ -26,6 +26,10 @@ test("cena stacji: jedno płatne sprawdzenie, drugi raz z pamięci", async () =>
   od_nowa();
   assert.equal(await pobierzG([st("a"), st("a")]), ""); assert.equal(await pobierzG([st("a")]), "");
   assert.deepEqual([szukan, cen, zuzyte(), cenaG("a", "p").cena, cenaG("a", "d").cena, linkG("a")], [1, 1, 1, 1.789, 1.699, "https://maps.google.com/?cid=1"]);
+});
+test("próba widzi, co Google przysłał, także gdy cena odpada", async () => {
+  assert.deepEqual(czytajG({ fuelOptions: { fuelPrices: [cena("SP95", "1", 7e8, "EUR", "2020-01-01T00:00:00Z")] } }).surowe, ["SP95 EUR 2020-01-01"]);
+  od_nowa(); await pobierzG([st("a")]); assert.deepEqual([surowaG("a").znaleziona, surowaG("a").surowe.length], [true, 2]);
 });
 test("inne miejsce niż stacja: bez ceny", async () => {
   od_nowa(); await pobierzG([st("daleko", 48.1)]); assert.deepEqual([cenaG("daleko", "p"), pytanaG("daleko")], [null, true]);

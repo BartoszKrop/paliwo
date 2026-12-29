@@ -37,7 +37,9 @@ export function czytajG(j, teraz = Date.now()) {
     if (!ceny[r] && z && c >= z[0] && c <= z[1] && teraz - at < WAZNA) ceny[r] = { cena: c, cu, at };
   }
   const url = String(j?.googleMapsUri || "");
-  return { ceny, url: /^https:\/\/(maps|www)\.google\.com\//.test(url) ? url : "", otwarte: j?.currentOpeningHours?.openNow ?? null };
+  /* surowe: co Google naprawdę przysłał, do próby w Ustawieniach */
+  const surowe = (Array.isArray(l) ? l : []).map(y => [y?.type, y?.price?.currencyCode, String(y?.updateTime || "").slice(0, 10)].filter(Boolean).join(" "));
+  return { ceny, surowe, url: /^https:\/\/(maps|www)\.google\.com\//.test(url) ? url : "", otwarte: j?.currentOpeningHours?.openNow ?? null };
 }
 const swiezy = key => { const x = pamiec.get(key); return x && Date.now() - x.at < SWIEZE ? x : null; };
 /* cena dla stacji bez innej ceny, w kształcie jak własna cena; null = nie ma */
@@ -72,14 +74,24 @@ async function znajdz(s) {
 }
 async function sprawdz(s) {
   const id = await znajdz(s);
-  let x = czytajG(null);
+  let x = czytajG(null), znaleziona = !!id;
   if (id) {
     if (zuzyte() >= LIMIT) throw new Koniec(limitT());
     dolicz();
     const j = await pytaj("places/" + id, "location,googleMapsUri,currentOpeningHours.openNow,fuelOptions"), p = j.location;
-    if (p && odl([p.longitude, p.latitude], [s.lng, s.lat]) < DALEKO) x = czytajG(j);
+    if (p && odl([p.longitude, p.latitude], [s.lng, s.lat]) < DALEKO) x = czytajG(j); else znaleziona = false;
   }
-  pamiec.set(s.key, { ...x, at: Date.now() }); wersja++;
+  pamiec.set(s.key, { ...x, znaleziona, at: Date.now() }); wersja++;
+}
+/* do próby: { znaleziona, surowe } albo null */
+export const surowaG = key => swiezy(key);
+/* próba kontrolna w Houston, gdzie Google na pewno ma ceny: jedno płatne pytanie; zwraca [stacje z ceną, wszystkie] */
+export async function kontrolaG() {
+  if (zuzyte() >= LIMIT) throw new Error(limitT());
+  dolicz();
+  const l = (await pytaj("places:searchText", "places.id,places.fuelOptions", { textQuery: "gas station", includedType: "gas_station", strictTypeFiltering: true, pageSize: 10,
+    locationRestriction: { rectangle: { low: { latitude: 29.7, longitude: -95.45 }, high: { latitude: 29.8, longitude: -95.3 } } } })).places || [];
+  return [l.filter(p => p.fuelOptions?.fuelPrices?.length).length, l.length];
 }
 const limitT = () => _("Miesięczny limit {n} sprawdzeń cen w Google. Nic nie pobrano, żeby nie płacić. Wykorzystane: {ile}.", { n: LIMIT, ile: zuzyte() });
 /* pyta o stacje [{ key, n, lat, lng }], których jeszcze nie sprawdzono; zwraca "" albo opis kłopotu. Gdy całość przekroczyłaby limit, nie pyta o żadną */

@@ -6,7 +6,7 @@ import { zniknie, doloz } from "../merge.js";
 import { klucz as kluczDE, zapiszKlucz } from "../de.js";
 import { klucz as kluczNK, zapiszKlucz as zapiszNK } from "../nk.js";
 import { daneObszar } from "../dane.js";
-import { klucz as kluczG, zapiszKlucz as zapiszG, zuzyte, LIMIT, pobierzG, cenaG } from "../goog.js";
+import { klucz as kluczG, zapiszKlucz as zapiszG, zuzyte, LIMIT, pobierzG, cenaG, surowaG, kontrolaG } from "../goog.js";
 import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
 import * as mt from "../mountained.js";
 import { sekcjaAuta, podlaczAuta } from "./auto.js";
@@ -25,8 +25,12 @@ async function probaG() {
     const l = (await daneObszar(...o)).filter(s => s.kraj === kraj), st = l.filter((s, i) => i % Math.max(1, Math.floor(l.length / 10)) === 0).slice(0, 10).map(s => ({ ...s, key: klucz(s) })),
       blad = await pobierzG(st);
     if (blad) return [...wynik, blad].join(" ");
-    wynik.push(_("{kraj}: cena dla {n} z {ile} stacji.", { kraj: nazwa, n: st.filter(s => cenaG(s.key, "p") || cenaG(s.key, "d")).length, ile: st.length }));
+    const x = st.map(s => surowaG(s.key)).filter(y => y?.znaleziona), z = x.filter(y => y.surowe.length), n = st.filter(s => cenaG(s.key, "p") || cenaG(s.key, "d")).length;
+    wynik.push(_("{kraj}: znalezione {a} z {ile}, z ceną w Google {b}, do użycia {n}.", { kraj: nazwa, a: x.length, ile: st.length, b: z.length, n }));
+    if (z.length > n) wynik.push(_("Google przysłał: {co}.", { co: z[0].surowe.slice(0, 4).join(", ") }));
   }
+  const [a, ile] = await kontrolaG();
+  wynik.push(_("Próba w USA: cena przy {n} z {ile} stacji.", { n: a, ile }));
   return wynik.join(" ");
 }
 

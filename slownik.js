@@ -2,6 +2,9 @@
    Klucze wspólne z mapą są też tutaj; przy różnicy wygrywa slownik-mapa.js. */
 export const SLOWNIK = {
   en: {
+    "{kraj}: znalezione {a} z {ile}, z ceną w Google {b}, do użycia {n}.": "{kraj}: found {a} of {ile}, with a price in Google {b}, usable {n}.",
+    "Google przysłał: {co}.": "Google sent: {co}.",
+    "Próba w USA: cena przy {n} z {ile} stacji.": "Test in the USA: prices at {n} of {ile} stations.",
     "Najbardziej podobna trasa, sprawdź": "Most similar route, please check",
     "wspólne {n}% drogi": "{n}% of the road in common",
     "Zapamiętane trasy": "Remembered routes",
@@ -38,7 +41,6 @@ export const SLOWNIK = {
     "Sprawdź ceny Google": "Check Google prices",
     "Sprawdzenia w tym miesiącu: {n} z {max}. Po limicie aplikacja nie pyta.": "Checks this month: {n} of {max}. The app stops asking at the limit.",
     "Sprawdzam…": "Checking…",
-    "{kraj}: cena dla {n} z {ile} stacji.": "{kraj}: prices for {n} of {ile} stations.",
     "Niemcy": "Germany",
     "Szwajcaria": "Switzerland",
     "Nie udało się pobrać cen z Google": "Couldn’t get prices from Google",
@@ -600,6 +602,9 @@ export const SLOWNIK = {
     "osoba": ["person", "people"]
   },
   de: {
+    "{kraj}: znalezione {a} z {ile}, z ceną w Google {b}, do użycia {n}.": "{kraj}: gefunden {a} von {ile}, mit Preis bei Google {b}, brauchbar {n}.",
+    "Google przysłał: {co}.": "Google hat geschickt: {co}.",
+    "Próba w USA: cena przy {n} z {ile} stacji.": "Test in den USA: Preise bei {n} von {ile} Tankstellen.",
     "Najbardziej podobna trasa, sprawdź": "Ähnlichste Strecke, bitte prüfen",
     "wspólne {n}% drogi": "{n}% der Strecke gemeinsam",
     "Zapamiętane trasy": "Gemerkte Strecken",
@@ -636,7 +641,6 @@ export const SLOWNIK = {
     "Sprawdź ceny Google": "Google-Preise prüfen",
     "Sprawdzenia w tym miesiącu: {n} z {max}. Po limicie aplikacja nie pyta.": "Abfragen diesen Monat: {n} von {max}. Danach fragt die App nicht mehr.",
     "Sprawdzam…": "Wird geprüft…",
-    "{kraj}: cena dla {n} z {ile} stacji.": "{kraj}: Preise für {n} von {ile} Tankstellen.",
     "Niemcy": "Deutschland",
     "Szwajcaria": "Schweiz",
     "Nie udało się pobrać cen z Google": "Preise von Google konnten nicht geladen werden",

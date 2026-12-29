@@ -13,10 +13,11 @@ import {
 } from "./kawalki.js";
 import { blisko, komorka } from "./okolica.js";
 import { OBJ, kurs, TRASY, KOMORKI, SWIEZE, poznaj, PRZY, kursTeraz } from "./pamiec.js";
-import { policzPlan, doZmierzenia, planH } from "./plan.js";
+import { policzPlan, doGooglePytan, doZmierzenia, planH } from "./plan.js";
 import { obejmij, widac, wPolu } from "./podklad.js";
 import { zyje, auto } from "./stan.js";
-import { pilnujWybranych, zmianaCelu } from "./tankowanie.js";
+import { cenyG, pilnujWybranych, zmianaCelu } from "./tankowanie.js";
+import { klucz as kluczG } from "../goog.js";
 import { stacjeNKTrasa, klucz as kluczNK, NK } from "../nk.js";
 import { bezCen, wszystkie, przyTrasie, zObj, Z_CENAMI, maDane } from "./zbior.js";
 
@@ -99,7 +100,18 @@ async function policzObjazdy(M, tr, ok) {
       k = kandydaci(l, tr.l.km, 66, zPlanu).filter(s => !tr.obj.has(s.key));
   if (k.length) (await objazdy(M.skad, M.cel, k, tr.przez, tr.l.wezly)).forEach(s => { if (!s.szac) tr.obj.set(s.key, s.objazd); });
   tr.objStan = "";
-  if (ok()) odswiez(M);
+  if (!ok()) return;
+  odswiez(M);
+  await cenyGoogle(M, tr, ok);
+}
+/* ceny wybranych stacji: raz na trasę, dopiero gdy plan zna prawdziwe objazdy */
+async function cenyGoogle(M, tr, ok) {
+  const l = kluczG() ? doGooglePytan(M) : [];
+  if (!l.length) return;
+  tr.goog = "trwa"; odswiez(M);
+  tr.bladG = await cenyG(M, l);
+  tr.goog = "";
+  if (ok()) await policzRanking(M, tr, ok);
 }
 export async function policzRanking(M, tr, ok = () => M.T === tr && zyje(M)) {
   M.pam = null;
@@ -166,7 +178,8 @@ export function wTrasie(M) {
     : M.T.at === "blad" ? "" : `<p class="pusto">${t("Przy tej trasie nie ma stacji z ceną.")}</p>`;
   const plan = planH(M, pl), cz = { p1: plan.p1, p2: plan.p2,
     p0: `${M.uwaga ? `<p class="od m-uwaga">${esc(M.uwaga)}</p>` : ""}${offline()}${
-      M.T.at === "blad" ? klopot(l.length ? t("Nie udało się odświeżyć wszystkich cen.") : t("Nie udało się pobrać cen stacji."), "trasa") : ""}`,
+      M.T.at === "blad" ? klopot(l.length ? t("Nie udało się odświeżyć wszystkich cen.") : t("Nie udało się pobrać cen stacji."), "trasa") : ""}${
+      M.T.bladG ? klopot(M.T.bladG) : M.T.goog ? `<p class="od" role="status">${t("Sprawdzam ceny w Google…")}</p>` : ""}`,
     p3: `${rk}${klopoty(M)}${bezCenTrasa(M)}${panelKrajow(M, kr)}${
       M.T.osmStan === "blad" ? klopot(t("Nie udało się pobrać listy stacji."), "osm")
         : M.T.osmStan === "zapas" && [...odc.keys()].some(maDane) ? klopot(t("Nie udało się pobrać cen stacji."), "osm") : ""}${zrodla()}` };

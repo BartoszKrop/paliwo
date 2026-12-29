@@ -288,6 +288,10 @@
 .m-tresc .acts .btn{display:grid;place-items:center;color:#14181A}
 .m-tresc .acts a.btn{padding-inline:8px}
 .m-tresc .acts+.panel{margin-top:14px}
+.m-opcje>div:has(>.m-gl){flex-wrap:wrap}
+.m-opcje>div>.m-gl{flex:1 0 100%;min-height:44px;padding:0 14px 8px 0}
+.m-gl{display:inline-flex;align-items:center;font-size:var(--f13)}
+.m-droga .m .m-gl{position:relative;z-index:1;min-height:44px}
 .m-sprawdz{display:flex;align-items:center;margin-top:8px}
 .m-sprawdz+.m-zmien{margin-top:0}
 .m-zmien[hidden]{display:none}

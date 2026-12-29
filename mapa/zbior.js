@@ -1,6 +1,7 @@
 /* Stacje na mapie: wszystkie(M) scala E-Control, własne ceny i dane; pokazane(M) to, co widać; bezCen(M) stacje bez ceny; najt() najtańsza. */
 import { odl, mojaCena, krajPunktu, klucz, moje, przy } from "../droga.js";
-import { ONO, poziom } from "../marki.js";
+import { cenaG } from "../goog.js";
+import { ONO, mnoznik, poziom } from "../marki.js";
 import { dni } from "./format.js";
 import { wEuro, MIASTO, ZNANE, MIEDZY, zDanych, PRZY } from "./pamiec.js";
 
@@ -25,11 +26,11 @@ const scal = l => {
   return out;
 };
 export const opisz = (M, s) => {
-  const c = s.cena > 0 ? s : { ...s, ...(mojaCena(s, M.rodzaj) && { ...mojaCena(s, M.rodzaj), moja: true }) },
+  const c = s.cena > 0 ? s : { ...s, ...(mojaCena(s, M.rodzaj) ? { ...mojaCena(s, M.rodzaj), moja: true } : cenaG(klucz(s), M.rodzaj)) },
     k = c.kraj || (M.gr ? krajPunktu(M.gr, [s.lng, s.lat]) : "");
   const o = { ...c, kraj: k, key: klucz(s), eur: wEuro(c) };
   if (ONO(o)) { o.n = "Tank ONO"; o.m ||= MIASTO[o.key] || ""; }
-  if (k && !Z_CENAMI.includes(k)) o.poz = poziom(o);
+  if (k && !Z_CENAMI.includes(k)) { o.poz = poziom(o); o.mn = mnoznik(o); }
   return o;
 };
 export const wszystkie = (M) => (M.pam ||= scalone(M));

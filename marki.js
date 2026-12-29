@@ -14,12 +14,17 @@ const T = {
 const R = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.map(x => new RegExp("(^|[^a-z0-9ąćęłńóśźżäöüß])(" + x + ")($|[^a-z0-9ąćęłńóśźżäöüß])", "i"))]));
 export const ONO = s => s.kraj === "CZ" && R_ONO.test(s.n);
 const R_ONO = /(^|\s)ono(\s|$)/i;
+/* sama marka: -1 tania, 0 średnia, 1 droga */
+const marka = s => { const r = R[s.kraj]; return !r ? 0 : r[0].test(s.n) ? -1 : r[1].test(s.n) ? 1 : 0; };
+/* Szacowana cena względem średniej w kraju: marka razy położenie (szacunki, nie dane). Tank ONO ma swoje ceny także przy autostradzie. */
+const MARKA = { "-1": 0.96, 0: 1, 1: 1.04 }, AUTOSTRADA = 1.2, M_ONO = 0.92;
+export const mnoznik = s => (ONO(s) ? M_ONO : MARKA[marka(s)] * (s.mop ? AUTOSTRADA : 1));
 /* -1 zwykle tanio, 0 przeciętnie, 1 zwykle drogo */
-export function poziom(s) {
-  if (ONO(s)) return -1;
-  if (s.mop) return 1;
-  const r = R[s.kraj]; return !r ? 0 : r[0].test(s.n) ? -1 : r[1].test(s.n) ? 1 : 0;
-}
+export const poziom = s => Math.sign(Math.round((mnoznik(s) - 1) * 100));
+/* przeciętna albo droga marka przy autostradzie */
+export const bardzoDrogo = s => !!s.mop && mnoznik(s) > AUTOSTRADA - 0.01;
+/* stacja z trasy ma policzone `mn`; bez niego wystarcza ocena */
+const mn = s => s.mn ?? (ONO(s) ? M_ONO : MARKA[s.poz] ?? 1);
 
 /* ---------- podział stacji bez ceny na trasie; st: [{ naKm, bok, mop?, poz, objazd, szac? }], poz = poziom(s) ---------- */
 const PRZY_TRASIE = 0.6, LEKKI = 5, LEKKI_TANI = 10; /* objazd w km, tam i z powrotem */
@@ -30,7 +35,7 @@ export function grupuj(st) {
   return g;
 }
 /* im mniej, tym lepiej: Tank ONO wygrywa z innymi, zmierzony objazd z szacunkiem, przeciętna z drogą */
-export const kosztS = s => s.objazd - (ONO(s) ? 15 : 0) + (s.szac ? 3 : 0) + (s.poz > 0 ? 1 : 0);
+export const kosztS = s => s.objazd - (ONO(s) ? 15 : 0) + (s.szac ? 3 : 0) + Math.max(0, mn(s) - 1) * 25;
 /* najwyżej n stacji równo po trasie, w kolejności jazdy: najlepsza z każdego z n odcinków, potem w największe luki, ale nie bliżej niż `min` km od wybranej */
 export function rozloz(l, n, km, min = 0) {
   const r = [...l].sort((a, b) => a.naKm - b.naKm);
@@ -54,13 +59,14 @@ export function kandydaci(st, km, n = 66, pewne = []) {
   return [...w];
 }
 /* Stacje do wyboru na jedno tankowanie koło kilometra `km`, nie dalej niż `max` (dokąd starczy paliwa); z `od` cały zakres od..max, a odległość od `km` prawie się nie liczy. Najpierw z ceną, wg kosztu litrów z objazdem;
-   potem bez ceny: najpierw kraj, w którym średnio jest wyraźnie taniej, a w nim Tank ONO, zwykle tanie, przeciętne, zwykle drogie. Bez `od`: promień 40 km, a gdy są w nim mniej niż 3, szerzej. */
+   potem bez ceny: najpierw kraj, w którym średnio jest wyraźnie taniej, a w nim wg szacowanej ceny (marka razy położenie) z paliwem na objazd. Bez `od`: promień 40 km, a gdy są w nim mniej niż 3, szerzej. */
 export function opcjeTankowania(st, { km, od, max, litry, l100, srednia = () => 0 }) {
   const l = st.filter(s => s.naKm <= max + 0.01 && s.objazd <= (s.eur > 0 || s.poz < 0 ? 25 : LEKKI_TANI)), koszt = s => s.eur * (litry + (s.objazd * l100) / 100),
-    grupa = s => (s.eur > 0 ? 0 : ONO(s) ? 1 : s.poz < 0 ? 2 : s.poz > 0 ? 4 : 3), w = s => (s.eur > 0 ? koszt(s) : kosztS(s) + Math.abs(s.naKm - km) * (od == null ? 0.1 : 0.03));
+    /* bez ceny w litrach po średniej cenie; niezmierzony objazd i odległość od miejsca tankowania tylko rozstrzygają między podobnymi */
+    w = s => (s.eur > 0 ? koszt(s) : mn(s) * (litry + (s.objazd * l100) / 100) + (s.szac ? 0.06 : 0) + 0.02 * s.objazd + Math.abs(s.naKm - km) * (od == null ? 0.002 : 0.0006));
   let r = od == null ? [] : l.filter(s => s.naKm >= od - 0.01);
   if (od == null) for (const d of [40, 60, 90, 140]) { r = l.filter(s => Math.abs(s.naKm - km) <= d); if (r.length > 2) break; }
   /* przy granicy różnica między krajami jest większa niż między markami; do 5 % to za mało, żeby o tym decydować */
   const sr = r.map(s => srednia(s.kraj)).filter(x => x > 0 && x < 99), min = Math.min(...sr), drogi = s => { const x = srednia(s.kraj); return s.eur > 0 || !sr.length ? 0 : x > 0 && x < 99 ? Math.floor((x / min - 1) * 20 + 1e-9) : 99; };
-  return r.sort((a, b) => (grupa(a) ? 1 : 0) - (grupa(b) ? 1 : 0) || drogi(a) - drogi(b) || grupa(a) - grupa(b) || w(a) - w(b));
+  return r.sort((a, b) => (b.eur > 0 ? 1 : 0) - (a.eur > 0 ? 1 : 0) || drogi(a) - drogi(b) || w(a) - w(b));
 }

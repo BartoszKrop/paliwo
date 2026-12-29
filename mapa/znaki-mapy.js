@@ -13,9 +13,11 @@ import { opcje, wybierzT, znakWyboru } from "./tankowanie.js";
 import { pokazane, najt, zObj } from "./zbior.js";
 
 const mala = x => { const [a, b] = x.toFixed(3).split("."); return `${a}${J === "en" ? "." : ","}${b.slice(0, 2)}<sup>${b[2]}</sup>`; };
+/* Google nie pozwala pokazywać swoich cen na innej mapie: taka stacja ma tu samą nazwę */
+const bezG = s => (s.goog ? { ...s, cena: null, eur: 0 } : s);
 export function rysuj(M, szybko) {
   if (!M.map) return;
-  const wOpcjach = M.widok === "opcje", l = wOpcjach ? opcje(M).slice(0, M.tank.ile) : pokazane(M), naj = wOpcjach ? l.find(s => s.eur > 0 && s === l[0]) : najt(M.tryb === "trasa" ? M.T?.rank || [] : l.filter(s => wPolu(s, widac(M)))), { w, h } = wym(M), zaj = [],
+  const wOpcjach = M.widok === "opcje", l = (wOpcjach ? opcje(M).slice(0, M.tank.ile) : pokazane(M)).map(bezG), naj = wOpcjach ? l.find(s => s.eur > 0 && s === l[0]) : najt(M.tryb === "trasa" ? M.T?.rank || [] : l.filter(s => wPolu(s, widac(M)))), { w, h } = wym(M), zaj = [],
     nowe = new Map(), zCena = new Set();
   /* okno na pół podziałki większe: znaki nie wyskakują przy krawędzi */
   const miejsce = (x, bw, bh) => {
@@ -47,7 +49,7 @@ export function rysuj(M, szybko) {
   if (pl && !wOpcjach) pl.l.forEach((s, i) => {
     if (s.wyb && s.key !== M.wybrana?.key) { wPlanie.add(s.key); dodaj("p" + i, [s.lng, s.lat], 62, 38, "m-postoj wybor", `<span>${znakWyboru}${naklejka(s.kraj)}</span>`, "plan" + i, 19, true); }
   });
-  if (naj && naj.key !== M.wybrana?.key && !wPlanie.has(naj.key)) { const n = l.find(s => s.key === naj.key); if (n) stacja(n); }
+  if (naj && naj.key !== M.wybrana?.key && !wPlanie.has(naj.key)) { const n = l.find(s => s.key === naj.key); if (n && n.eur) stacja(n); }
   if (M.tryb === "trasa" && M.T && M.T.l) {
     if (M.widok === "suwak") dodaj("tu", punkt(M.T.l, M.tank.km), 40, 48, "m-znak wyb pusta", `<span>${IK.dystrybutor}</span><i></i>`, null, 0, true);
     if (pl && !wOpcjach) pl.l.forEach((s, i) => s.wyb || dodaj("p" + i, punkt(M.T.l, s.km), 46, 34, "m-postoj", naklejka(s.kraj), "plan" + i, 17));

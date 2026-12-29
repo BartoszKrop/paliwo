@@ -1,22 +1,24 @@
 /* Własny wybór tankowania: opcjeH(M) stacje do wyboru na postój, suwakH(M) miejsce na trasie, wybraneS(M) stacje wiążące plan, tankujH(M, s) przycisk na karcie, klikT(M, x) kliknięcia. */
 import { ileDolac, klucz, objazdy, odl, punkt, wBaku } from "../droga.js";
+import { pobierzG } from "../goog.js";
 import { t } from "../jezyk.js";
-import { ONO, opcjeTankowania } from "../marki.js";
+import { ONO, bardzoDrogo, opcjeTankowania } from "../marki.js";
 import { esc } from "../ui.js";
 import { IK } from "../znaki.js";
 import { odswiez } from "./arkusz.js";
 import { otworz } from "./czynnosci.js";
 import { cenaE, czek, kraj, lb, sel } from "./format.js";
-import { naglowek, objazdT, ocenaOd, sredniaE, zrodlo } from "./kawalki.js";
+import { klopot, mapyH, naglowek, objazdT, ocenaOd, sredniaE, zrodlo } from "./kawalki.js";
 import { zakresyH } from "./pasek.js";
 import { policzPlan, zakresT } from "./plan.js";
+import { kurs } from "./pamiec.js";
 import { obejmij } from "./podklad.js";
 import { auto, zyje } from "./stan.js";
 import { opisz, przyTrasie, wszystkie, zObj } from "./zbior.js";
 
 /* M.tank = { km, litry, z: { od, do } zakres postoju z planu (własne tankowanie go nie ma), max: dokąd starczy paliwa, zast: klucz zastępowanej wybranej stacji, teraz: klucz stacji, która jest w planie,
-   wlasne: z suwaka, ile: ile pokazać, l: klucze w ustalonej kolejności (null = jeszcze sprawdzam), skrol } */
-const NA_RAZ = 8, PYTAJ = 40;
+   wlasne: z suwaka, ile: ile pokazać, blad: kłopot z cenami Google, l: klucze w ustalonej kolejności (null = jeszcze sprawdzam), skrol } */
+const NA_RAZ = 8, PYTAJ = 40, GOOGLE = 10;
 export const znakWyboru = `<svg class="m-ptak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>`;
 export const idP = s => s.key || "km" + Math.round(s.km);
 
@@ -57,6 +59,14 @@ export function opcje(M) {
   const m = new Map(wszystkie(M).map(s => [s.key, s]));
   return M.tank.l.map(k => m.get(k)).filter(Boolean).map(s => zObj(M, s));
 }
+/* o te można zapytać Google: kraj bez państwowych cen i nie ma żadnej innej ceny */
+export const bezCenyG = s => s.poz != null && !(s.cena > 0);
+export async function cenyG(M, st) {
+  const blad = await pobierzG(st);
+  await Promise.all(["CHF", "PLN", "CZK", "HUF"].filter(c => st.some(s => ({ CHF: "CH LI", PLN: "PL", CZK: "CZ", HUF: "HU" })[c].includes(s.kraj || "?"))).map(kurs));
+  M.pam = null;
+  return blad;
+}
 async function otworzOpcje(M, k) {
   const tr = M.T;
   if (M.widok === "lista") M.pamSkrol = M.tresc.scrollTop;
@@ -72,6 +82,10 @@ async function otworzOpcje(M, k) {
     await Promise.race([p, czek(3500)]);
     if (!aktualne()) return;
   }
+  const g = cenyG(M, szukaj(M).filter(bezCenyG).slice(0, GOOGLE)).then(b => { k.blad = b; });
+  g.then(() => aktualne() && k.l && odswiez(M));
+  await Promise.race([g, czek(6000)]);
+  if (!aktualne()) return;
   k.l = szukaj(M).map(s => s.key);
   odswiez(M);
   if (M.widok === "opcje") pokazOpcje(M);
@@ -80,7 +94,7 @@ const pokazOpcje = (M) => {
   const l = opcje(M).slice(0, M.tank.ile);
   if (l.length) obejmij(M, [...l.map(s => [s.lng, s.lat]), ...(M.tank.z ? [punkt(M.T.l, M.tank.z.od), punkt(M.T.l, M.tank.z.do)] : [punkt(M.T.l, Math.min(M.tank.km, M.tank.max))])], 12);
 };
-const slowo = s => (s.poz < 0 ? t("zwykle tanio") : s.poz > 0 ? t("zwykle drogo") : s.poz === 0 ? t("przeciętnie") : t("bez ceny"));
+const slowo = s => (bardzoDrogo(s) ? t("bardzo drogo") : s.poz < 0 ? t("zwykle tanio") : s.poz > 0 ? t("zwykle drogo") : s.poz === 0 ? t("przeciętnie") : t("bez ceny"));
 function wierszO(M, s, naj) {
   const k = M.tank, c = s.eur > 0, opis = [esc(s.m), "km\u00a0" + Math.round(s.naKm), s.objazd < 0.3 && !s.szac ? t("po drodze") : objazdT(s), s.mop ? t("przy autostradzie") : "",
     ...(c ? zrodlo(s) : [])].filter(Boolean).join(", ");
@@ -88,7 +102,7 @@ function wierszO(M, s, naj) {
     naj ? `<span class="m-pod1">${t("Najlepsza propozycja")}</span>` : ""}${s.key === k.teraz ? `<span class="m-teraz">${t("Teraz w planie")}</span>` : ""}<b>${
     ONO(s) ? `<span class="m-ono">${esc(s.n)}</span>` : esc(s.n)}</b><small>${opis}</small></span>${
     c ? cenaE(s.eur) : `<span class="m-slowo${s.poz < 0 ? " tanio" : ""}">${slowo(s)}</span>`}</button><button type="button" class="ib" data-info="${esc(s.key)}" aria-label="${
-    t("Szczegóły: {s}", { s: esc(s.n) })}">${IK.strzalka}</button></div>`;
+    t("Szczegóły: {s}", { s: esc(s.n) })}">${IK.strzalka}</button>${c || s.poz == null ? "" : mapyH(s)}</div>`;
 }
 export function opcjeH(M) {
   const k = M.tank, l = opcje(M), w = l.slice(0, k.ile), a = w.filter(s => s.eur > 0), b = w.filter(s => !(s.eur > 0)), rz = s => wierszO(M, s, s === l[0]);
@@ -96,7 +110,7 @@ export function opcjeH(M) {
     nag: naglowek(t("Gdzie tankujesz?"), `${k.z ? zakresT(k.z) : t("około {k}. km", { k: Math.round(k.km) })}, ${t("dolej ok. {n} l", { n: lb(k.litry, 0) })}`, true),
     tresc: !k.l ? `<div class="m-szukam"><p class="pusto">${t("Sprawdzam objazdy…")}</p></div>`
       : !l.length ? `<p class="pusto">${t("W zasięgu paliwa w baku nie ma tu żadnej stacji.")}</p>`
-        : `${a.length ? `<div class="pylon m-opcje">${a.map(rz).join("")}</div>` : ""}${
+        : `${k.blad ? klopot(k.blad) : ""}${a.length ? `<div class="pylon m-opcje">${a.map(rz).join("")}</div>` : ""}${
         b.length ? `<div class="m-bez">${a.length ? `<h4>${t("Bez cen na żywo")}</h4>` : ""}${ocenaOd()}<div class="panel m-opcje">${b.map(rz).join("")}</div></div>` : ""}${
         l.length > w.length ? `<button type="button" class="btn m-wiecej" data-wiecejo>${t("Pokaż więcej")}</button>` : ""}`,
     stan: !k.l ? "" : l.length ? t("Najlepsza propozycja: {s}", { s: l[0].n }) : t("W zasięgu paliwa w baku nie ma tu żadnej stacji.")

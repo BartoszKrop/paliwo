@@ -1,9 +1,12 @@
 /* Okno „Dane i ustawienia”: backupForm(): język, kod do bazy, Mountained, kopia do pliku. */
 import { readBackup } from "../calc.js";
+import { klucz } from "../droga.js";
 import * as cloud from "../cloud.js";
 import { zniknie, doloz } from "../merge.js";
 import { klucz as kluczDE, zapiszKlucz } from "../de.js";
 import { klucz as kluczNK, zapiszKlucz as zapiszNK } from "../nk.js";
+import { daneObszar } from "../dane.js";
+import { klucz as kluczG, zapiszKlucz as zapiszG, zuzyte, LIMIT, pobierzG, cenaG } from "../goog.js";
 import { t as _, JEZYKI, J, LOC, ustawJezyk } from "../jezyk.js";
 import * as mt from "../mountained.js";
 import { sekcjaAuta, podlaczAuta } from "./auto.js";
@@ -14,6 +17,18 @@ import { doCzasu } from "./miejsca.js";
 import { czescMt } from "./mountained.js";
 import { status } from "./start.js";
 import { zapisz } from "./wyslij.js";
+
+/* próba: po 10 stacji z okolic Monachium i Zurychu, rozrzuconych po liście */
+async function probaG() {
+  const wynik = [];
+  for (const [kraj, nazwa, ...o] of [["DE", _("Niemcy"), 48.05, 11.4, 48.25, 11.7], ["CH", _("Szwajcaria"), 47.3, 8.4, 47.45, 8.65]]) {
+    const l = (await daneObszar(...o)).filter(s => s.kraj === kraj), st = l.filter((s, i) => i % Math.max(1, Math.floor(l.length / 10)) === 0).slice(0, 10).map(s => ({ ...s, key: klucz(s) })),
+      blad = await pobierzG(st);
+    if (blad) return [...wynik, blad].join(" ");
+    wynik.push(_("{kraj}: cena dla {n} z {ile} stacji.", { kraj: nazwa, n: st.filter(s => cenaG(s.key, "p") || cenaG(s.key, "d")).length, ile: st.length }));
+  }
+  return wynik.join(" ");
+}
 
 export function backupForm() {
   /* odrzucony kod można wpisać od nowa */
@@ -27,13 +42,15 @@ export function backupForm() {
       }<div class="acts plik"><button type="button" class="btn" id="im">${_("Wczytaj plik")}</button><button class="btn">${_("Zapisz plik")}</button></div><input type="file" id="fi" accept=".json,application/json" hidden>
     ${sekcjaAuta()}
     <details class="dzial ust" id="umt"><summary class="nagl">${IK.gory}<span>Mountained</span><small id="umts"></small></summary><section id="mt"></section></details>
-    <details class="dzial ust" id="ucen"><summary class="nagl">${IK.dystrybutor}<span>${_("Ceny w innych krajach")}</span><small id="ucens"></small></summary><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div><div class="f"><label for="nk">${_("Klucz nakordoni: Polska, Czechy, Szwajcaria, trasa w Niemczech (tylko w tym telefonie)")}</label><input class="in" id="nk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczNK())}"></div></details>
+    <details class="dzial ust" id="ucen"><summary class="nagl">${IK.dystrybutor}<span>${_("Ceny w innych krajach")}</span><small id="ucens"></small></summary><div class="f"><label for="tk">${_("Klucz Tankerkönig (zostaje tylko w tym telefonie)")}</label><input class="in" id="tk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczDE())}"></div><div class="f"><label for="nk">${_("Klucz nakordoni: Polska, Czechy, Szwajcaria, trasa w Niemczech (tylko w tym telefonie)")}</label><input class="in" id="nk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" value="${esc(kluczNK())}"></div><div class="f"><label for="gk">${
+      _("Klucz Google Places API: ceny wybranych stacji na trasie (tylko w tym telefonie)")}</label><input class="in" id="gk" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" value="${esc(kluczG())}"></div><p class="sum" id="gi"></p><button type="button" class="btn" id="gt">${
+      _("Sprawdź ceny Google")}</button><p class="sum" id="gw" role="status"></p></details>
     <section class="dzial"><h3 class="nagl">${IK.jezyk}<span>${_("Język")}</span></h3><div class="segm" id="jz" role="group" aria-label="${_("Język")}">${
       Object.entries(JEZYKI).map(([k, n]) => `<button type="button" lang="${k}" data-j="${k}" aria-pressed="${k === J}">${n}</button>`).join("")}</div></section>`,
     submit: () => {
       const el = document.activeElement;
       if (el && el.id === "kd" && !on) { $("#kl").click(); return null; }
-      if (el && (el.id === "tk" || el.id === "nk" || el.id.startsWith("au"))) { el.blur(); return null; }
+      if (el && (el.id === "tk" || el.id === "nk" || el.id === "gk" || el.id.startsWith("au"))) { el.blur(); return null; }
       zapisz(new Blob([JSON.stringify(data())], { type: "application/json" }), `paliwo-${today()}.json`);
     }
   });
@@ -41,8 +58,21 @@ export function backupForm() {
   czescMt();
   podlaczAuta();
   /* w nagłówku zwiniętej sekcji widać, co jest ustawione */
-  const klucze = () => { $("#ucens").textContent = [kluczDE() && "Tankerkönig", kluczNK() && "nakordoni"].filter(Boolean).join(", ") || _("bez kluczy"); };
-  klucze();
+  const klucze = () => { $("#ucens").textContent = [kluczDE() && "Tankerkönig", kluczNK() && "nakordoni", kluczG() && "Google"].filter(Boolean).join(", ") || _("bez kluczy"); };
+  const licznikG = () => {
+    $("#gi").textContent = _("Sprawdzenia w tym miesiącu: {n} z {max}. Po limicie aplikacja nie pyta.", { n: zuzyte(), max: LIMIT });
+    $("#gt").disabled = !kluczG();
+  };
+  klucze(); licznikG();
+  $("#gk").oninput = e => { zapiszG(e.target.value); klucze(); licznikG(); };
+  $("#gt").onclick = async () => {
+    const b = $("#gt"), w = $("#gw");
+    b.disabled = true; w.textContent = _("Sprawdzam…");
+    let tekst;
+    try { tekst = await probaG(); } catch (e) { tekst = e.message; }
+    if (!w.isConnected) return;
+    w.textContent = tekst; licznikG();
+  };
   $("#tk").oninput = e => { zapiszKlucz(e.target.value); klucze(); };
   $("#nk").oninput = e => { zapiszNK(e.target.value); klucze(); };
   const bring = (d, msg, whole) => {

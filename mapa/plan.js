@@ -2,6 +2,7 @@
 import {
   miejscaPlanu, tanieDoPlanu, bezUlgi, planAwaryjny, planPrzezTanie, planZWybranymi, roznica, odl, zakresy, luka
 } from "../droga.js";
+import { wersjaG } from "../goog.js";
 import { t, ile } from "../jezyk.js";
 import { etapyGoogle, linkGoogle, MAX_APP, MAX_G } from "../link.js";
 import { ONO, opcjeTankowania } from "../marki.js";
@@ -10,17 +11,17 @@ import { IK } from "../znaki.js";
 import { pozycja } from "./arkusz.js";
 import { autoH } from "./auto.js";
 import { lb, euro, naklejka, kraj, stara, kiedyS, nazwy } from "./format.js";
-import { sredniaE, objazdT, poziomT } from "./kawalki.js";
+import { mapyH, sredniaE, objazdT, poziomT } from "./kawalki.js";
 import { kursTeraz } from "./pamiec.js";
 import { pasekH } from "./pasek.js";
 import { auto } from "./stan.js";
-import { idP, wybraneS, znakWyboru } from "./tankowanie.js";
+import { bezCenyG, idP, wybraneS, znakWyboru } from "./tankowanie.js";
 import { przerzedz } from "./trasa.js";
 import { bezCen, wszystkie, zObj } from "./zbior.js";
 
 /* co nie zależy od paliwa w baku: miejsca do planu i stacje do podstawienia; liczone raz, bo suwak przelicza plan przy każdym ruchu */
 function swiat(M, l100) {
-  const k = JSON.stringify([M.T.id, l100, M.rodzaj, M.T.faza, !!M.T.osm, (M.T.rank || []).map(s => [s.key, s.eur]), kursTeraz("CHF"), !!M.sr, M.T.obj.size]);
+  const k = JSON.stringify([M.T.id, l100, M.rodzaj, M.T.faza, !!M.T.osm, (M.T.rank || []).map(s => [s.key, s.eur]), kursTeraz("CHF"), !!M.sr, M.T.obj.size, wersjaG()]);
   if (M.planPam.sw?.k === k) return M.planPam.sw;
   const srE = k => { const e = sredniaE(M, k); return e < 99 ? e : 0; },
     st = wszystkie(M).map(s => zObj(M, s)),
@@ -44,6 +45,12 @@ export function doZmierzenia(M) {
   if (!p?.r0) return [];
   const z = zakresy(p.r0.postoje, p.o);
   return [...new Set(p.r0.postoje.flatMap((s, i) => (s.srednia ? naPostoj(M, p.sw, s, z[i], p.a.l100).filter(c => c.srednia).slice(0, 5).map(c => c.key) : [])))];
+}
+/* o ceny tych stacji pytamy Google: po 10 najlepszych na postój (na jedyny 15), razem najwyżej 50, od najlepszych na każdym postoju */
+export function doGooglePytan(M) {
+  const p = policzPlan(M), l = p?.r?.postoje || [], z = l.length ? zakresy(l, p.o) : [], n = l.length < 2 ? 15 : 10,
+    g = l.map((s, i) => opcjeTankowania(p.sw.bez.filter(bezCenyG), { km: s.km, od: z[i].od, max: z[i].do, litry: Math.max(10, s.litry), l100: p.a.l100, srednia: k => sredniaE(M, k) }).slice(0, n));
+  return [...new Set(Array.from({ length: n }, (_, i) => g.map(x => x[i])).flat().filter(Boolean))].slice(0, 50);
 }
 export function policzPlan(M) {
   if (!M.T || !M.T.l || !M.T.odc || !["gotowe", "ceny"].includes(M.T.faza)) return null;
@@ -79,7 +86,7 @@ const ocenaT = s => (s.poz < 0 ? t("zwykle tanio") : poziomT(s) || (s.poz === 0 
 function postojH(M, s, i) {
   const sama = !s.n, nazwa = sama ? kraj(s.kraj) : s.n,
     gdzie = s.objazd == null || sama ? "" : s.objazd < 0.3 && !s.szac ? t("po drodze") : objazdT(s),
-    cena = s.srednia ? (s.eur > 0 ? t("średnia w kraju {c}", { c: euro(s.eur) }) : "") : `${euro(s.eur, 3)}${stara(s) ? ", " + kiedyS(s) : ""}`,
+    cena = s.srednia ? (s.eur > 0 ? t("średnia w kraju {c}", { c: euro(s.eur) }) : "") : `${euro(s.eur, 3)}${s.goog ? " (Google\u00a0Maps)" : ""}${stara(s) ? ", " + kiedyS(s) : ""}`,
     miejsce = sama || s.moja ? "" : [esc(s.m), esc(kraj(s.kraj))].filter(Boolean).join(", "),
     opis = [s.moja ? t("Twoja cena") : miejsce, s.srednia && !sama ? ocenaT(s) : "", gdzie, cena].filter(Boolean).join(", ");
   return `<li data-p="${i}" tabindex="-1"${s.wyb ? ` class="wyb"` : ""}>${naklejka(s.kraj)}${
@@ -88,7 +95,7 @@ function postojH(M, s, i) {
     s.nie ? "" : ", " + t("dolej {n}", { n: `<strong>${lb(s.litry, 0)}\u00a0l</strong>` })}</small>${
     s.nie ? `<small class="m-nie">${t("Nie dojedziesz tu: za mało paliwa, a wcześniej nie ma gdzie dolać.")}</small>`
       : `<small${s.z.malo ? ` class="m-nie"` : ""}>${s.z.malo ? t("dojedziesz z ok. {n} l, poniżej zapasu", { n: lb(Math.max(0, s.z.przy), 0) })
-        : t("dojedziesz z ok. {n} l", { n: lb(s.z.przy, 0) })}</small>`}<small>${opis}</small></span><span class="v">${
+        : t("dojedziesz z ok. {n} l", { n: lb(s.z.przy, 0) })}</small>`}<small>${opis}</small>${s.srednia && !sama && s.poz != null ? mapyH(s) : ""}</span><span class="v">${
     s.nie || !(s.eur > 0) ? "" : `<span>${s.srednia ? t("ok. {x}", { x: euro(s.koszt, 0) }) : euro(s.koszt, 0)}</span>`}${
     M.T.faza === "gotowe" ? `<button type="button" class="lk" data-zmien="${esc(idP(s))}" aria-label="${t("Zmień: {s}", { s: esc(nazwa) })}">${t("Zmień")}</button>` : ""}</span>${
     s.wyb ? `<button type="button" class="ib" data-bezt="${esc(s.kw)}" aria-label="${t("Usuń z planu: {s}", { s: esc(nazwa) })}">${IK.zamknij}</button>` : ""}</li>`;

@@ -189,7 +189,7 @@ def ono():
     c, q, st = telefon()
     q.evaluate("async()=>{const {mapa}=await import('./mapa/mapa.js');mapa({dom:{n:'Brno',lat:49.16,lng:16.62},rodzaj:'p'})}"); q.wait_for_selector(".m-znak.znana")
     cisza(q, st); assert q.locator(".m-znak.znana", has_text="Tank ONO").count() == 2 and "Brno-Slatina" in tx(q) and "Popovice, Brno" in tx(q), tx(q); assert tx(q, "#m-h") == "Bez cen na żywo" and q.locator(".m-bez h4").all_inner_texts() == ["Zwykle tanio", "Przeciętnie", "Zwykle drogo"] and "MONO" in tx(q, "[data-g4=p]") and "Shell" in tx(q, "[data-g4=z]") and "pylon" not in tx(q); znaki(q); boki(q, "brno"); q.screenshot(path="/tmp/shots10/brno.png")
-    q.locator("#m-tresc .row", has_text="Brno-Slatina").click(); q.wait_for_selector(".m-ocena.tanio"); assert q.get_attribute(".m-sprawdz", "href") == "https://www.google.com/maps/search/?api=1&query=Tank%20ONO%2049.18328%2C16.67364" and q.get_attribute(".m-sprawdz", "rel") == "noopener noreferrer"; assert "Zwykle tanio" in tx(q, ".m-ocena") and not q.is_visible("#m-cena"); q.click("#m-zm"); q.screenshot(path="/tmp/shots10/brno2.png")
+    q.locator("#m-tresc .row", has_text="Brno-Slatina").click(); q.wait_for_selector(".m-ocena.tanio"); assert q.get_attribute(".m-sprawdz a", "href") == "https://www.google.com/maps/search/?api=1&query=Tank%20ONO%2049.18328%2C16.67364" and q.get_attribute(".m-sprawdz a", "rel") == "noopener noreferrer"; assert "Zwykle tanio" in tx(q, ".m-ocena") and not q.is_visible("#m-cena"); q.click("#m-zm"); q.screenshot(path="/tmp/shots10/brno2.png")
     q.fill("#m-cena", "35,90"); q.click("#m-form .pri"); q.wait_for_function("document.querySelector('.m-cena')?.innerText.includes('CZK')"); q.wait_for_timeout(700); q.screenshot(path="/tmp/shots10/brno3.png"); c.close()
 
 def tankowanie():
@@ -267,5 +267,29 @@ def zakres():
     finally: KAFLE.update(stare)
     c.close()
 
+def goog():
+    # ceny z Google: tylko wybrane stacje, najwyżej 50; w planie i na liście, nigdy na mapie; brak ceny ma link; limit nie wypuszcza pytań
+    MIES_ = "new Intl.DateTimeFormat('sv',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(new Date())"
+    for w, h, uzyte in ((390, 844, 0), (320, 640, 0), (390, 844, 995)):
+        c, q, st = telefon(w, h); pyt = {"id": 0, "cena": 0}; gdzie = {}
+        def g(r):
+            if r.request.method == "OPTIONS": return r.fulfill(status=204, headers={**H, "access-control-allow-headers": "*", "access-control-allow-methods": "*"})
+            if r.request.url.endswith(":searchText"):
+                pyt["id"] += 1; x = json.loads(r.request.post_data)["locationRestriction"]["rectangle"]; i = f"p{pyt['id']}"
+                gdzie[i] = {"latitude": (x["low"]["latitude"] + x["high"]["latitude"]) / 2, "longitude": (x["low"]["longitude"] + x["high"]["longitude"]) / 2}; return r.fulfill(json={"places": [{"id": i}]}, headers=H)
+            pyt["cena"] += 1; i = r.request.url.split("/")[-1]; ma = pyt["cena"] % 2
+            r.fulfill(json={"location": gdzie[i], "googleMapsUri": "https://maps.google.com/?cid=7", **({"fuelOptions": {"fuelPrices": [{"type": "SP95", "price": {"currencyCode": "EUR", "units": "1", "nanos": 234000000}, "updateTime": datetime.datetime.now(datetime.timezone.utc).isoformat()}]}} if ma else {})}, headers=H)
+        c.route("https://places.googleapis.com/**", g)
+        q.evaluate(f"n=>{{localStorage['paliwo.goog']='k';localStorage['paliwo.goog.ile']=JSON.stringify({{m:{MIES_},n}})}}", uzyte)
+        otworz(q, rodzaj="p", cel=WA); q.wait_for_selector(".m-droga"); cisza(q, st); q.wait_for_timeout(1500)
+        if uzyte:
+            assert "Miesięczny limit 1000" in tx(q) and pyt == {"id": 0, "cena": 0}, (pyt, tx(q)[:400]); foto(q, "390-goog-limit"); c.close(); continue
+        assert 0 < pyt["cena"] <= 50, pyt; assert "Google Maps" in tx(q, ".m-droga") or "1,234" in tx(q), tx(q); assert "1,23" not in " ".join(q.locator(".m-znak").all_inner_texts()).replace("\n", "")
+        boki(q, "goog plan"); q.click("#m-uchwyt"); foto(q, f"{w}-goog-plan"); q.locator("[data-zmien]").first.click(); q.wait_for_selector("[data-opcja]"); q.wait_for_timeout(1500)
+        assert "Google Maps" in tx(q); foto(q, f"{w}-goog-opcje-gora")
+        while q.locator("[data-wiecejo]").count(): q.click("[data-wiecejo]")
+        assert q.locator(".m-opcje .m-gl").count() >= 1 and "https://" in q.locator(".m-opcje .m-gl").first.get_attribute("href"); boki(q, "goog opcje"); foto(q, f"{w}-goog-opcje")
+        q.evaluate("document.querySelector('#m-tresc').scrollTop=9999"); foto(q, f"{w}-goog-opcje-dol"); print(w, pyt, st["obce"]); c.close()
+
 if __name__ == "__main__":
-    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono, tankowanie, zakres)})
+    uruchom({f.__name__: f for f in (okolica, polozenie, trasa, punkty, plan, wlochy, jezyki, cena, awarie, ekrany, cele, palec, ono, tankowanie, zakres, goog)})

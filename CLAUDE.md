@@ -31,7 +31,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 | karta stacji, szukanie, punkty „Przez” | `mapa/karta.js`, `mapa/szukanie.js`, `mapa/punkty.js` |
 | znaki i warstwy na mapie | `mapa/znaki-mapy.js`, `mapa/podklad.js` |
 | wysokość i przeciąganie arkusza | `mapa/arkusz.js`; kliknięcia w nim `mapa/czynnosci.js` |
-| która marka jest tania | `marki.js`; gotowe miejsca `miejsca.js` |
+| która marka jest tania, mnożnik marka × autostrada | `mnoznik` w `marki.js`; gotowe miejsca `miejsca.js` |
 | stacje z krajów (Actions) | `tools/stacje.py`; średnie krajowe `tools/ceny.py` |
 | wygląd | `docs/WYGLAD.md`, potem `app.css` albo `mapa.css` (sekcje w komentarzach) |
 
@@ -56,7 +56,7 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - **Szkic** to przejazd bez kilometrów, spalania, ceny albo osób. Nie jest wydatkiem i nie wchodzi do sald; gotowy przejazd dostaje jego `id`, razem z kilometrami z licznika.
 
 ## Dane i usługi
-- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.jazdy` historia jazd, trasy i miejsca parkowania (tylko ten telefon) · `.moje` własne ceny · `.szkice` niedokończone przejazdy (tylko ten telefon) · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
+- `localStorage`: `paliwo.v1` wszystko · `.baza` kod i wspólny stan · `.mt`, `.mt.ukryte` konto Mountained · `.ceny` rodzaj paliwa i pamięć cen · `.mapa` auto, kursy · `.auto` profil auta, licznik i klucz Pleos · `.jazdy` historia jazd, trasy i miejsca parkowania (tylko ten telefon) · `.goog`, `.goog.ile` klucz Google i licznik sprawdzeń · `.moje` własne ceny · `.szkice` niedokończone przejazdy (tylko ten telefon) · `.jezyk`, `.jezykw` język aplikacji i paragonu · `.ostatni` ostatnio otwarty pobyt (przyciski na starcie i skrót przy uruchomieniu) · `.lista` stacje z listy cen na tydzień (bez Tankerkönig). Osoba może mieć `tel` (przelew).
 - Baza: Supabase „Eventura”, tylko tabele i funkcje `paliwo_*` (`docs/supabase.sql`), dostęp wyłącznie przez RPC z kodem użytkownika.
 - Skrócone linki Google Maps rozwija funkcja Edge `paliwo-link` w Eventurze (kod: `tools/paliwo-link/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy).
 - Licznik auta (Kia, Hyundai, Genesis): Pleos Vehicle Data API przez funkcję Edge `paliwo-pleos` w Eventurze (`tools/paliwo-pleos/index.ts`, wgrywana ręcznie, bez JWT, bez dostępu do bazy). Klucz tylko w telefonie (`paliwo.auto`), pytanie w tle najwyżej raz na 15 minut; `wszystko: true` (okno auta) oddaje komplet danych, z położeniem, tylko do telefonu; `jazdy: { od, km }` oddaje nowe jazdy (najwyżej tydzień) i miejsce postoju, a z `do` starszy tydzień na prośbę (`pobierzStarsze()`). Funkcja ma dwa pliki, wgrywaj oba. Adres postoju daje Photon, raz na nowe miejsce.
@@ -69,6 +69,8 @@ Aplikacja (PWA) jednej osoby do dzielenia kosztów jazdy: pobyt rozliczany co mi
 - Overpass to tylko zapas, gdy gałąź `dane` nie odpowiada.
 - Tankerkönig (Niemcy, `de.js`): klucz tylko w telefonie (`paliwo.tk`), danych nie zapisywać w repo ani w pamięci telefonu. Pytania tylko po ruchu użytkownika, najwyżej raz na minutę. Działa na liście cen i w „W okolicy”; w planie trasy Niemcy biorą ceny z nakordoni.
 - nakordoni.eu (`nk.js`, kraje w `NK`: PL, CZ, CH, LI, DE; `/api/v2/data/fuel-cheapest`): klucz tylko w telefonie (`paliwo.nk`), ceny w walucie kraju, obowiązkowy odnośnik „Data by nakordoni.eu”, 1000 pytań dziennie. Lista, „W okolicy” (DE tylko bez klucza Tankerkönig) i plan trasy. Dokumentacja: github.com/nakordoni/api, `docs/fuel-cheapest.md`.
+
+- Google Places (`goog.js`): klucz tylko w telefonie (`paliwo.goog`), licznik miesiąca (`paliwo.goog.ile`), twardy limit 1000 płatnych sprawdzeń: gdy całość by go przekroczyła, nie pytamy wcale. Tylko o stacje bez innej ceny, wybrane przez `doGooglePytan` (10 na postój, na jedyny 15, razem 50) i po otwarciu „Gdzie tankujesz?” (10). Cen nie zapisywać w telefonie ani nie pokazywać na mapie (zasady Google), przy cenie „Google Maps”. Próba w Ustawieniach: po 10 stacji z DE i CH.
 
 ## Zasady
 - Po każdej zmianie plików podbij `V` w `sw.js` i `WERSJA` w `ekrany/start.js`; nowy moduł dopisz do `FILES` (pilnuje `test/pliki.test.mjs`).

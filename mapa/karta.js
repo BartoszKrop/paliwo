@@ -1,10 +1,10 @@
 /* Karta jednej stacji i wpis własnej ceny: stacjaH(M). */
 import { t } from "../jezyk.js";
-import { ONO } from "../marki.js";
+import { ONO, bardzoDrogo } from "../marki.js";
 import { esc } from "../ui.js";
 import { IK } from "../znaki.js";
 import { li, kraj, cenaE, kiedy, kiedyS, dni, euro } from "./format.js";
-import { naglowek, ZRODLO, objazdT, krajW } from "./kawalki.js";
+import { naglowek, ZRODLO, objazdT, krajW, mapyH } from "./kawalki.js";
 import { doGoogle, pominG } from "./plan.js";
 import { tankujH } from "./tankowanie.js";
 import { LITRY } from "./trasa.js";
@@ -26,7 +26,7 @@ export function stacjaH(M) {
       }</select></div><div class="err" id="m-cb" role="alert"></div><button type="submit" class="btn pri">${t("Zapisz cenę")}</button></form>`;
   /* bez ceny: ocena słowem i dlaczego */
   const oc = !x && s.poz != null
-    ? [[t("Zwykle tanio"), t("Przeciętnie"), t("Zwykle drogo")][s.poz + 1],
+    ? [bardzoDrogo(s) ? t("Zwykle bardzo drogo") : [t("Zwykle tanio"), t("Przeciętnie"), t("Zwykle drogo")][s.poz + 1],
     ONO(s) ? t("Sieć znana z jednych z najniższych cen w Czechach.")
       : s.poz < 0 ? t("Ta marka ma zwykle niskie ceny.")
       : s.poz && s.mop ? t("Stacja przy autostradzie, tam zwykle jest najdrożej.")
@@ -50,7 +50,7 @@ export function stacjaH(M) {
       }" target="_blank" rel="noopener noreferrer">${g ? t("Nawiguj przez tę stację do celu") : t("Nawiguj")}</a>${
         M.zPrzejazdu && x ? `<button type="button" class="btn pri" id="m-uzyj">${t("Użyj ceny")}</button>` : ""
         }</div>${g ? pominG(g) : ""}${
-          !x && s.poz != null ? `<a class="lk m-sprawdz" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${s.n} ${wsp}`)}" target="_blank" rel="noopener noreferrer">${t("Sprawdź cenę w Google Maps")}</a>` : ""}
+          !x && s.poz != null ? `<div class="m-sprawdz">${mapyH(s)}</div>` : ""}
       ${s.moja ? `<div class="m-zmien"><button type="button" class="lk" id="m-zm">${t("Zmień cenę")}</button><button type="button" class="lk" id="m-us">${t("Usuń cenę")}</button></div>${form}`
         : x ? "" : `<div class="m-zmien"${M.wpis ? " hidden" : ""}><button type="button" class="lk" id="m-zm">${t("Wpisz cenę")}</button></div>${form}`}`,
     stan: ""

@@ -1,6 +1,7 @@
 /* Wspólne kawałki HTML arkusza: wiersze stacji, średnie krajów, grupy bez cen, źródła, komunikaty o kłopotach, nagłówek. */
 import { t } from "../jezyk.js";
-import { ONO } from "../marki.js";
+import { linkG, pytanaG } from "../goog.js";
+import { ONO, bardzoDrogo } from "../marki.js";
 import { esc } from "../ui.js";
 import { IK } from "../znaki.js";
 import { cenaE, li, kiedy, stara, kiedyS, dzien, naklejka, kraj, zew, kmT } from "./format.js";
@@ -13,7 +14,7 @@ export const wierszS = (s, naj, opis, zl) =>
     ? `<small>${zl}</small>` : ""}</span>${
     s.eur ? cenaE(s.eur) : `<span class="cena">${esc(li(s.cena))} ${esc(s.cu)}</span>`}</button></div>`;
 export const zrodlo = s =>
-  [s.moja ? `<em>${t("Twoja cena")}, ${kiedy(s.at)}</em>`
+  [s.goog ? "Google\u00a0Maps" : "", s.moja ? `<em>${t("Twoja cena")}, ${kiedy(s.at)}</em>`
     : stara(s) || (s.at && !navigator.onLine) ? `<em>${s.dz ? t("cena z {d}", { d: kiedyS(s) }) : t("cena {k}", { k: kiedy(s.at) })}</em>` : s.otwarte === false ? t("zamknięte") : "",
     s.cu && s.cu !== "EUR" && s.eur ? `${li(s.cena.toFixed(2))}\u00a0${esc(s.cu)}` : ""];
 export const sredniaE = (M, k) => { const x = M.sr && M.sr[k]; return x && x[M.rodzaj] ? x[M.rodzaj] * kursTeraz(x.cu) : 99; };
@@ -33,7 +34,11 @@ export const panelKrajow = (M, l) => {
   return w ? `<h3>${t("Średnie w krajach")}</h3><div class="panel">${w}</div>` : "";
 };
 /* stacje bez cen na żywo: grupy z nagłówkami; g = [[klucz grupy, nagłówek, stacje, ile na początek]] */
-export const poziomT = s => (s.mop && s.poz > 0 ? t("autostrada, zwykle drogo") : s.poz > 0 ? t("zwykle drogo") : "");
+/* stacja bez ceny: prosto do niej w Google Maps; po pytaniu do Google wiadomo, że ceny tam nie udostępnia */
+export const mapyUrl = s => linkG(s.key) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.n} ${+s.lat},${+s.lng}`)}`;
+export const mapyH = s => `<a class="lk m-gl" href="${esc(mapyUrl(s))}" target="_blank" rel="noopener noreferrer">${
+  pytanaG(s.key) ? t("Brak ceny. Sprawdź w Google Maps") : t("Sprawdź cenę w Google Maps")}</a>`;
+export const poziomT = s => (bardzoDrogo(s) ? t("autostrada, bardzo drogo") : s.mop && s.poz > 0 ? t("autostrada, zwykle drogo") : s.poz > 0 ? t("zwykle drogo") : "");
 export const wierszB = (s, opis) =>
   `<button type="button" class="row" data-s="${esc(s.key)}"><span class="m">${ONO(s) ? `<span class="m-ono">${esc(s.n)}</span>` : esc(s.n)
   }<small>${opis.filter(Boolean).join(", ")}</small></span>${IK.strzalka}</button>`;
@@ -45,7 +50,7 @@ export const grupa = (k, tyt, l, widoczne, wiersz) =>
       widoczne.length < l.length ? `<button type="button" class="btn m-wiecej" data-wg="${k}" aria-describedby="m-g${k}">${t("Pokaż więcej")}</button>` : ""}` : "";
 export const zrodla = od =>
   `<p class="zrodla">${od ? t("Odległości w linii prostej od: {m}.", { m: esc(od) }) + " " : ""
-  }${t("Źródła")}: E-Control, ${zew("https://creativecommons.tankerkoenig.de/", "Tankerkönig")} (CC BY 4.0), ${zew("https://nakordoni.eu", "Data by nakordoni.eu")}, prix-carburants.gouv.fr, MIMIT, goriva.si, mzoe-gor.hr, ${t("Komisja Europejska")}, ${zew("https://openvan.camp/",
+  }${t("Źródła")}: E-Control, ${zew("https://creativecommons.tankerkoenig.de/", "Tankerkönig")} (CC BY 4.0), ${zew("https://nakordoni.eu", "Data by nakordoni.eu")}, prix-carburants.gouv.fr, MIMIT, goriva.si, mzoe-gor.hr, Google\u00a0Maps, ${t("Komisja Europejska")}, ${zew("https://openvan.camp/",
     "OpenVan.camp")} (CC BY 4.0), ${
     zew("https://www.openstreetmap.org/copyright", "OpenStreetMap")}, OSRM, Frankfurter, Open-Meteo. ${zew("https://benzin.tcs.ch", t("Ceny w Szwajcarii (TCS)"))}</p>`;
 export const objazdT = s => t(s.szac ? "objazd ok. {k}" : "objazd {k}", { k: kmT(s.objazd) }).replaceAll(" ", "\u00a0");

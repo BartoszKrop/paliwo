@@ -1,6 +1,11 @@
 /* t() z mapa/, droga.js, dane.js, miejsca.js */
 export const SLOWNIK_MAPA = {
   en: {
+    "Brak ceny. Sprawdź w Google Maps": "No price. Check in Google Maps",
+    "autostrada, bardzo drogo": "motorway, very expensive",
+    "Zwykle bardzo drogo": "Usually very expensive",
+    "bardzo drogo": "very expensive",
+    "Sprawdzam ceny w Google…": "Checking prices in Google…",
     "starczy na ok. {n} km i zostanie zapas": "enough for about {n} km, reserve left over",
     "to już zapas, starczy na ok. {n} km": "already the reserve, enough for about {n} km",
     "bak {b} l, pali {s} l/100 km, zapas {z} l": "tank {b} l, uses {s} l/100 km, reserve {z} l",
@@ -228,6 +233,11 @@ export const SLOWNIK_MAPA = {
     "postój": ["stop", "stops"]
   },
   de: {
+    "Brak ceny. Sprawdź w Google Maps": "Kein Preis. In Google Maps ansehen",
+    "autostrada, bardzo drogo": "Autobahn, sehr teuer",
+    "Zwykle bardzo drogo": "Meist sehr teuer",
+    "bardzo drogo": "sehr teuer",
+    "Sprawdzam ceny w Google…": "Preise bei Google werden geprüft…",
     "starczy na ok. {n} km i zostanie zapas": "reicht für ca. {n} km, die Reserve bleibt",
     "to już zapas, starczy na ok. {n} km": "schon die Reserve, reicht für ca. {n} km",
     "bak {b} l, pali {s} l/100 km, zapas {z} l": "Tank {b} l, braucht {s} l/100 km, Reserve {z} l",
